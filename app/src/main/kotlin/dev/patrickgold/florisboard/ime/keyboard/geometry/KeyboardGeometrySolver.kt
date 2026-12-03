@@ -243,8 +243,13 @@ object KeyboardGeometrySolver {
     }
 
     private fun solveRowHeights(input: GeometrySolverInput, totalGapHeight: Double): RowHeights {
-        val units = input.rows.map {
-            input.rowHeightPolicy.unitsFor(it.role) * input.overrides.rowHeightScale(it.role)
+        val units = input.rows.map { row ->
+            val itemHeightBoost = row.items.maxOfOrNull {
+                input.overrides.itemHeightMultiplier(it.stableId)
+            } ?: 1.0
+            input.rowHeightPolicy.unitsFor(row.role) *
+                input.overrides.rowHeightScale(row.role) *
+                itemHeightBoost
         }
         return when (val policy = input.framePolicy) {
             is FramePolicy.Intrinsic -> RowHeights.Solved(units.map { it * policy.rowBaseHeight })
@@ -279,6 +284,9 @@ object KeyboardGeometrySolver {
      * so a short row keeps the same grid instead of stretching to fill the width. Every other row
      * fits its own units to the full content width.
      */
+    private fun effectiveTotalWidthUnits(row: GeometryRow, overrides: GeometryOverrides): Double =
+        row.items.sumOf { (it.widthUnits * overrides.itemWidthMultiplier(it.stableId)).coerceAtLeast(0.0) }
+
     private fun solveUnitWidths(
         input: GeometrySolverInput,
         contentWidth: Double,
@@ -287,7 +295,7 @@ object KeyboardGeometrySolver {
         val sharedUnitWidth = reference?.let { ref ->
             val maxUnits = input.rows
                 .filter { it.role in ref.measuredRoles }
-                .maxOfOrNull { it.totalWidthUnits }
+                .maxOfOrNull { effectiveTotalWidthUnits(it, input.overrides) }
                 ?: 0.0
             if (maxUnits > 0.0) (contentWidth - ref.insetH) / maxUnits else null
         }
@@ -295,9 +303,10 @@ object KeyboardGeometrySolver {
         return input.rows.map { row ->
             val useShared = sharedUnitWidth != null && row.role in sharedConsumerRoles
             val rowContentWidth = contentWidth - (input.horizontalInsetFor(row.role) * 2.0)
+            val rowUnits = effectiveTotalWidthUnits(row, input.overrides)
             when {
                 useShared -> sharedUnitWidth!!
-                row.totalWidthUnits > 0.0 -> rowContentWidth / row.totalWidthUnits
+                rowUnits > 0.0 -> rowContentWidth / rowUnits
                 else -> 0.0
             }
         }
@@ -315,18 +324,24 @@ object KeyboardGeometrySolver {
         bottom: Int,
     ): RowPlacement {
         val scale = input.overrides.itemWidthScale(row.role)
-        val fixedWidths = row.items.map { it.widthUnits * unitWidth * scale }
+        val fixedWidths = row.items.map { item ->
+            val itemMultiplier = input.overrides.itemWidthMultiplier(item.stableId)
+            (item.widthUnits * itemMultiplier).coerceAtLeast(0.0) * unitWidth * scale
+        }
         val fixedTotal = fixedWidths.sum()
 
         // Flexible growth. Whatever width the fixed demand leaves over is shared among the items
         // that declare a grow weight, in proportion to it. Nothing here consults an item's kind,
         // code, or position: an item grows because it says it grows. A row without growers, or one
         // whose unit width already fits it to the content area, is placed exactly as before.
-        val totalGrowWeight = row.items.sumOf { it.growWeight }
+        val growWeights = row.items.map { item ->
+            max(0.0, item.growWeight + input.overrides.itemGrowWeightDelta(item.stableId))
+        }
+        val totalGrowWeight = growWeights.sum()
         val remainder = contentWidth - fixedTotal
         val widths = if (totalGrowWeight > 0.0 && remainder > 0.0) {
-            row.items.mapIndexed { index, item ->
-                fixedWidths[index] + remainder * (item.growWeight / totalGrowWeight)
+            row.items.mapIndexed { index, _ ->
+                fixedWidths[index] + remainder * (growWeights[index] / totalGrowWeight)
             }
         } else {
             fixedWidths
@@ -342,11 +357,12 @@ object KeyboardGeometrySolver {
         val items = row.items.mapIndexed { index, item ->
             val left = cursorX.roundToPx()
             cursorX += widths[index]
+            val effectiveHeightFactor = item.heightFactor * input.overrides.itemHeightMultiplier(item.stableId)
             SolvedItem(
                 stableId = item.stableId,
                 kind = item.kind,
                 bounds = GeometryRect(left = left, top = top, right = cursorX.roundToPx(), bottom = bottom),
-                declaredHeightFactor = item.heightFactor,
+                declaredHeightFactor = effectiveHeightFactor,
                 declaredVerticalAlignment = item.verticalAlignment,
             )
         }
@@ -422,6 +438,16 @@ object KeyboardGeometrySolver {
                 requireFiniteNonNegative(item.growWeight, "item '${item.stableId}' grow weight")
                 if (!item.heightFactor.isFinite() || item.heightFactor <= 0.0) {
                     reasons += "item '${item.stableId}' height factor must be finite and positive"
+                }
+                val itemWidthMult = input.overrides.itemWidthMultiplier(item.stableId)
+                requireFiniteNonNegative(itemWidthMult, "item '${item.stableId}' width multiplier")
+                val itemGrowDelta = input.overrides.itemGrowWeightDelta(item.stableId)
+                if (!itemGrowDelta.isFinite()) {
+                    reasons += "item '${item.stableId}' grow weight delta must be finite, was $itemGrowDelta"
+                }
+                val itemHeightMult = input.overrides.itemHeightMultiplier(item.stableId)
+                if (!itemHeightMult.isFinite() || itemHeightMult <= 0.0) {
+                    reasons += "item '${item.stableId}' height multiplier must be finite and positive, was $itemHeightMult"
                 }
             }
         }

@@ -297,8 +297,6 @@ class LayoutManager(context: Context) {
             }
         }
 
-        var visibleExtraModRows = 0
-
         if (mainLayout != null && modifierLayout != null) {
             for (mainRowI in mainLayout.arrangement.indices) {
                 val mainRow = mainLayout.arrangement[mainRowI]
@@ -312,9 +310,9 @@ class LayoutManager(context: Context) {
                     val firstModRow = modifierLayout.arrangement.firstOrNull()
                     for (modKey in (firstModRow ?: listOf())) {
                         if (modKey is TextKeyData && modKey.code == 0) {
-                            rowArray.addAll(mainRow.map { TextKey(it).apply { isAlpha = true } })
+                            rowArray.addAll(mainRow.map { TextKey(it).apply { isHintable = true } })
                         } else {
-                            rowArray.add(TextKey(modKey).apply { isAlpha = false })
+                            rowArray.add(TextKey(modKey).apply { isHintable = false })
                         }
                     }
                     val temp = Array(rowArray.size) { rowArray[it] }
@@ -344,22 +342,21 @@ class LayoutManager(context: Context) {
                     android.util.Log.i("FlorisBoard_Debug", "modRowI=$modRowI hasSpace=$debugFoundSpace. Keys count=${modRow.size}")
                     if (!hasSpace) continue
                 }
-                val rowArray = Array(modRow.size) { TextKey(modRow[it]).apply { isAlpha = false } }
+                val rowArray = Array(modRow.size) { TextKey(modRow[it]).apply { isHintable = false } }
                 computedArrangement.add(rowArray)
                 // Only rows that actually survived the visibility filter are recorded, so hiding
                 // utility rows removes utility rows and nothing else.
                 semanticRows.add(SemanticRowRole.CODING_UTILITY, modifierLayout.provenanceOfRow(modRowI))
-                visibleExtraModRows++
             }
         } else if (mainLayout != null && modifierLayout == null) {
             for ((mainRowI, mainRow) in mainLayout.arrangement.withIndex()) {
-                val rowArray = Array(mainRow.size) { TextKey(mainRow[it]).apply { isAlpha = true } }
+                val rowArray = Array(mainRow.size) { TextKey(mainRow[it]).apply { isHintable = true } }
                 computedArrangement.add(rowArray)
                 semanticRows.add(mainRowRole, mainLayout.provenanceOfRow(mainRowI))
             }
         } else if (mainLayout == null && modifierLayout != null) {
             for ((modRowI, modRow) in modifierLayout.arrangement.withIndex()) {
-                val rowArray = Array(modRow.size) { TextKey(modRow[it]).apply { isAlpha = false } }
+                val rowArray = Array(modRow.size) { TextKey(modRow[it]).apply { isHintable = false } }
                 computedArrangement.add(rowArray)
                 semanticRows.add(SemanticRowRole.CODING_UTILITY, modifierLayout.provenanceOfRow(modRowI))
             }
@@ -395,9 +392,6 @@ class LayoutManager(context: Context) {
         }
 
         val array = Array(computedArrangement.size) { computedArrangement[it] }
-        // When modRowsHidden: count only the actually visible extra mod rows
-        // When visible: count all mod rows (including row 0 which is merged but counted in sizing)
-        val bottomModRows = if (modRowsHidden) visibleExtraModRows else (modifierLayout?.arrangement?.size ?: 0)
         return TextKeyboard(
             arrangement = array,
             mode = keyboardMode,
@@ -407,37 +401,8 @@ class LayoutManager(context: Context) {
             extendedPopupMappingDefault = extendedPopupsDefault.await().onFailure {
                 flogWarning(LogTopic.LAYOUT_MANAGER) { it.toString() }
             }.getOrNull()?.mapping,
-            // Deprecated compatibility projection. Left exactly as it was: it counts the modifier
-            // asset's rows (including the one consumed by the splice), which is not the number of
-            // coding utility rows in `semantics`. Deriving it from the semantic rows would move
-            // pixels, so it stays until the geometry authorities read roles directly.
-            bottomModRowCount = bottomModRows,
             semantics = semanticRows.build(),
         )
-    }
-
-    private fun addRowHints(main: Array<TextKey>, hint: Array<TextKey>, hintType: KeyType) {
-        for ((k,key) in main.withIndex()) {
-            // Only assign hints to alpha keys — mod-row keys are already visible symbols
-            // and mis-aligned hints (e.g. "_" on period) pollute their popups.
-            if (!key.isAlpha) continue
-            val hintKey = hint.getOrNull(k)?.data?.compute(DefaultComputingEvaluator)
-            if (hintKey?.type != hintType) {
-                continue
-            }
-
-            when (hintType) {
-                KeyType.CHARACTER -> {
-                    key.computedSymbolHint = hintKey
-                }
-                KeyType.NUMERIC -> {
-                    key.computedNumberHint = hintKey
-                }
-                else -> {
-                    // do nothing
-                }
-            }
-        }
     }
 
     /**
@@ -528,9 +493,6 @@ class LayoutManager(context: Context) {
             extendedPopupMappingDefault = extendedPopupsDefault.await().onFailure {
                 flogWarning(LogTopic.LAYOUT_MANAGER) { it.toString() }
             }.getOrNull()?.mapping,
-            // Layout packs have no modifier rows. The deprecated compatibility projection
-            // must not invent phantom mod rows; semantics already carry correct row roles.
-            bottomModRowCount = 0,
             semantics = semanticRows.build(),
         )
     }
@@ -566,17 +528,12 @@ class LayoutManager(context: Context) {
             KeyboardMode.EDITING -> {
                 // Layout for this mode is defined in a custom layout xml file.
                 // The Editing keyboard renders from a custom XML layout, so it has no arrangement
-                // and no semantic rows. `bottomModRowCount` keeps its historic default only
-                // because the field is still part of the deprecated compatibility projection —
-                // no geometry authority reads it. `FlorisImeSizing` sizes every mode through the
-                // solver now, and an empty arrangement means it never reaches this keyboard at
-                // all. `semantics` records what this really is.
+                // and no semantic rows. `semantics` records what this really is.
                 return@async TextKeyboard(
                     arrangement = arrayOf(),
                     mode = keyboardMode,
                     extendedPopupMapping = null,
                     extendedPopupMappingDefault = null,
-                    bottomModRowCount = 2,
                     semantics = KeyboardSemantics.Sentinel(SentinelKind.EDITING),
                 )
             }
@@ -622,5 +579,36 @@ class LayoutManager(context: Context) {
      */
     fun onDestroy() {
         ioScope.cancel()
+    }
+}
+
+/**
+ * Copies hints from [hint] onto the keys of [main], column by column.
+ *
+ * Keys with [TextKey.isHintable] `false` are skipped. This is the guard that keeps spliced modifier
+ * keys (comma, period, Tab, Enter, ...) free of symbol hints: they already display their own
+ * symbols, and a column-aligned hint from the symbols layer (e.g. `_` on period) would pollute
+ * their popups. Do not remove it when changing how key flags are modelled.
+ */
+internal fun addRowHints(main: Array<TextKey>, hint: Array<TextKey>, hintType: KeyType) {
+    for ((k, key) in main.withIndex()) {
+        // Only assign hints to hintable keys. Spliced modifier keys are already visible symbols.
+        if (!key.isHintable) continue
+        val hintKey = hint.getOrNull(k)?.data?.compute(DefaultComputingEvaluator)
+        if (hintKey?.type != hintType) {
+            continue
+        }
+
+        when (hintType) {
+            KeyType.CHARACTER -> {
+                key.computedSymbolHint = hintKey
+            }
+            KeyType.NUMERIC -> {
+                key.computedNumberHint = hintKey
+            }
+            else -> {
+                // do nothing
+            }
+        }
     }
 }
