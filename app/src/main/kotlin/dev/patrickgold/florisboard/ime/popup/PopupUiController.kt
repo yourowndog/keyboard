@@ -467,7 +467,9 @@ class PopupUiController(
             FlorisImeUi.Attr.Mode to evaluator.keyboard.mode.toString(),
             FlorisImeUi.Attr.ShiftState to evaluator.state.inputShiftState.toString(),
         )
-        baseRenderInfo?.let { renderInfo ->
+        // The strip replaces the preview: the preview pill is wider than one alternate, so left
+        // underneath it showed around the strip's edges as a second, overlapping popup.
+        baseRenderInfo?.takeIf { extRenderInfo == null }?.let { renderInfo ->
             PopupBaseBox(
                 modifier = Modifier
                     .requiredSize(renderInfo.bounds.size.toDpSize())
