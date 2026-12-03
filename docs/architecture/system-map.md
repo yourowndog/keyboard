@@ -68,7 +68,7 @@ VoiceSessionCoordinator
 | Concern | Primary implementation | Supporting data/UI |
 |---|---|---|
 | Layout composition & packs | `ime/keyboard/LayoutManager.kt`, `ime/keyboard/ProfileLayouts.kt`, `ime/keyboard/pack/` | Subtype JSON, Layout Builder v2 packs, `isHintable` guard |
-| Single geometry authority | `ime/keyboard/geometry/` (`TextKeyboardGeometryBridge`, `KeyboardGeometryPolicy`, `KeyboardGeometrySolver`, `KeyBoundsDerivation`, `ProfileGeometryConstraints`) | `KeyCustomization.kt` (v2 layered structural/touch/visual), `FlorisImeSizing.kt` |
+| Single geometry authority | `ime/keyboard/geometry/` (`TextKeyboardGeometryBridge`, `KeyboardGeometryPolicy`, `KeyboardGeometrySolver`, `KeyBoundsDerivation`; `ProfileGeometryConstraints` is a test oracle) | `KeyCustomization.kt` (v2 layered structural/touch/visual), `FlorisImeSizing.kt` |
 | Key programming & chords | `ime/keyboard/KeyboardManager.kt`, `ModifierChordPolicy.kt`, `CtrlReveal.kt`, `ShiftDial.kt` | `KeyCode.kt`, `TextKeyData.kt`, `InputEventDispatcher.kt` |
 | Editor & session fencing | `ime/editor/AbstractEditorInstance.kt`, `EditorInstance.kt`, `FieldPolicy.kt` | `EditorSessionFence`, `commitTextIfSessionMatches` |
 | Styling & LCARS chassis | `ime/theme/FlorisImeUi.kt`, `ime/theme/lcars/` (`LcarsChassisGeometry`, `LcarsChassisRenderer`, `LcarsChassisPathCache`), `lib/snygg/` | Packaged themes in `org.florisboard.themes`, `KeyboardBackdrop`, `KeySkinStore` |

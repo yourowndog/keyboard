@@ -46,3 +46,17 @@ Private typing/harvest payloads and internal cluster-private documents are exclu
    - `AgentActionContract` (`AgentActionRegistry`, `AgentContextScope`, `GemmaAgentActionAdapter`)
 2. **Paused Claude visual redesign boundary**:
    - Capability-gated chassis seam + registered `FlorisImeUi` elements + continuous `VoiceVisualizer` mount + unchanged `SmartbarCommandStrip` weights allow visual iteration purely via stylesheets, renderers, and visualizer styles without touching input/geometry contracts.
+
+---
+
+## Follow-up review (2026-12-03)
+
+Review of the merged reconciliation against the product, with emulator A/B runs of
+`0bdbc9e8` and `4a0d8265` on icarion's own settings.
+
+| Finding | Resolution |
+|---|---|
+| Shift dial vs `ModifierChordPolicy`: the dial wrote `KeyboardState` directly and synthesized Ctrl key events; the policy owned Ctrl-key latch/lock separately. On the Text profile both builds behaved the same; on the Coding profile (icarion's active profile) holding Shift locked caps instead of turning the dial. | One lean policy (`onCtrlKey`, `onShiftHold`, `onDialSlide`, `afterKeyUp`) for both gestures, called through `KeyboardManager.onShiftDialHold`/`onShiftDialSlide`. The dial now works on every board; caps lock is a double tap of Shift. Unused policy surface (timestamp overload, `preserveLatch`, `consumedWhileHeld`, `isShiftLocked`) removed. Shift's release no longer spends a Ctrl latch. |
+| Three Material `DropdownMenu`s for the transcription provider; the coordinator pinned the provider at capture start while the bar showed the live selection. | One inline provider chip in `WhisperBar` (no popup window: a focusable popup takes window focus from the editor, observed on the emulator as `mCurrentFocus=Pop-Up Window`). A take uses the provider selected when it stops. The third selector in the shared/extended smartbar layouts is gone; the voice bar is where the choice applies. |
+| `ProfileGeometryConstraints` had only test callers. | Moved to `app/src/test`: it is a geometry oracle, not runtime code. |
+| LCARS chassis seam not activated by packaged themes; layered customization exceeds the settings UI; `AgentActionContract` is broad for one key. | Left as is here. The chassis belongs to the visual redesign; the customization UI and agent seam wait for a product need. |
