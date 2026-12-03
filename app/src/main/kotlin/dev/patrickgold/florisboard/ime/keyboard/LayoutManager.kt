@@ -559,9 +559,15 @@ class LayoutManager(context: Context) {
                 main = LTN(LayoutType.PHONE2, subtype.layoutMap.phone2)
             }
             KeyboardMode.SYMBOLS -> {
-                // No number row here: every symbol layout's first row is already the digits, and
-                // adding the number row on top drew 1 to 0 twice on one screen.
-                main = LTN(LayoutType.SYMBOLS, layoutFor(keyboardMode, subtype.layoutMap.symbols))
+                // The number row goes on top only for symbol pages without their own digits. The
+                // daily and Text pages lead with 1 to 0, and adding the row drew them twice.
+                val symbols = layoutFor(keyboardMode, subtype.layoutMap.symbols)
+                if (prefs.keyboard.activeProfilePrefs().numberRow.get() &&
+                    !ProfileLayouts.symbolsLeadWithDigits(symbols)
+                ) {
+                    extensions.add(LTN(LayoutType.NUMERIC_ROW, subtype.layoutMap.numericRow))
+                }
+                main = LTN(LayoutType.SYMBOLS, symbols)
                 modifier = LTN(LayoutType.SYMBOLS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.SYMBOLS2 -> {

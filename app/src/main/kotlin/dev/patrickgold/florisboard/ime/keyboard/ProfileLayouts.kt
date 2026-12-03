@@ -59,6 +59,12 @@ internal object ProfileLayouts {
         }
     }
 
+    /** Symbol pages whose first row is already 1 to 0, so the number row is not added above them. */
+    private val SYMBOLS_WITH_DIGITS = setOf("western_wide", TEXT_SYMBOLS)
+
+    fun symbolsLeadWithDigits(symbols: ExtensionComponentName): Boolean =
+        symbols.extensionId == EXTENSION && symbols.componentId in SYMBOLS_WITH_DIGITS
+
     private fun isCodingFamily(characters: ExtensionComponentName): Boolean =
         characters.extensionId == EXTENSION && characters.componentId in CODING_CHARACTERS
 }

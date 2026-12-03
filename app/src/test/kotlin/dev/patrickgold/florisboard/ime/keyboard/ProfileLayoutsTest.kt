@@ -60,6 +60,19 @@ class ProfileLayoutsTest {
     }
 
     @Test
+    fun `only symbol pages that lead with digits skip the number row`() {
+        for (id in listOf("western_wide", "western_text")) {
+            assertTrue(ProfileLayouts.symbolsLeadWithDigits(ecn(id)), id)
+            val first = JSON.parseToJsonElement(File(LAYOUT_ROOT, "symbols/$id.json").readText())
+                .jsonArray.first().jsonArray.map { it.jsonObject["label"]?.jsonPrimitive?.content }
+            assertEquals((1..9).map { "$it" } + "0", first, id)
+        }
+        for (id in listOf("western", "eastern", "persian")) {
+            assertTrue(!ProfileLayouts.symbolsLeadWithDigits(ecn(id)), id)
+        }
+    }
+
+    @Test
     fun `text leaves other alphabets alone`() {
         assertEquals(
             JCUKEN,
