@@ -36,6 +36,7 @@ import dev.patrickgold.florisboard.ime.input.HapticVibrationMode
 import dev.patrickgold.florisboard.ime.input.InputFeedbackActivationMode
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
+import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHairStyle
@@ -744,6 +745,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val utilityKeyAction = enum(
             key = "keyboard__utility_key_action",
             default = UtilityKeyAction.DYNAMIC_SWITCH_LANGUAGE_EMOJIS,
+        )
+        /**
+         * How the daily board arranges its terminal keys (see [BoardShape]). Global rather than
+         * per profile: it only changes the Coding letters' surroundings.
+         */
+        val boardShape = enum(
+            key = "keyboard__board_shape",
+            default = BoardShape.Default,
         )
         val spaceBarMode = enum(
             key = "keyboard__space_bar_display_mode",

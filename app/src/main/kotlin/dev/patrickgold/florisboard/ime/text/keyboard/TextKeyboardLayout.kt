@@ -858,6 +858,7 @@ private class TextKeyboardLayoutController(
                             }
                             || pointer.initialKey?.computedData?.code == KeyCode.SPACE
                             || pointer.initialKey?.computedData?.code == KeyCode.CJK_SPACE
+                            || pointer.initialKey?.computedData?.code == KeyCode.CURSOR_JOYSTICK
                             || pointer.isShiftForwardDelete))
                         if (swipeGestureDetector.onTouchMove(event, pointer, alwaysTriggerOnMove) || pointer.hasTriggeredGestureMove) {
                             pointer.hasTriggeredGestureMove = true
@@ -1049,6 +1050,21 @@ private class TextKeyboardLayoutController(
 
         val initialKey = pointer.initialKey
         val activeKey = pointer.activeKey
+        if (initialKey?.computedData?.code == KeyCode.CURSOR_JOYSTICK && activeKey === initialKey &&
+            !pointer.hasTriggeredGestureMove
+        ) {
+            // A tap on the joystick: its left half is Home, its right half End.
+            val bounds = initialKey.touchBounds
+            val tap = CursorJoystick.tapCode(event.getX(pointer.index), bounds.left, bounds.right)
+            initialKey.isPressed = false
+            inputEventDispatcher.sendCancel(initialKey.computedDataOnDown)
+            inputEventDispatcher.sendDownUp(
+                if (tap == KeyCode.MOVE_START_OF_LINE) TextKeyData.MOVE_START_OF_LINE else TextKeyData.MOVE_END_OF_LINE,
+            )
+            pointer.activeKey = null
+            pointer.hasTriggeredGestureMove = false
+            return
+        }
         if (initialKey != null && activeKey != null) {
             val popupSuitable = popupUiController.isSuitableForPopups(activeKey)
             val popupData = if (popupSuitable) {
@@ -1240,6 +1256,7 @@ private class TextKeyboardLayoutController(
         return when (initialKey.computedData.code) {
             KeyCode.DELETE -> handleDeleteSwipe(event)
             KeyCode.SPACE, KeyCode.CJK_SPACE -> handleSpaceSwipe(event)
+            KeyCode.CURSOR_JOYSTICK -> handleJoystickSwipe(event)
             else -> when {
                 (initialKey.computedData.code == KeyCode.SHIFT && activeKey?.computedData?.code == KeyCode.SPACE ||
                     initialKey.computedData.code == KeyCode.SHIFT && activeKey?.computedData?.code == KeyCode.CJK_SPACE) &&
@@ -1431,6 +1448,26 @@ private class TextKeyboardLayoutController(
         if (previous < SPACE_DOT_COUNT && level >= SPACE_DOT_COUNT) {
             inputFeedbackController?.deleteSwipeGaugeFull()
         }
+    }
+
+    /** Drags on the cursor joystick move the cursor; see [CursorJoystick]. */
+    private fun handleJoystickSwipe(event: SwipeGesture.Event): Boolean {
+        val pointer = pointerMap.findById(event.pointerId) ?: return false
+        if (event.type != SwipeGesture.Type.TOUCH_MOVE) return true
+        // The first move arrives after the swipe threshold; like Space, don't count that slack.
+        val firstMove = !pointer.hasTriggeredGestureMove
+        val dx = event.relUnitCountX.let { if (firstMove && it != 0) it - Integer.signum(it) else it }
+        val (lines, carry) = CursorJoystick.lines(pointer.joystickYUnits + event.relUnitCountY)
+        pointer.joystickYUnits = carry
+        if (dx == 0 && lines == 0) return true
+        inputFeedbackController?.gestureMovingSwipe(TextKeyData.SPACE)
+        if (!pointer.hasTriggeredMassSelection) {
+            pointer.hasTriggeredMassSelection = true
+            editorInstance.massSelection.begin()
+        }
+        if (dx != 0) keyboardManager.handleArrow(if (dx < 0) KeyCode.ARROW_LEFT else KeyCode.ARROW_RIGHT, abs(dx))
+        if (lines != 0) keyboardManager.handleArrow(if (lines < 0) KeyCode.ARROW_UP else KeyCode.ARROW_DOWN, abs(lines))
+        return true
     }
 
     private fun handleSpaceSwipe(event: SwipeGesture.Event): Boolean {
@@ -1652,6 +1689,8 @@ private class TextKeyboardLayoutController(
         /** Holding Shift latched Ctrl on this touch, so a slide now works the dial. */
         var isShiftDialEngaged: Boolean = false
         var shiftDialChoice: ShiftDial.Choice? = null
+        /** Vertical joystick drag not yet turned into a line move. */
+        var joystickYUnits: Int = 0
         var pressedKeyInfo: InputEventDispatcher.PressedKeyInfo? = null
         var downTimeMs: Long = 0L
         /** Where and how the finger first landed, for the harvest's touch-path fields. */
@@ -1673,6 +1712,7 @@ private class TextKeyboardLayoutController(
             isMomentarySymbols = false
             isShiftDialEngaged = false
             shiftDialChoice = null
+            joystickYUnits = 0
             pressedKeyInfo = null
             downTimeMs = 0L
             downX = Float.NaN

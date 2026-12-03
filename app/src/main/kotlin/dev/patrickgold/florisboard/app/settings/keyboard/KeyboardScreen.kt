@@ -25,6 +25,7 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
+import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
@@ -65,6 +66,11 @@ fun KeyboardScreen() = FlorisScreen {
                 // Same switch as the command strip's TEXT/CODE key, so the settings below can be
                 // tuned for either profile without opening the keyboard first.
                 onClick = { scope.launch { prefs.keyboard.activeProfileId.set(activeProfile.toggled().id) } },
+            )
+            ListPreference(
+                prefs.keyboard.boardShape,
+                title = stringRes(R.string.pref__keyboard__board_shape__label),
+                entries = enumDisplayEntriesOf(BoardShape::class),
             )
             SwitchPreference(
                 profile.numberRow,

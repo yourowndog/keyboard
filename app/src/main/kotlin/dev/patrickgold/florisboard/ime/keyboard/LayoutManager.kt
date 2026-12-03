@@ -258,7 +258,13 @@ class LayoutManager(context: Context) {
                     LayoutType.CHARACTERS_MOD
                 }
             }
-            LTN(layoutType, mainLayout.meta.modifier)
+            // The board shape swaps the Coding modifier for its own; symbol pages keep theirs.
+            val name = if (layoutType == LayoutType.CHARACTERS_MOD) {
+                BoardShapeLayouts.modifier(prefs.keyboard.boardShape.get(), mainLayout.meta.modifier)
+            } else {
+                mainLayout.meta.modifier
+            }
+            LTN(layoutType, name)
         } else {
             modifier
         }
@@ -516,13 +522,16 @@ class LayoutManager(context: Context) {
 
         when (keyboardMode) {
             KeyboardMode.CHARACTERS -> {
-                if (prefs.keyboard.activeProfilePrefs().numberRow.get()) {
+                val characters = layoutFor(keyboardMode, subtype.layoutMap.characters)
+                if (BoardShapeLayouts.usesTerminalNumberRow(prefs.keyboard.boardShape.get(), characters)) {
+                    extensions.add(LTN(LayoutType.NUMERIC_ROW, BoardShapeLayouts.terminalNumberRow))
+                } else if (prefs.keyboard.activeProfilePrefs().numberRow.get()) {
                     extensions.add(LTN(LayoutType.NUMERIC_ROW, subtype.layoutMap.numericRow))
                 }
                 if (prefs.keyboard.activeProfilePrefs().devRow.get()) {
                     extensions.add(LTN(LayoutType.NUMERIC_ROW, extCoreLayout("dev_row")))
                 }
-                main = LTN(LayoutType.CHARACTERS, layoutFor(keyboardMode, subtype.layoutMap.characters))
+                main = LTN(LayoutType.CHARACTERS, characters)
                 modifier = LTN(LayoutType.CHARACTERS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.EDITING -> {

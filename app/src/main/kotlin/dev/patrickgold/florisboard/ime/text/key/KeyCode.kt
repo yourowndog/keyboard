@@ -111,6 +111,11 @@ object KeyCode {
     /** A line break that never fires the field's action (send, search, go). Held Enter's first choice. */
     const val NEWLINE =                     -310
     const val TMUX_PREFIX =                 -400
+    /**
+     * The cursor joystick of the five-row board. It types nothing: a drag moves the cursor and a
+     * tap on its left or right half jumps to the start or end of the line (`TextKeyboardLayout`).
+     */
+    const val CURSOR_JOYSTICK =             -410
     const val TOGGLE_ACTIONS_OVERFLOW =     -242
     const val TOGGLE_ACTIONS_EDITOR =       -243
     const val TOGGLE_INCOGNITO_MODE =       -244

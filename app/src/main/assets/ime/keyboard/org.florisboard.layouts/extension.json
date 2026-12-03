@@ -729,6 +729,22 @@
         "direction": "ltr"
       },
       {
+        "id": "qwerty_wide_mod_joystick",
+        "label": "QWERTY Coding Mod, five rows and a cursor joystick",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "qwerty_wide_mod_band",
+        "label": "QWERTY Coding Mod, one centered terminal band",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "qwerty_text_mod",
         "label": "QWERTY Text bottom row",
         "authors": [
@@ -1037,6 +1053,14 @@
         "label": "Western Arabic",
         "authors": [
           "patrickgold"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_arabic_terminal",
+        "label": "0-9 with Esc, symbols and Ctrl",
+        "authors": [
+          "Sam/Claude"
         ],
         "direction": "ltr"
       },
