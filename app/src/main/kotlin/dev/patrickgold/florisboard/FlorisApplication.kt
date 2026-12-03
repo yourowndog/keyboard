@@ -44,15 +44,32 @@ import dev.patrickgold.florisboard.lib.devtools.LogTopic
 import dev.patrickgold.florisboard.lib.devtools.flogError
 import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.jetpref.datastore.runtime.initAndroid
+import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.Lazy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import org.florisboard.lib.kotlin.io.deleteContentsRecursively
 import org.florisboard.lib.kotlin.tryOrNull
-import org.florisboard.libnative.dummyAdd
+
+internal const val VOICE_RECORDINGS_CACHE_DIR = "voice_recordings"
+private val PreservedStartupCacheEntries = setOf(VOICE_RECORDINGS_CACHE_DIR)
+
+/**
+ * Deletes disposable cache files and workspaces left over from prior sessions while preserving
+ * fallback `voice_recordings/` (used when external app media/files directories are unavailable)
+ * so pending voice takes are never wiped before [dev.patrickgold.florisboard.ime.voice.VoiceManager]
+ * recovers them. Intended to run on [Dispatchers.IO].
+ */
+internal fun cleanDisposableCache(cacheDir: File?) {
+    if (cacheDir == null || !cacheDir.exists() || !cacheDir.isDirectory) return
+    val entries = runCatching { cacheDir.listFiles() }.getOrNull() ?: return
+    for (entry in entries) {
+        if (entry.name in PreservedStartupCacheEntries) continue
+        runCatching { entry.deleteRecursively() }
+    }
+}
 
 /**
  * Global weak reference for the [FlorisApplication] class. This is needed as in certain scenarios an application
@@ -102,10 +119,12 @@ class FlorisApplication : Application() {
             )
             CrashUtility.install(this)
             FlorisEmojiCompat.init(this)
-            flogError { "dummy result: ${dummyAdd(3,4)}" }
 
             if (!UserManagerCompat.isUserUnlocked(this)) {
-                cacheDir?.deleteContentsRecursively()
+                val currentCacheDir = cacheDir
+                scope.launch(Dispatchers.IO) {
+                    cleanDisposableCache(currentCacheDir)
+                }
                 extensionManager.value.init()
                 registerReceiver(BootComplete(), IntentFilter(Intent.ACTION_USER_UNLOCKED))
                 return
@@ -119,8 +138,9 @@ class FlorisApplication : Application() {
     }
 
     fun init() {
-        cacheDir?.deleteContentsRecursively()
-        scope.launch {
+        val currentCacheDir = cacheDir
+        scope.launch(Dispatchers.IO) {
+            cleanDisposableCache(currentCacheDir)
             val result = FlorisPreferenceStore.initAndroid(
                 context = this@FlorisApplication,
                 datastoreName = FlorisPreferenceModel.NAME,
