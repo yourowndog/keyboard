@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
@@ -111,6 +112,7 @@ import dev.patrickgold.florisboard.lib.observeAsTransformingState
 import dev.patrickgold.florisboard.lib.toIntOffset
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.onFailure
 import kotlinx.coroutines.isActive
 import org.florisboard.lib.android.isOrientationLandscape
@@ -421,11 +423,13 @@ fun TextKeyboardLayout(
         val debugShowTouchBoundaries by prefs.devtools.showKeyTouchBoundaries.observeAsState()
         // Previews (theme editor thumbnails) keep the theme's own keys.
         val keySkin = if (isPreview) null else rememberActiveKeySkin()
+        val rowEdges = remember(keyboard) { rowEdges(keyboard) }
         for (textKey in keyboard.keys()) {
             TextKeyButton(
                 textKey, evaluator, desiredKey,
                 debugShowTouchBoundaries,
                 keySkin,
+                rowEdge = rowEdges[textKey] ?: ROW_EDGE_NONE,
             )
         }
 
@@ -448,6 +452,7 @@ private fun TextKeyButton(
     desiredKey: TextKey,
     debugShowTouchBoundaries: Boolean,
     keySkin: KeySkin?,
+    rowEdge: String,
 ) = with(LocalDensity.current) {
     val prefs by FlorisPreferenceStore
     val activeProfileId by prefs.keyboard.activeProfileId.observeAsState()
@@ -469,6 +474,7 @@ private fun TextKeyButton(
         FlorisImeUi.Attr.NumberRowState to if (numberRowEnabled) "active" else "none",
         FlorisImeUi.Attr.DevRowState to if (devRowEnabled) "active" else "none",
         FlorisImeUi.Attr.Role to KeyRole.forKey(key.computedData).id,
+        FlorisImeUi.Attr.Edge to rowEdge,
     )
 
     val isToggleActive = isTextKeyToggleActive(
@@ -522,10 +528,23 @@ private fun TextKeyButton(
         ) {
             val isCtrlRevealed = evaluator.state.isCtrlPressed
             val plateLabel = if (isCtrlRevealed) CtrlReveal.plateLabel(key.computedData.code) else key.hintedLabel
+            // LCARS panel chatter: when Ctrl reveals the chords, each chord plate blinks lit for a beat,
+            // in order from left to right, then settles on the theme's Ctrl colour. Flat on/off, no fade.
+            var isChattering by remember { mutableStateOf(false) }
+            val isChord = isCtrlRevealed && plateLabel != null
+            val chatterDelayMs = (key.visibleBounds.left / density * CHATTER_MS_PER_DP).toLong()
+            LaunchedEffect(isChord) {
+                if (isChord) {
+                    delay(chatterDelayMs)
+                    isChattering = true
+                    delay(CHATTER_BLINK_MS)
+                }
+                isChattering = false
+            }
             SnyggBox(
                 FlorisImeUi.KeyPlate.elementName,
                 attributes = attributes,
-                selector = selector,
+                selector = if (isChattering) SnyggSelector.PRESSED else selector,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(KEY_PLATE_WEIGHT)
@@ -534,10 +553,12 @@ private fun TextKeyButton(
                 supportsBackgroundImage = true,
             ) {
                 plateLabel?.let { hintedLabel ->
+                    // LCARS sets a label at the right end of its block.
                     SnyggText(
                         modifier = Modifier
                             .wrapContentSize()
-                            .align(Alignment.Center),
+                            .align(Alignment.CenterEnd)
+                            .padding(end = PLATE_LABEL_INSET),
                         text = hintedLabel,
                     )
                 }
@@ -627,6 +648,32 @@ private fun TextKeyButton(
                 .absoluteOffset { key.touchBounds.topLeft.toIntOffset() }
                 .border(Dp.Hairline, Color.Red),
         )
+    }
+}
+
+private const val ROW_EDGE_NONE = "none"
+
+/** Ctrl-reveal chatter: the sweep crosses a 400 dp board in about 120 ms; each plate blinks 70 ms. */
+private const val CHATTER_MS_PER_DP = 0.3f
+private const val CHATTER_BLINK_MS = 70L
+
+private val PLATE_LABEL_INSET = 4.dp
+
+/**
+ * Which keys open and close their row, for the theme's `edge` attribute (`start`, `end`, `both` or
+ * `none`). LCARS rows read as one segmented bar with pill caps at its ends, so the theme rounds only
+ * these keys and leaves the rest square.
+ */
+private fun rowEdges(keyboard: TextKeyboard): Map<TextKey, String> = buildMap {
+    for (row in keyboard.rows()) {
+        val first = row.firstOrNull() ?: continue
+        val last = row.last()
+        if (first === last) {
+            put(first, "both")
+        } else {
+            put(first, "start")
+            put(last, "end")
+        }
     }
 }
 
