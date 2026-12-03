@@ -3,6 +3,7 @@ package dev.patrickgold.florisboard.ime.voice
 import android.content.Context
 import android.os.Environment
 import dev.patrickgold.florisboard.audio.Recorder
+import dev.patrickgold.florisboard.ime.voice.visualizer.VoiceVisualizerStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,6 +75,13 @@ class VoiceManager(context: Context) {
     )
     val outputMode = _outputMode.asStateFlow()
 
+    private val _visualizerStyle = MutableStateFlow(
+        VoiceVisualizerStyle.fromWireName(
+            prefs.getString("visualizer_style", VoiceVisualizerStyle.DEFAULT.wireName),
+        ),
+    )
+    val visualizerStyle = _visualizerStyle.asStateFlow()
+
     data class PendingRecording(
         val filePath: String,
         val timestamp: Long,
@@ -92,6 +100,11 @@ class VoiceManager(context: Context) {
     fun setOutputMode(mode: VoiceOutputMode) {
         _outputMode.value = mode
         prefs.edit().putString("output_mode", mode.name).apply()
+    }
+
+    fun setVisualizerStyle(style: VoiceVisualizerStyle) {
+        _visualizerStyle.value = style
+        prefs.edit().putString("visualizer_style", style.wireName).apply()
     }
 
     fun recordCaptureStarted(file: File, provider: TranscriptionProvider) = runBlocking(Dispatchers.IO) {

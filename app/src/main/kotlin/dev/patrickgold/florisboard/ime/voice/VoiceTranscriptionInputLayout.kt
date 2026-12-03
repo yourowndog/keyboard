@@ -76,6 +76,7 @@ fun VoiceTranscriptionInputLayout(modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     val takes by voiceManager.takes.collectAsState()
     val defaultMode by voiceManager.outputMode.collectAsState()
+    val visualizerStyle by voiceManager.visualizerStyle.collectAsState()
 
     SnyggColumn(
         modifier = modifier
@@ -88,6 +89,7 @@ fun VoiceTranscriptionInputLayout(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .height(FlorisImeSizing.smartbarHeight),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             SnyggIconButton(
                 elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
@@ -100,6 +102,13 @@ fun VoiceTranscriptionInputLayout(modifier: Modifier = Modifier) {
                 modifier = Modifier.weight(1f),
                 text = "Voice Inbox",
             )
+            SnyggButton(
+                elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
+                attributes = mapOf("state" to visualizerStyle.wireName),
+                onClick = { voiceManager.setVisualizerStyle(visualizerStyle.next()) },
+            ) {
+                SnyggText(text = visualizerStyle.label)
+            }
             SnyggButton(
                 elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
                 attributes = mapOf("state" to defaultMode.name.lowercase()),
