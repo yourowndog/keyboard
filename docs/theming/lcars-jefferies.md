@@ -85,18 +85,42 @@ Caught by `tools/theme/validate_stylesheets.py` while authoring:
 
 ## Current state
 
-The theme is a stylesheet only: no Kotlin was changed for it. It is generated
-from one authored base into four font variants — see
+The theme is generated from one authored base into five font variants — see
 [`tools/theme/README.md`](../../tools/theme/README.md).
 
 Registered as `lcars_jefferies` (Chakra Petch), `_oxanium`, `_saira`,
-`_rajdhani` in the `org.florisboard.themes` extension, so the typeface can be
-judged on device by switching themes rather than by rebuilding.
+`_rajdhani` and `_antonio` in the `org.florisboard.themes` extension, so the
+typeface can be judged on device by switching themes rather than by rebuilding.
+Antonio (added 2026-12-03) is the condensed face closest to the headings of
+Sam's LCARS launcher, which is the project's real visual reference.
 
 **Device verdict, 2026-11-11:** Sam approved the first two, Chakra Petch
 (`lcars_jefferies`) and Oxanium (`lcars_jefferies_oxanium`). Saira Condensed and
 Rajdhani were not approved. The choice between the two approved faces is still
-open.
+open, and Antonio is waiting on the same comparison.
+
+### LCARS shape and paint (2026-12-03)
+
+Sam's launcher, not the keyboard mockup, is the reference for look and motion,
+and its palette is black, three slates, coral and cyan with no amber or lilac.
+The rules the stylesheet now follows:
+
+- **Flat paint.** No gradients, glows, shadows or bevels; popups have no
+  elevation. A pressed key or plate swaps to `--plate-lit` (near white) and
+  back: in LCARS, light is a colour change.
+- **Three shapes.** Keys and plates are hard rectangles (`--radius` is
+  `rectangle()`). The first and last key of every row get a pill end
+  (`--pill-start`, `--pill-end`), so a row reads as one segmented LCARS bar.
+  Enter keeps its one large elbow corner.
+- **Labels, not buttons.** Hint plates are dark slate (`--recess`) with ink
+  text set at their right end, so they read as labels on the panel and the
+  letter caps stay the loudest thing on the board.
+
+The pill ends come from the `edge` attribute (`start`, `end`, `both`, `none`),
+computed per row in `TextKeyboardLayout.rowEdges` and available on `key` and
+`key-plate`: `key[edge=`start`]` and so on. Snygg sorts rules by attribute count
+and then attribute name, so an `edge` rule beats a one-attribute `code` rule of
+the same selector; `key[code=10][edge=`end`]` keeps Enter's elbow.
 
 ### Stacked hint plates
 
@@ -183,26 +207,30 @@ the pair that must never be confused, differ in brightness as well as hue.
 
 | Colour | Job | Keys |
 |---|---|---|
-| slate (`--cap`, `--plate`) | type a character | letters, digits, `,` `.` |
-| amber (`--amber`) | commit | Enter: the only bright filled key |
+| slate (`--cap`) | type a character | letters, digits, `,` `.`, the space bar |
+| coral (`--act`) | commit | Enter: the only coral filled key |
 | coral (`--coral`) | remove | Delete (dark body, coral glyph and grille), the delete-swipe gauge |
 | cyan (`--cyan`, `--cyan-lit`) | change the board | 123, ABC and the other view switches (`-201`..`-207`), TEXT/CODE |
-| lilac (`--lilac`) | hold a state | the shift dial, CTRL, Ctrl's revealed plates |
+| cyan (`--mod`, `--mod-lit`) | hold a state | the shift dial, CTRL, Ctrl's revealed plates |
 
-The reference photo's shift dial is coral; the theme moves it to lilac so coral
-keeps a single meaning.
+Coral fills only Enter; Delete shows coral as a glyph on a dark body, so the
+two differ in brightness. Cyan is the launcher's "on": a latched Ctrl is
+`--mod`, a locked one the deeper teal `--mod-lit`.
 
 ### Ctrl reveal
 
 While Ctrl is latched, the letter plates show what Ctrl plus that letter does
 instead of the letter's symbol: A `ALL`, C `COPY`, X `CUT`, V `PASTE`, Z `UNDO`.
 Other letters' plates go blank; their chords still send. The plates are styled
-by `key-plate[ctrlstate=`active`]` and `[ctrlstate=`locked`]`. The words are in
+by `key-plate[ctrlstate=`active`]` and `[ctrlstate=`locked`]`. As the reveal
+lands, each chord plate blinks lit for 70 ms in order from left to right (LCARS
+panel chatter, about 120 ms across the board), then settles; nothing moves or
+grows. The words are in
 `CtrlReveal.kt`; the chord itself is the existing Ctrl path in
 `KeyboardManager.sendCtrlChordIfNeeded`.
 
 Holding Shift latches Ctrl on every board, Text and Coding alike, and the
-shift key fills lilac with a caret in its dial. Double-tapping Shift locks caps.
+shift key fills cyan with a caret in its dial. Double-tapping Shift locks caps.
 Holding Shift again before typing drops the latch (or the Alt latch below). A
 Coding board's CTRL key turns the same latch: tap to latch, double tap to lock,
 tap again to release.
@@ -231,7 +259,7 @@ not a theme setting, so pick it in Settings, Smartbar, Layout.
   opens voice history.
 - While text is selected the middle shows the selection strip instead of
   suggestions: COPY, CUT, PASTE and ALL (`SelectionCommand` in
-  `SmartbarCommandStrip.kt`), lilac like Ctrl's revealed plates and styled by
+  `SmartbarCommandStrip.kt`), cyan like Ctrl's revealed plates and styled by
   `smartbar-action-key[code=-31,-32,-33,-35]`. A delete swipe's growing
   selection does not trigger it.
 - While there are suggestions or inline autofill, they take TEXT/CODE's place
