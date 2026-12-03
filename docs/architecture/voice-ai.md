@@ -27,16 +27,20 @@ using explicit `VoiceSessionState` transitions (`Idle`, `Capturing(isPaused)`,
   (carrying salvaged audio) if read/write/header finalization fails.
 - **Off-main-thread finalization & session fencing**: stopping or cancelling
   transitions the Smartbar immediately while `Recorder.stop()` finishes on IO.
-  Each capture snapshots `(audioFile, provider, captureMetadata, deliverToEditor,
+  Each stop snapshots `(audioFile, provider, captureMetadata, deliverToEditor,
   editorGeneration)`. On transcription completion, `VoiceEditorDeliveryPort`
   commits through `EditorInstance.commitTextIfSessionMatches(...)` only if the
   captured `editorGeneration` matches the active editor session; detached or stale
   takes remain in Voice Inbox without inserting into an unrelated field.
-- **Provider selection & Voice Inbox access**: in `WhisperBar` (both idle and active
-  states), tapping the cloud icon or provider label selects **OpenAI Cloud**,
-  **Titan Local**, or **Weakling Local**. Voice Inbox (`ImeUiMode.VOICE_HISTORY`)
-  is reachable via long-pressing `VOICE` or from `MENU` (`QuickActionsOverflowPanel`
-  System band).
+- **Provider selection & Voice Inbox access**: `WhisperBar` has one provider
+  control, a chip naming the provider (beside Submit while recording, beside
+  Retry when idle). Tapping it opens **OpenAI**, **Titan** and **Weakling** in
+  place across the bar; picking one closes them. It opens no popup window: a
+  Material menu is a focusable window, which in an IME takes focus from the
+  editor being typed into. A take goes to the provider selected when it stops,
+  so switching mid-take retargets that take and the chip never disagrees with
+  where the audio goes. Voice Inbox (`ImeUiMode.VOICE_HISTORY`) is reachable via
+  long-pressing `VOICE` or from `MENU` (`QuickActionsOverflowPanel` System band).
 - **Pluggable visualizer registry (`ime/voice/visualizer/`)**: `VoiceVisualizerRegistry`
   provides three renderers persisted per user in `VoiceManager` (`MULTI_LANE`
   3-lane 96-point waveform, `CLASSIC_WAVE` 200-point waveform, and `LCARS_BARS`

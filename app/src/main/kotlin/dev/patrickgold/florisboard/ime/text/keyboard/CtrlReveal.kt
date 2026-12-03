@@ -16,7 +16,6 @@
 
 package dev.patrickgold.florisboard.ime.text.keyboard
 
-import dev.patrickgold.florisboard.ime.text.key.KeyCode
 
 /**
  * Ctrl reveal: while Ctrl is latched, the hint plates above the letters stop showing symbols and show
@@ -46,12 +45,4 @@ internal object CtrlReveal {
         if (code !in 'A'.code..'Z'.code && code !in 'a'.code..'z'.code) return null
         return labels[Character.toLowerCase(code)]
     }
-
-    /**
-     * Whether holding Shift should latch Ctrl instead of locking caps. Only on a board with no Ctrl key
-     * of its own (the Text profile); a board that has one keeps the old hold-for-caps-lock, which is
-     * redundant with a double tap of Shift anyway.
-     */
-    fun shiftHoldLatchesCtrl(keyCodes: Sequence<Int>): Boolean =
-        keyCodes.none { it == KeyCode.CTRL || it == KeyCode.CTRL_LOCK }
 }

@@ -19,8 +19,9 @@ package dev.patrickgold.florisboard.ime.text.keyboard
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeGesture
 
 /**
- * The held Shift dial on a board without a Ctrl key: holding Shift latches Ctrl (see [CtrlReveal]), and
- * sliding the still-held finger picks a different modifier before letting go.
+ * The held Shift dial, on every board: holding Shift latches Ctrl (see [CtrlReveal]), and sliding the
+ * still-held finger picks a different modifier before letting go. The latches themselves follow
+ * [dev.patrickgold.florisboard.ime.keyboard.ModifierChordPolicy], the same rules a Ctrl key uses.
  */
 internal object ShiftDial {
     enum class Choice { CTRL, ALT, ESC }

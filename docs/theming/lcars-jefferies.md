@@ -201,17 +201,21 @@ by `key-plate[ctrlstate=`active`]` and `[ctrlstate=`locked`]`. The words are in
 `CtrlReveal.kt`; the chord itself is the existing Ctrl path in
 `KeyboardManager.sendCtrlChordIfNeeded`.
 
-On a board with no Ctrl key of its own (the Text profile), holding Shift
-latches Ctrl instead of locking caps, and the shift key fills lilac with a caret
-in its dial. Double-tapping Shift still locks caps. Holding Shift again before
-typing drops the latch. Boards with a CTRL key (Coding) keep hold-for-caps-lock.
+Holding Shift latches Ctrl on every board, Text and Coding alike, and the
+shift key fills lilac with a caret in its dial. Double-tapping Shift locks caps.
+Holding Shift again before typing drops the latch (or the Alt latch below). A
+Coding board's CTRL key turns the same latch: tap to latch, double tap to lock,
+tap again to release.
 
 While still holding after the latch, slide to pick another modifier
 (`ShiftDial`): right latches Alt instead (one shot, a right chevron in the dial,
 the next letter goes out as Alt+letter), left sends Escape and drops Ctrl, and up
-keeps Ctrl. The first slide decides; lifting ends it. The Alt latch is
-`KeyboardState.isAltPressed`, consumed by `sendCtrlChordIfNeeded` alongside
-Ctrl.
+keeps Ctrl. The first slide decides; lifting ends it.
+
+Both gestures go through `ModifierChordPolicy`, the one set of transitions for
+the Ctrl latch, the Ctrl lock and the Alt latch
+(`KeyboardManager.onShiftDialHold`, `onShiftDialSlide`, `handleCtrlDown`). The
+next key that is not a modifier spends a latch; a lock survives every chord.
 
 ### Command strip smartbar
 

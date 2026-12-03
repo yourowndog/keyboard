@@ -272,6 +272,35 @@ class VoiceSessionCoordinatorTest {
     }
 
     @Test
+    fun takeFollowsProviderChangedWhileRecording() = runBlocking {
+        val dir = createTempDirectory("voice-coord-provider-switch").toFile()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val wav = File(dir, "whisper_1730000000009.wav")
+            val transcriber = FakeTranscriber { _, provider -> successResult(provider = provider.wireName) }
+            val store = FakeStore(provider = VoiceManager.TranscriptionProvider.OPENAI_CLOUD)
+            val coordinator = VoiceSessionCoordinator(
+                scope = scope,
+                recorderFactory = { FakeRecorder(wav) },
+                transcriber = transcriber,
+                archive = FakeArchive(),
+                editorDelivery = FakeEditorDelivery(),
+                store = store,
+            )
+
+            assertTrue(coordinator.startVoiceCapture())
+            // The bar shows the selected provider during the take; switching it must retarget the take.
+            store.provider = VoiceManager.TranscriptionProvider.TITAN_LOCAL
+            coordinator.submitVoiceCapture()!!.join()
+
+            assertEquals(listOf(wav.name to VoiceManager.TranscriptionProvider.TITAN_LOCAL), transcriber.calls.toList())
+        } finally {
+            scope.cancel()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun doubleTapStartIsRejectedWithoutReplacingActiveTake() = runBlocking {
         val dir = createTempDirectory("voice-coord-double-start").toFile()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

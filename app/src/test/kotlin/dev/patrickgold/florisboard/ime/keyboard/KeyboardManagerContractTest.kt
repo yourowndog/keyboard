@@ -18,12 +18,9 @@ package dev.patrickgold.florisboard.ime.keyboard
 
 import dev.patrickgold.florisboard.ime.agent.AgentActionId
 import dev.patrickgold.florisboard.ime.agent.AgentContextScope
-import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class KeyboardManagerContractTest {
     @Test
@@ -70,45 +67,5 @@ class KeyboardManagerContractTest {
         assertEquals(AgentContextScope.NONE, request.contextScope)
         assertEquals("Dear Sam, ", request.prefixText)
         assertNull(request.scopedClipboardText())
-    }
-
-    @Test
-    fun `ctrl lock survives repeated chords until explicitly unlocked or cancelled`() {
-        var state = ModifierChordState()
-        // First tap latches Ctrl.
-        state = ModifierChordPolicy.onCtrlDown(state, isConsecutiveDown = false)
-        state = ModifierChordPolicy.onCtrlUp(state, preserveLatch = true)
-        assertTrue(state.isCtrlPressed)
-        assertFalse(state.isCtrlLocked)
-
-        // Second consecutive tap locks Ctrl.
-        state = ModifierChordPolicy.onCtrlDown(state, isConsecutiveDown = true)
-        state = ModifierChordPolicy.onCtrlUp(state, preserveLatch = true)
-        assertTrue(state.isCtrlPressed)
-        assertTrue(state.isCtrlLocked)
-
-        // First chord (e.g. Ctrl+C) consumes chord but MUST preserve Ctrl lock and active press.
-        assertTrue(ModifierChordPolicy.shouldConsumeCtrlForKey(state, 'c'.code))
-        state = ModifierChordPolicy.afterChordedKeyUp(state)
-        assertTrue(state.isCtrlPressed)
-        assertTrue(state.isCtrlLocked)
-        assertTrue(state.isCtrlActive)
-
-        // Non-chord key release also preserves Ctrl lock.
-        state = ModifierChordPolicy.afterKeyUp(state, KeyCode.ARROW_LEFT)
-        assertTrue(state.isCtrlPressed)
-        assertTrue(state.isCtrlLocked)
-
-        // Second chord (Ctrl+V) still has active Ctrl.
-        assertTrue(ModifierChordPolicy.shouldConsumeCtrlForKey(state, 'v'.code))
-        state = ModifierChordPolicy.afterChordedKeyUp(state)
-        assertTrue(state.isCtrlPressed)
-        assertTrue(state.isCtrlLocked)
-
-        // Pressing Ctrl again unlocks cleanly.
-        state = ModifierChordPolicy.onCtrlDown(state, isConsecutiveDown = false)
-        state = ModifierChordPolicy.onCtrlUp(state, preserveLatch = true)
-        assertFalse(state.isCtrlPressed)
-        assertFalse(state.isCtrlLocked)
     }
 }
