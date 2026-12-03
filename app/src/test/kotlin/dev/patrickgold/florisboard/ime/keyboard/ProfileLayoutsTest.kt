@@ -73,6 +73,13 @@ class ProfileLayoutsTest {
     }
 
     @Test
+    fun `holding a daily letter offers only its plate, no code symbols`() {
+        val mapping = File("src/main/assets/ime/keyboard/org.florisboard.localization/popupMappings/en_wide.json")
+        val all = JSON.parseToJsonElement(mapping.readText()).jsonObject["all"]!!.jsonObject
+        assertTrue(all.isEmpty(), "en_wide adds popups: ${all.keys}")
+    }
+
+    @Test
     fun `text leaves other alphabets alone`() {
         assertEquals(
             JCUKEN,
