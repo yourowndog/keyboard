@@ -12,7 +12,7 @@ import java.io.File
 sealed interface VoiceSessionState {
     data object Idle : VoiceSessionState
 
-    data class Capturing(val isPaused: Boolean = false) : VoiceSessionState
+    data class Capturing(override val isPaused: Boolean = false) : VoiceSessionState
 
     data object Finalizing : VoiceSessionState
 
@@ -27,7 +27,7 @@ sealed interface VoiceSessionState {
         get() = this is Capturing
 
     val isPaused: Boolean
-        get() = this is Capturing && isPaused
+        get() = false
 
     val isTranscribing: Boolean
         get() = this is Finalizing || this is Transcribing
