@@ -45,30 +45,63 @@ class Recorder(private val context: Context) {
         val peakAmplitude: Int,
         val clippedSamples: Long,
         val durationMs: Long,
+        /** Non-null when capture ended abnormally (write error, stuck reader, failed stop). */
+        val captureWarning: String? = null,
     ) {
+        /**
+         * Plain-Kotlin view of the metadata, so the sidecar schema can be built and asserted without
+         * org.json (which is not available to JVM unit tests). `capture_warning` is only present when
+         * something went wrong, so a healthy take serialises exactly as it always has.
+         */
+        fun toMap(): Map<String, Any?> = linkedMapOf<String, Any?>(
+            "audio_source" to audioSource,
+            "unprocessed_supported" to unprocessedSupported,
+            "sample_rate" to sampleRate,
+            "channels" to channels,
+            "bits_per_sample" to bitsPerSample,
+            "aec_disabled" to aecDisabled,
+            "ns_disabled" to nsDisabled,
+            "agc_disabled" to agcDisabled,
+            "peak_amplitude" to peakAmplitude,
+            "clipped_samples" to clippedSamples,
+            "duration_ms" to durationMs,
+        ).also { map -> captureWarning?.let { map["capture_warning"] = it } }
+
         fun toJson(): JSONObject = JSONObject().apply {
-            put("audio_source", audioSource)
-            put("unprocessed_supported", unprocessedSupported)
-            put("sample_rate", sampleRate)
-            put("channels", channels)
-            put("bits_per_sample", bitsPerSample)
-            put("aec_disabled", aecDisabled ?: JSONObject.NULL)
-            put("ns_disabled", nsDisabled ?: JSONObject.NULL)
-            put("agc_disabled", agcDisabled ?: JSONObject.NULL)
-            put("peak_amplitude", peakAmplitude)
-            put("clipped_samples", clippedSamples)
-            put("duration_ms", durationMs)
+            toMap().forEach { (key, value) -> put(key, value ?: JSONObject.NULL) }
         }
     }
 
-    private companion object {
-        const val SAMPLE_RATE = 48_000
-        const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
-        const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
-        const val BITS_PER_SAMPLE = 16
-        const val CHANNEL_COUNT = 1
-        const val WAV_HEADER_BYTES = 44
-        const val CLIP_THRESHOLD = 32_700
+    /**
+     * Raised by [stop] when the capture ended abnormally but audio did reach disk. The take is still
+     * custody-worthy corpus audio, so [file] and [metadata] travel with the error: the caller can keep
+     * the audio and surface the problem instead of silently shipping a truncated take.
+     */
+    class RecordingIncompleteException(
+        val file: File,
+        val metadata: CaptureMetadata,
+        message: String,
+    ) : IOException(message)
+
+    companion object {
+        internal const val SAMPLE_RATE = 48_000
+        private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
+        private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
+        private const val BITS_PER_SAMPLE = 16
+        private const val CHANNEL_COUNT = 1
+        private const val WAV_HEADER_BYTES = 44
+        private const val CLIP_THRESHOLD = 32_700
+        private const val READER_JOIN_MS = 2_000L
+        private const val BUFFER_MULTIPLIER = 8
+        private const val METER_FRAMES_PER_SECOND = 50
+
+        /**
+         * Samples per read. The meter is fed from the same reads that feed the disk, so the frame
+         * must be small (20 ms) for the display to feel live; it is clamped to the ring buffer so a
+         * device with a tiny minimum buffer can never be asked for more than it can hold.
+         */
+        internal fun frameSamplesFor(bufferBytes: Int): Int =
+            (SAMPLE_RATE / METER_FRAMES_PER_SECOND).coerceAtMost((bufferBytes / 2).coerceAtLeast(1))
     }
 
     private var audioRecord: AudioRecord? = null
@@ -90,6 +123,7 @@ class Recorder(private val context: Context) {
     @Volatile private var peakAmplitude: Int = 0
     @Volatile private var clippedSamples: Long = 0L
     @Volatile private var pcmBytesWritten: Long = 0L
+    @Volatile private var readerFailure: Throwable? = null
 
     private var startedAtMs: Long = 0L
     private var chosenSource: String = "UNKNOWN"
@@ -99,6 +133,7 @@ class Recorder(private val context: Context) {
     var lastCapture: CaptureMetadata? = null
         private set
 
+    @Volatile
     var isPaused: Boolean = false
         private set
 
@@ -176,6 +211,7 @@ class Recorder(private val context: Context) {
         clippedSamples = 0L
         pcmBytesWritten = 0L
         lastAmplitude = 0
+        readerFailure = null
         lastCapture = null
 
         val file = File(voiceDir(), "whisper_${System.currentTimeMillis()}.wav")
@@ -187,7 +223,8 @@ class Recorder(private val context: Context) {
         }
         // Oversized on purpose: an IME competes with whatever else is running, and a dropout in the
         // buffer is a permanent hole in the recording.
-        val bufferBytes = minBuffer * 8
+        val bufferBytes = minBuffer * BUFFER_MULTIPLIER
+        val frameSamples = frameSamplesFor(bufferBytes)
 
         val record = AudioRecord(resolveAudioSource(), SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT, bufferBytes)
         if (record.state != AudioRecord.STATE_INITIALIZED) {
@@ -197,27 +234,54 @@ class Recorder(private val context: Context) {
         audioRecord = record
         disableEffects(record.audioSessionId)
 
-        val stream = BufferedOutputStream(FileOutputStream(file), bufferBytes)
-        stream.write(ByteArray(WAV_HEADER_BYTES)) // placeholder, patched in stop()
+        val stream = try {
+            BufferedOutputStream(FileOutputStream(file), bufferBytes).also {
+                it.write(ByteArray(WAV_HEADER_BYTES)) // placeholder, patched in stop()
+            }
+        } catch (e: Exception) {
+            runCatching { record.release() }
+            audioRecord = null
+            releaseEffects()
+            outputFile = null
+            throw IOException("Failed to open voice recording output file", e)
+        }
 
         isRecording = true
         startedAtMs = System.currentTimeMillis()
-        record.startRecording()
+        try {
+            record.startRecording()
+        } catch (e: Exception) {
+            isRecording = false
+            runCatching { stream.close() }
+            runCatching { record.release() }
+            audioRecord = null
+            releaseEffects()
+            outputFile = null
+            throw IOException("AudioRecord.startRecording failed", e)
+        }
 
-        readerThread = Thread({ readLoop(record, stream, bufferBytes) }, "OmniBoardRecorder").apply {
-            priority = Thread.MAX_PRIORITY
+        readerThread = Thread({ readLoop(record, stream, frameSamples) }, "OmniBoardRecorder").apply {
+            // AudioRecord's oversized internal ring buffer protects capture from scheduling jitter.
+            // Keep the reader at normal priority so disk writes never starve IME/Compose frames.
+            priority = Thread.NORM_PRIORITY
             start()
         }
         return file
     }
 
-    private fun readLoop(record: AudioRecord, stream: BufferedOutputStream, bufferBytes: Int) {
-        val samples = ShortArray(bufferBytes / 2)
+    private fun readLoop(record: AudioRecord, stream: BufferedOutputStream, frameSamples: Int) {
+        val samples = ShortArray(frameSamples)
         val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         try {
             while (isRecording) {
                 val read = record.read(samples, 0, samples.size)
-                if (read <= 0) continue
+                if (read < 0) {
+                    if (isRecording) {
+                        readerFailure = IOException("AudioRecord.read failed (code=$read)")
+                    }
+                    break
+                }
+                if (read == 0) continue
 
                 var framePeak = 0
                 for (i in 0 until read) {
@@ -237,11 +301,23 @@ class Recorder(private val context: Context) {
                 stream.write(bytes.array(), 0, read * 2)
                 pcmBytesWritten += read * 2
             }
-        } catch (_: Exception) {
-            // Fall through: stop() still finalises whatever made it to disk.
+        } catch (t: Throwable) {
+            // Record the failure so stop() surfaces a real write/read error after salvaging what
+            // made it to disk.
+            if (readerFailure == null) {
+                readerFailure = t
+            }
         } finally {
-            runCatching { stream.flush() }
-            runCatching { stream.close() }
+            try {
+                stream.flush()
+            } catch (t: Throwable) {
+                if (readerFailure == null) readerFailure = t
+            }
+            try {
+                stream.close()
+            } catch (t: Throwable) {
+                if (readerFailure == null) readerFailure = t
+            }
         }
     }
 
@@ -256,18 +332,39 @@ class Recorder(private val context: Context) {
     @Synchronized
     fun stop(): File {
         val file = outputFile ?: throw IOException("Output file not set")
+        outputFile = null
         val durationMs = if (startedAtMs == 0L) 0L else System.currentTimeMillis() - startedAtMs
 
         isRecording = false
         isPaused = false
 
+        var stopFailure: Throwable? = null
         audioRecord?.let { record ->
-            runCatching { if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop() }
+            try {
+                if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    record.stop()
+                }
+            } catch (t: Throwable) {
+                stopFailure = t
+            }
         }
         // Stopping AudioRecord first unblocks a native read so the writer can flush/close before
         // the WAV header is patched. This is especially important during abrupt IME teardown.
-        runCatching { readerThread?.join(2_000) }
+        val thread = readerThread
         readerThread = null
+        var joinInterrupted = false
+        if (thread != null) {
+            try {
+                thread.join(READER_JOIN_MS)
+            } catch (_: InterruptedException) {
+                joinInterrupted = true
+                Thread.currentThread().interrupt()
+            }
+        }
+        val readerHung = thread?.isAlive == true
+        if (readerHung) {
+            runCatching { thread?.interrupt() }
+        }
 
         audioRecord?.let { record ->
             runCatching { record.release() }
@@ -275,9 +372,25 @@ class Recorder(private val context: Context) {
         audioRecord = null
         releaseEffects()
 
-        writeWavHeader(file, pcmBytesWritten)
+        var headerFailure: Throwable? = null
+        if (!readerHung) {
+            try {
+                writeWavHeader(file, pcmBytesWritten)
+            } catch (t: Throwable) {
+                headerFailure = t
+            }
+        }
 
-        lastCapture = CaptureMetadata(
+        val errors = buildList {
+            stopFailure?.let { add("AudioRecord.stop failed: ${it.message ?: it.javaClass.simpleName}") }
+            readerFailure?.let { add("Audio write/read failed: ${it.message ?: it.javaClass.simpleName}") }
+            if (readerHung) add("Recorder reader thread did not exit within ${READER_JOIN_MS}ms")
+            if (joinInterrupted) add("Recorder stop interrupted while joining reader thread")
+            headerFailure?.let { add("WAV header patch failed: ${it.message ?: it.javaClass.simpleName}") }
+        }
+        val captureWarning = errors.takeIf { it.isNotEmpty() }?.joinToString("; ")
+
+        val metadata = CaptureMetadata(
             audioSource = chosenSource,
             unprocessedSupported = unprocessedSupported,
             sampleRate = SAMPLE_RATE,
@@ -289,10 +402,15 @@ class Recorder(private val context: Context) {
             peakAmplitude = peakAmplitude,
             clippedSamples = clippedSamples,
             durationMs = durationMs,
+            captureWarning = captureWarning,
         )
+        lastCapture = metadata
 
         if (file.length() <= WAV_HEADER_BYTES) {
-            throw IOException("Recording contained no audio")
+            throw IOException(captureWarning ?: "Recording contained no audio")
+        }
+        if (captureWarning != null) {
+            throw RecordingIncompleteException(file, metadata, captureWarning)
         }
         return file
     }
@@ -315,11 +433,9 @@ class Recorder(private val context: Context) {
         header.put("data".toByteArray(Charsets.US_ASCII))
         header.putInt(pcmBytes.toInt())
 
-        runCatching {
-            RandomAccessFile(file, "rw").use { raf ->
-                raf.seek(0)
-                raf.write(header.array())
-            }
+        RandomAccessFile(file, "rw").use { raf ->
+            raf.seek(0)
+            raf.write(header.array())
         }
     }
 

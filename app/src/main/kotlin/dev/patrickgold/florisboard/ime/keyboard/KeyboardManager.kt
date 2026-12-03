@@ -75,8 +75,16 @@ import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardCache
+import dev.patrickgold.florisboard.ime.voice.AndroidVoiceRecorderAdapter
+import dev.patrickgold.florisboard.ime.voice.ArchiveQueue
+import dev.patrickgold.florisboard.ime.voice.ArchiveQueueVoiceArchiveAdapter
+import dev.patrickgold.florisboard.ime.voice.VoiceEditorDeliveryPort
 import dev.patrickgold.florisboard.ime.voice.VoiceManager
+import dev.patrickgold.florisboard.ime.voice.VoiceManagerStoreAdapter
+import dev.patrickgold.florisboard.ime.voice.VoiceOutputMode
+import dev.patrickgold.florisboard.ime.voice.VoiceSessionCoordinator
 import dev.patrickgold.florisboard.ime.voice.VoiceTake
+import dev.patrickgold.florisboard.ime.voice.WhisperVoiceTranscriberAdapter
 import dev.patrickgold.florisboard.lib.devtools.LogTopic
 import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import dev.patrickgold.florisboard.lib.devtools.flogError
@@ -116,16 +124,6 @@ import java.util.concurrent.atomic.AtomicInteger
 
 
 private val DoubleSpacePeriodMatcher = """([^.!?‽\s]\s)""".toRegex()
-
-/**
- * Watchdog bounding how long a single take may hold the voice transcription mutex. WhisperClient
- * already caps each HTTP call (connect 10s / read 180s / call 240s), but a take is free to hold
- * [transcriptionMutex] across many chunked calls plus their 429 retry delays — up to ~20 minutes of
- * bare Retry-After delay per chunk — so a slowly-stalled relay can starve every other take and every
- * manual retry that serialize on the mutex. Failing the take at this cap is deliberate: it stays
- * recoverable from Voice Inbox, and the drain can move past it instead of blocking the whole queue.
- */
-private val TranscriptionWatchdogMillis = 10L * 60 * 1000
 
 internal fun shouldClearTmuxPrefixVisualState(isActive: Boolean, nextKeyCode: Int): Boolean {
     return isActive && nextKeyCode != KeyCode.TMUX_PREFIX
@@ -167,33 +165,73 @@ class KeyboardManager(
 
 
 
-    private var recorder: Recorder? = null
-    private val voiceCaptureLock = Any()
-    private var lastAudioFile: File? = null
-    private var activeCaptureProvider = VoiceManager.TranscriptionProvider.OPENAI_CLOUD
     private val archiveQueue by lazy {
-        dev.patrickgold.florisboard.ime.voice.ArchiveQueue(appContext)
+        ArchiveQueue(appContext)
     }
-    private val _whisperAmplitude = MutableStateFlow(0f)
-    val whisperAmplitude = _whisperAmplitude.asStateFlow()
-    private var amplitudePollingJob: Job? = null
-    private val transcriptionMutex = Mutex()
-    @Volatile private var foregroundTranscriptionFile: String? = null
-    private var pendingDrainJob: Job? = null
-    private var archiveDrainJob: Job? = null
-    private var layoutRestorationJob: Job? = null
 
-    private data class VoiceTranscriptionOutcome(
-        val cleanedText: String,
-        val verbatimText: String?,
+    internal val voiceSessionCoordinator = VoiceSessionCoordinator(
+        scope = scope,
+        recorderFactory = { AndroidVoiceRecorderAdapter(Recorder(appContext)) },
+        transcriber = WhisperVoiceTranscriberAdapter,
+        archive = ArchiveQueueVoiceArchiveAdapter { archiveQueue },
+        editorDelivery = object : VoiceEditorDeliveryPort {
+            override val editorGenerationProvider: () -> Long = { 0L }
+
+            override fun deliverTranscript(
+                audioFile: File,
+                text: String,
+                outputMode: VoiceOutputMode,
+                expectedGeneration: Long,
+            ): Boolean {
+                dev.patrickgold.florisboard.ime.nlp.HarvestManager.setSessionSource("VOICE")
+                dev.patrickgold.florisboard.ime.nlp.HarvestManager.beginVoice(
+                    audioRef = audioFile.nameWithoutExtension,
+                    transcriptKind = outputMode.name,
+                )
+                try {
+                    editorInstance.commitTextFromRoute(text, HarvestRoute.VOICE)
+                    dev.patrickgold.florisboard.ime.nlp.HarvestManager.flushSession()
+                } finally {
+                    dev.patrickgold.florisboard.ime.nlp.HarvestManager.endVoice()
+                    dev.patrickgold.florisboard.ime.nlp.HarvestManager.setSessionSource("TYPING")
+                }
+                return true
+            }
+
+            override fun syncUiState(
+                isRecording: Boolean,
+                isPaused: Boolean,
+                isTranscribing: Boolean,
+                targetUiMode: ImeUiMode?,
+            ) {
+                activeState.batchEdit {
+                    it.isRecording = isRecording
+                    it.isPaused = isPaused
+                    it.isTranscribing = isTranscribing
+                    if (targetUiMode != null) {
+                        it.imeUiMode = targetUiMode
+                    }
+                }
+            }
+
+            override fun showToast(message: String, longDuration: Boolean) {
+                scope.launch {
+                    if (longDuration) {
+                        appContext.showLongToast(message)
+                    } else {
+                        appContext.showShortToast(message)
+                    }
+                }
+            }
+        },
+        store = VoiceManagerStoreAdapter { appContext.voiceManager().value },
     )
 
+    val whisperAmplitude = voiceSessionCoordinator.whisperAmplitude
+    private var layoutRestorationJob: Job? = null
+
     init {
-        pendingDrainJob = scope.launch(Dispatchers.IO) {
-            val voiceManager = appContext.voiceManager().value
-            voiceManager.initializeDurableStateAndRecover()
-            drainPendingSequentially()
-        }
+        voiceSessionCoordinator.startDurableRecoveryAndDrain()
         layoutRestorationJob = scope.launch(Dispatchers.IO) {
             restoreSelectedLayoutPack()
         }
@@ -306,383 +344,54 @@ class KeyboardManager(
     }
 
     private fun startVoiceCapture(context: Context) {
-        synchronized(voiceCaptureLock) {
-            // Lifecycle teardown used to reset imeUiMode without clearing this flag. A second
-            // mic press then replaced Recorder's live file/thread handles and orphaned the take.
-            if (activeState.isRecording) {
-                activeState.imeUiMode = ImeUiMode.VOICE
-                return
-            }
-            val captureRecorder = recorder ?: Recorder(context).also { recorder = it }
-            val startedFile = runCatching { captureRecorder.start() }.getOrElse {
-                activeState.batchEdit {
-                    it.isRecording = false
-                    it.isPaused = false
-                    it.imeUiMode = ImeUiMode.TEXT
-                }
-                scope.launch {
-                    appContext.showLongToast("Voice recording could not start; no active take was replaced")
-                }
-                return
-            }
-            val voiceManager = appContext.voiceManager().value
-            activeCaptureProvider = voiceManager.transcriptionProvider.value
-            runCatching { voiceManager.recordCaptureStarted(startedFile, activeCaptureProvider) }
-            activeState.batchEdit {
-                it.isRecording = true
-                it.isTranscribing = false
-                it.isPaused = false
-                it.imeUiMode = ImeUiMode.VOICE
-            }
-        }
-        amplitudePollingJob?.cancel()
-        amplitudePollingJob = scope.launch(Dispatchers.Default) {
-            var warnedNearLimit = false
-            while (isActive && activeState.isRecording) {
-                val amp = recorder?.maxAmplitude() ?: 0
-                _whisperAmplitude.value = (amp.toFloat() / 32768f).coerceIn(0f, 1f)
-
-                // The transcription API caps uploads at 25 MiB. Rather than let a long capture
-                // fail after the fact — which would cost the transcript entirely — warn, then
-                // stop and transcribe what we have. The audio is safe either way; the transcript
-                // is the part that would be lost.
-                val captured = recorder?.capturedMs() ?: 0L
-                if (!warnedNearLimit && captured >= WavTools.MAX_CAPTURE_MS - 90_000L) {
-                    warnedNearLimit = true
-                    scope.launch {
-                        appContext.showLongToast("Voice: about 90 seconds left before the transcription limit")
-                    }
-                }
-                if (captured >= WavTools.MAX_CAPTURE_MS) {
-                    scope.launch {
-                        appContext.showLongToast(
-                            "Voice: reached the ${WavTools.MAX_CAPTURE_MS / 60_000} minute limit — transcribing now"
-                        )
-                        stopVoiceCapture(appContext)
-                    }
-                    break
-                }
-                delay(50)
-            }
-            _whisperAmplitude.value = 0f
-        }
+        voiceSessionCoordinator.startVoiceCapture()
     }
 
     fun pauseVoiceCapture() {
-        if (!activeState.isRecording || activeState.isPaused) return
-        recorder?.pause()
-        activeState.isPaused = true
+        voiceSessionCoordinator.pauseVoiceCapture()
     }
 
     fun resumeVoiceCapture() {
-        if (!activeState.isRecording || !activeState.isPaused) return
-        recorder?.resume()
-        activeState.isPaused = false
+        voiceSessionCoordinator.resumeVoiceCapture()
     }
 
     fun submitVoiceCapture() {
-        if (!activeState.isRecording) return
-        stopVoiceCapture(appContext)
+        voiceSessionCoordinator.submitVoiceCapture()
     }
 
     fun hasActiveVoiceSession(): Boolean =
-        activeState.isRecording || activeState.isTranscribing
+        voiceSessionCoordinator.hasActiveVoiceSession() ||
+            activeState.isRecording ||
+            activeState.isTranscribing
 
     /** Finalizes a take before its input connection/window/service disappears. */
     fun finalizeVoiceCaptureForLifecycle() {
-        if (!activeState.isRecording) return
-        stopVoiceCapture(appContext, deliverToEditor = false)
+        voiceSessionCoordinator.finalizeVoiceCaptureForLifecycle()
     }
 
     /** A completed foreground request may keep running, but it no longer owns an editor. */
     fun detachVoiceTranscriptionForLifecycle() {
-        foregroundTranscriptionFile = null
-        activeState.isTranscribing = false
+        voiceSessionCoordinator.detachVoiceTranscriptionForLifecycle()
     }
 
     private fun stopVoiceCapture(context: Context, deliverToEditor: Boolean = true) {
-        val stopped = synchronized(voiceCaptureLock) {
-            if (!activeState.isRecording) return
-            val stoppedFile = try {
-                recorder?.stop()?.let { file -> Triple(file, recorder?.lastCapture, activeCaptureProvider) }
-            } catch (e: Exception) {
-                null
-            }
-            amplitudePollingJob?.cancel()
-            activeState.batchEdit {
-                it.isRecording = false
-                it.isPaused = false
-            }
-            stoppedFile
-        }
-        if (stopped != null) {
-            val (audioFile, capture, provider) = stopped
-            lastAudioFile = audioFile
-            val voiceManager = appContext.voiceManager().value
-            runCatching { voiceManager.recordCaptureSaved(audioFile, capture) }
-            performTranscription(audioFile, provider, capture, deliverToEditor)
-        } else {
-            activeState.imeUiMode = ImeUiMode.TEXT
-        }
+        voiceSessionCoordinator.stopVoiceCapture(deliverToEditor = deliverToEditor)
     }
 
     fun retryTranscription() {
-        val file = lastAudioFile
-        if (file != null && !activeState.isRecording && !activeState.isTranscribing) {
-            performTranscription(file, deliverToEditor = true)
-        }
+        voiceSessionCoordinator.retryTranscription()
     }
 
     fun cancelVoiceInput() {
-        amplitudePollingJob?.cancel()
-        foregroundTranscriptionFile = null
-        if (activeState.isRecording) {
-            stopVoiceCapture(appContext, deliverToEditor = false)
-        }
-        activeState.batchEdit {
-            it.isRecording = false
-            it.isTranscribing = false
-            it.isPaused = false
-            it.imeUiMode = ImeUiMode.TEXT
-        }
-    }
-
-    /**
-     * Corrects known mis-hearings before the text reaches the editor.
-     *
-     * Applied to the committed text only. The engine's own output is preserved separately in
-     * the sidecar, because a corpus label that has been silently edited is not a record of what
-     * was said, and there is no way to reconstruct the original once it is overwritten.
-     */
-    private fun applyDictionaryFixups(text: String): String =
-        text.replace(Regex("\\bKiri(s|'s)?\\b", RegexOption.IGNORE_CASE)) { m ->
-            val suffix = m.groupValues[1]
-            val match = m.value
-            val base = when {
-                match.startsWith("KIRI") -> "KIRY"
-                match.startsWith("Kiri") -> "Kiry"
-                else -> "kiry"
-            }
-            base + suffix
-        }
-
-    /**
-     * Writes the metadata file that travels with the audio.
-     *
-     * Everything here is either unrecoverable after the fact (which microphone path the device
-     * granted, whether AGC actually turned off, the engine's word timings and confidence) or
-     * expensive to regenerate (a second paid transcription). Returns null if the write failed.
-     */
-    private fun writeSidecar(
-        audioFile: File,
-        rawText: String,
-        displayText: String,
-        verbatimText: String?,
-        provider: String,
-        model: String,
-        engineResponse: org.json.JSONObject,
-        capture: Recorder.CaptureMetadata?,
-    ): File? {
-        val metaFile = File(audioFile.parentFile, "${audioFile.nameWithoutExtension}.json")
-        return try {
-            val capturedEpochMs = audioFile.nameWithoutExtension
-                .substringAfter("whisper_", "")
-                .toLongOrNull()
-            val json = org.json.JSONObject().apply {
-                put("schema", 2)
-                put("audio", audioFile.name)
-                put("bytes", audioFile.length())
-                put("captured_epoch_ms", capturedEpochMs ?: org.json.JSONObject.NULL)
-                // The archive shards by the day the words were spoken, which is the device's
-                // idea of the date, not the server's.
-                put(
-                    "captured_utc_offset_minutes",
-                    java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000,
-                )
-                put("transcript_raw", rawText)
-                put("transcript_display", displayText)
-                put("transcript_verbatim", verbatimText ?: org.json.JSONObject.NULL)
-                put("transcribed", rawText.isNotEmpty())
-                put("capture", capture?.toJson() ?: org.json.JSONObject.NULL)
-                put("engine", org.json.JSONObject().apply {
-                    put("provider", provider)
-                    put("model", model)
-                    put("via", "brokentooth-relay")
-                    put("response", engineResponse)
-                })
-                put("written_at", System.currentTimeMillis())
-            }
-            metaFile.writeText(json.toString(2))
-            metaFile
-        } catch (e: Exception) {
-            // Previously swallowed. A lost sidecar means audio with no transcript attached and
-            // no signal that anything went wrong, which is the one failure a corpus cannot
-            // absorb — so it is now visible.
-            scope.launch {
-                appContext.showLongToast("Voice: metadata write failed (${e.message?.take(60)})")
-            }
-            null
-        }
-    }
-
-    private fun performTranscription(
-        audioFile: File,
-        provider: VoiceManager.TranscriptionProvider =
-            appContext.voiceManager().value.transcriptionProvider.value,
-        capture: Recorder.CaptureMetadata? = null,
-        deliverToEditor: Boolean,
-    ) {
-        val voiceManager = appContext.voiceManager().value
-        // Register the file durably before the network request. If the IME/service/process goes
-        // away during transcription, retryAllPending() can still recover this already-finalized WAV.
-        voiceManager.addPending(audioFile, provider)
-        if (deliverToEditor) {
-            foregroundTranscriptionFile = audioFile.absolutePath
-            activeState.isTranscribing = true
-        }
-        scope.launch {
-            val outcome = transcribeTake(audioFile, provider, capture)
-            val stillOwnsEditor = deliverToEditor &&
-                foregroundTranscriptionFile == audioFile.absolutePath &&
-                activeState.isTranscribing
-            if (outcome != null && stillOwnsEditor) {
-                val text = voiceManager.outputMode.value.select(
-                    outcome.cleanedText,
-                    outcome.verbatimText,
-                )
-                if (text.isNotBlank()) {
-                    dev.patrickgold.florisboard.ime.nlp.HarvestManager.setSessionSource("VOICE")
-                    dev.patrickgold.florisboard.ime.nlp.HarvestManager.beginVoice(
-                        audioRef = audioFile.nameWithoutExtension,
-                        transcriptKind = voiceManager.outputMode.value.name,
-                    )
-                    try {
-                        editorInstance.commitTextFromRoute(text, HarvestRoute.VOICE)
-                        dev.patrickgold.florisboard.ime.nlp.HarvestManager.flushSession()
-                    } finally {
-                        dev.patrickgold.florisboard.ime.nlp.HarvestManager.endVoice()
-                        dev.patrickgold.florisboard.ime.nlp.HarvestManager.setSessionSource("TYPING")
-                    }
-                }
-                foregroundTranscriptionFile = null
-                activeState.batchEdit {
-                    it.isTranscribing = false
-                    it.imeUiMode = ImeUiMode.TEXT
-                }
-            } else if (outcome == null && stillOwnsEditor) {
-                foregroundTranscriptionFile = null
-                activeState.isTranscribing = false
-                appContext.showShortToast("Transcription failed — saved in Voice Inbox")
-            }
-        }
-    }
-
-    private suspend fun transcribeTake(
-        audioFile: File,
-        provider: VoiceManager.TranscriptionProvider,
-        capture: Recorder.CaptureMetadata?,
-    ): VoiceTranscriptionOutcome? = transcriptionMutex.withLock {
-        val voiceManager = appContext.voiceManager().value
-        voiceManager.markTranscribing(audioFile, provider)
-        val transcribeResult = withTimeoutOrNull(TranscriptionWatchdogMillis) {
-            WhisperClient.transcribe(audioFile, provider)
-        }
-        val transcription = if (transcribeResult == null) {
-            // The relay stalled for the whole watchdog window while holding the mutex. Mark the
-            // take failed so the drain can skip it; it remains recoverable from Voice Inbox.
-            voiceManager.markFailed(audioFile, provider, "Transcription timed out after ${TranscriptionWatchdogMillis / 1000}s")
-            return@withLock null
-        } else {
-            transcribeResult.getOrElse { error ->
-                voiceManager.markFailed(audioFile, provider, error.message ?: error.javaClass.simpleName)
-                return@withLock null
-            }
-        }
-        val rawText = transcription.text
-        val cleanedText = applyDictionaryFixups(rawText)
-        voiceManager.markReady(
-            file = audioFile,
-            provider = transcription.provider,
-            cleaned = cleanedText,
-            verbatim = transcription.verbatimText,
-            raw = rawText,
-            durationMs = capture?.durationMs,
-        )
-        val sidecar = writeSidecar(
-            audioFile, rawText, cleanedText, transcription.verbatimText,
-            transcription.provider, transcription.model, transcription.raw, capture,
-        )
-        if (sidecar == null) {
-            voiceManager.markFailed(audioFile, provider, "Metadata file could not be written")
-            return@withLock null
-        }
-        if (runCatching { archiveQueue.enqueue(audioFile, sidecar) }.isFailure) {
-            voiceManager.markFailed(audioFile, provider, "Titan archive queue rejected the recording")
-            return@withLock null
-        }
-        voiceManager.removePending(audioFile.absolutePath)
-        // The corpus archive lives on Titan and is reached directly, not through the relay. It is a
-        // durability concern, never part of delivering text, so it must not sit on the path that
-        // returns the transcript. Draining it inline meant an unreachable Titan charged the editor
-        // one connect timeout per queued capture — a three-second transcription surfaced over a
-        // minute later — even when the take itself was transcribed by OpenAI.
-        requestArchiveDrain()
-        VoiceTranscriptionOutcome(cleanedText, transcription.verbatimText)
+        voiceSessionCoordinator.cancelVoiceInput()
     }
 
     fun retryVoiceTake(take: VoiceTake) {
-        val audioFile = take.audioPath?.let(::File) ?: return
-        if (!audioFile.exists()) return
-        // A manual retry is an explicit user action and follows the provider currently shown in
-        // the voice UI. Automatic pending recovery remains pinned to the take's saved provider.
-        val provider = appContext.voiceManager().value.transcriptionProvider.value
-        performTranscription(audioFile, provider, deliverToEditor = false)
-    }
-
-    private suspend fun drainPendingSequentially() {
-        val voiceManager = appContext.voiceManager().value
-        // A take that fails for both its pinned provider and the currently-selected provider is
-        // "stuck" for this pass. Leave it pending (it is not lost — it is retried on the next drain
-        // trigger or startup) but move on to the remaining takes, so one unreachable or hung take
-        // cannot hold the queue behind it hostage. Each take is attempted at most once per pass.
-        val attemptedThisPass = mutableSetOf<String>()
-        while (true) {
-            val pending = voiceManager.getPendingFiles().firstOrNull { it.filePath !in attemptedThisPass } ?: return
-            attemptedThisPass.add(pending.filePath)
-            val audioFile = File(pending.filePath)
-            if (!audioFile.exists()) {
-                voiceManager.markFailed(audioFile, pending.provider, "Audio file is no longer available")
-                voiceManager.removePending(pending.filePath)
-                continue
-            }
-            if (transcribeTake(audioFile, pending.provider, capture = null) != null) continue
-            // The pinned provider records the routing choice made when the take was captured, but a
-            // node that has since gone offline must not strand the queue. A capture pinned to an
-            // unreachable Titan is otherwise replayed on every keyboard start, ahead of everything
-            // queued behind it, and no amount of changing the picker reaches it. Fall back to the
-            // provider the user currently has selected before treating the take as stuck this pass.
-            val current = voiceManager.transcriptionProvider.value
-            if (current != pending.provider) {
-                transcribeTake(audioFile, current, capture = null)
-            }
-        }
-    }
-
-    /**
-     * Drains the corpus archive off the transcription path. The queue serialises itself, so the
-     * only thing to prevent here is stacking one waiting job per take while Titan is unreachable.
-     */
-    private fun requestArchiveDrain() {
-        if (archiveDrainJob?.isActive == true) return
-        archiveDrainJob = scope.launch(Dispatchers.IO) { runCatching { archiveQueue.drain() } }
+        voiceSessionCoordinator.retryVoiceTake(take)
     }
 
     fun retryAllPending() {
-        if (pendingDrainJob?.isActive == true) return
-        pendingDrainJob = scope.launch(Dispatchers.IO) {
-            appContext.voiceManager().value.initializeDurableStateAndRecover()
-            drainPendingSequentially()
-        }
+        voiceSessionCoordinator.retryAllPending()
     }
 
 
