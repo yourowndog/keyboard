@@ -102,7 +102,7 @@ fun HomeScreen() = FlorisScreen {
         } else {
             ConsoleStatus(
                 text = stringRes(R.string.settings__home__ime_online),
-                color = Lcars.Teal,
+                color = Lcars.Cyan,
                 onClick = null,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
             )
@@ -264,7 +264,7 @@ private fun HomeProfileAndReadouts() {
         ConsoleReadout(
             label = stringRes(R.string.pref__theme__backdrop__label),
             value = if (backdropId.isBlank()) stringRes(R.string.settings__home__readout_none) else backdropId.substringAfterLast('/').substringAfter(':'),
-            color = Lcars.Sky,
+            color = Lcars.Cyan,
             modifier = Modifier.weight(1f),
         )
     }
