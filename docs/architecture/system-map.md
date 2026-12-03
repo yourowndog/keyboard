@@ -1,19 +1,21 @@
 # OmniBoard System Map
 
 > Status: Canonical  
-> Last verified: 2026-07-11  
-> Verified against: `settings.gradle.kts`, application startup, IME service,
-> keyboard, editor, NLP, theme, media, clipboard, and extension packages
+> Last verified: 2026-12-03  
+> Verified against: `settings.gradle.kts`, `FlorisApplication.kt`, `FlorisImeService.kt`,
+> `TextInputLayout.kt`, `KeyboardManager.kt`, `ime/keyboard/geometry/`, `ime/editor/`,
+> `ime/nlp/`, `ime/text/gestures/`, `ime/voice/`, `ime/clipboard/`, `ime/agent/`,
+> `ime/theme/`, and `lib/snygg/`
 
-OmniBoard is a personal Android input method derived from FlorisBoard. The
-package and many class names retain the FlorisBoard name. The active product,
-workflow, layouts, themes, language data, and AI integrations are OmniBoard.
+OmniBoard is a personal Android input method derived from FlorisBoard. Package and
+some class names retain the FlorisBoard name; the matured architecture, layouts,
+geometry solver, themes, voice pipeline, and agent seams are OmniBoard.
 
 ## Gradle modules
 
 | Module | Responsibility |
 |---|---|
-| `:app` | Android application, IME service, settings, keyboard runtime, editor, NLP, voice, media, clipboard, extensions |
+| `:app` | Android application, IME service, settings console, keyboard runtime, editor, NLP, voice, media, clipboard, extensions, and agent action seams |
 | `:lib:android` | Android platform wrappers and helpers |
 | `:lib:color` | Color models and generated schemes |
 | `:lib:compose` | Shared Compose components and modifiers |
@@ -21,74 +23,88 @@ workflow, layouts, themes, language data, and AI integrations are OmniBoard.
 | `:lib:native` | JNI/native bridge and Rust build |
 | `:lib:snygg` | Snygg stylesheet parser, schema, values, and themed UI primitives |
 
-`benchmark/`, `keyboardtools/`, `training/`, and root analysis scripts are not
-Gradle application modules. Some are development tools or shelved research and
-will be classified separately.
+`benchmark/`, `tools/`, `training/`, and `research/` are outside the main Gradle app
+build. See [Repository organization](../development/repository-organization.md).
 
 ## Runtime spine
 
 ```text
 FlorisApplication
-  -> constructs shared managers
+  -> initializes preferences/extensions, async disposable cache cleanup
+     (preserving fallback `voice_recordings/`), and lazy singletons
 
 FlorisImeService
-  -> owns the Android InputMethodService lifecycle
-  -> delegates IME visibility to Android; Back hides the window and a focused editor may request it again
-  -> initializes keyboard, editor, NLP, themes, harvesting, and voice support
+  -> owns InputMethodService lifecycle and window/insets management
+  -> wires editor attachment, voice lifecycle hooks, and theme surface
 
-FlorisImeUi / Compose layouts
-  -> render smartbar, keyboard, clipboard, media, popups, and panels
+TextInputLayout (Compose IME root)
+  -> 7-layer paint stack: window -> KeyboardChassis (or capability-gated
+     LcarsChassisRenderer) -> KeyboardBackdrop -> Incognito indicator ->
+     Key/KeySkin -> KeyPlate/KeyOrnaments -> Popups, GlideTrail, Smartbar
 
 KeyboardManager
-  -> selects and computes the active keyboard
-  -> evaluates key data
-  -> dispatches internal key codes and mode changes
+  -> coordinator for layout packs/evaluators, key dispatch, ModifierChordPolicy,
+     and thin delegations to VoiceSessionCoordinator & AgentActionRegistry
 
-EditorInstance
-  -> owns composing text, commits, selection, autocorrect commits and reverts
+EditorInstance / AbstractEditorInstance
+  -> owns EditorSessionFence (monotonic sessionGeneration), InputConnection
+     mutations, raw terminal buffers, composing state, and commit-failure rollback
 
 NlpManager
-  -> coordinates suggestion providers, phrase candidates, and feedback
+  -> coordinates SuggestionStateFence (monotonic request ordering + phrase sync),
+     LatinLanguageProvider, NeuralScorer, PhraseTable, BigramTable
+
+GlideTypingManager
+  -> coordinates GlideGestureFence, serialized decodeDispatcher, FieldPolicy
+     literal guard, and FutoGlideTypingClassifier
+
+VoiceSessionCoordinator
+  -> owns VoiceSessionState machine (Idle/Capturing/Finalizing/Transcribing/Error),
+     Recorder 20ms frame capture, WhisperClient watchdog, and durable Voice Inbox
 ```
 
 ## Subsystem map
 
 | Concern | Primary implementation | Supporting data/UI |
 |---|---|---|
-| Layout selection and merging | `ime/keyboard/LayoutManager.kt` | subtype and keyboard extension JSON |
-| Key data and state selection | `ime/keyboard/KeyData.kt`, `ime/text/keyboard/TextKeyData.kt` | layout JSON and layout packs |
-| Geometry and hitboxes | `ime/text/keyboard/TextKey.kt`, `TextKeyboard.kt`, `TextKeyboardLayout.kt` | keyboard preferences and per-key customization |
-| Key dispatch | `ime/keyboard/KeyboardManager.kt` | `ime/text/key/KeyCode.kt` |
-| Styling | `ime/theme/FlorisImeUi.kt`, `lib/snygg` | packaged theme stylesheets |
-| Autocorrect retrieval | `ime/nlp/SymSpellManager.kt`, `DictionaryRepository.kt` | dictionary and bigram assets |
-| Heuristic ranking | `ime/nlp/SuggestionEngine.kt`, `shared/CandidateScorer.kt` | bigrams and personal vetoes |
-| Neural decision gate | `ime/nlp/NeuralScorer.kt`, `latin/LatinLanguageProvider.kt` | packaged ONNX model and suggestion preferences |
-| Phrase prediction | `ime/nlp/NlpManager.kt`, `BigramTable.kt`, `PhraseTable.kt` | phrase row in `Smartbar.kt` |
-| Feedback collection | `ime/nlp/HarvestManager.kt`, `HarvestJsonl.kt` | editor commit/revert hooks |
-| Glide typing | `ime/text/gestures/GlideTypingManager.kt` and classifiers | keyboard geometry and NLP word scoring |
-| Voice transcription | `ime/keyboard/KeyboardManager.kt`, `net/WhisperClient.kt` | recorder and smartbar voice UI |
-| Key and feature sounds | `ime/sound/`, `ime/input/InputFeedbackController.kt` | [sound](sound.md); packs are a stub |
-| Explicit local-LLM actions | `ime/nlp/GemmaClient.kt` | `AI_GENERATE` dispatch and persona asset |
-| Clipboard | `ime/clipboard` | Room databases and themed clipboard UI |
-| Emoji/media | `ime/media` | emoji assets and themed media UI |
-| Extensions | extension manager packages | `.flex` archives and bundled extension assets |
+| Layout composition & packs | `ime/keyboard/LayoutManager.kt`, `ime/keyboard/ProfileLayouts.kt`, `ime/keyboard/pack/` | Subtype JSON, Layout Builder v2 packs, `isHintable` guard |
+| Single geometry authority | `ime/keyboard/geometry/` (`TextKeyboardGeometryBridge`, `KeyboardGeometryPolicy`, `KeyboardGeometrySolver`, `KeyBoundsDerivation`, `ProfileGeometryConstraints`) | `KeyCustomization.kt` (v2 layered structural/touch/visual), `FlorisImeSizing.kt` |
+| Key programming & chords | `ime/keyboard/KeyboardManager.kt`, `ModifierChordPolicy.kt`, `CtrlReveal.kt`, `ShiftDial.kt` | `KeyCode.kt`, `TextKeyData.kt`, `InputEventDispatcher.kt` |
+| Editor & session fencing | `ime/editor/AbstractEditorInstance.kt`, `EditorInstance.kt`, `FieldPolicy.kt` | `EditorSessionFence`, `commitTextIfSessionMatches` |
+| Styling & LCARS chassis | `ime/theme/FlorisImeUi.kt`, `ime/theme/lcars/` (`LcarsChassisGeometry`, `LcarsChassisRenderer`, `LcarsChassisPathCache`), `lib/snygg/` | Packaged themes in `org.florisboard.themes`, `KeyboardBackdrop`, `KeySkinStore` |
+| Smartbar & voice visuals | `ime/smartbar/Smartbar.kt`, `SmartbarCommandStrip.kt`, `QuickActionsOverflowPanel.kt`, `ime/voice/visualizer/` | `VoiceVisualizerRegistry` (`MULTI_LANE`, `CLASSIC_WAVE`, `LCARS_BARS`), MENU console |
+| Voice capture & inbox | `audio/Recorder.kt`, `ime/voice/VoiceSessionCoordinator.kt`, `VoiceSessionState.kt`, `VoiceTranscriptFormatter.kt`, `VoiceManager.kt`, `VoiceDatabase.kt` | `net/WhisperClient.kt`, `VoiceTranscriptionInputLayout.kt`, `ArchiveQueue.kt` |
+| Autocorrect & prediction | `ime/nlp/NlpManager.kt`, `SuggestionStateFence.kt`, `SymSpellManager.kt`, `SuggestionEngine.kt`, `shared/CandidateScorer.kt`, `NeuralScorer.kt` | Dictionaries, `PhraseTable`, `BigramTable`, `autocorrect_v1.int8.onnx` |
+| Harvest & privacy | `ime/nlp/HarvestManager.kt`, `HarvestPrivacy.kt`, `HarvestV4State.kt`, `FieldPolicy.kt` | `tools/keylog_archive/` |
+| Glide typing | `ime/text/gestures/GlideTypingManager.kt`, `GlideGestureFence.kt`, `FutoGlideTypingClassifier.kt` | `app/src/main/assets/futo/` (shelved experimentally; guarded against literal fields) |
+| Clipboard | `ime/clipboard/` (`ClipboardManager.kt`, `ClipboardDatabase.kt`, `ClipboardInputLayout.kt`) | Room history v4 + files v2 (destructive migration fallback removed) |
+| Agent / SOMA seam | `ime/agent/AgentActionContract.kt` (`AgentActionRegistry`, `AgentActionRequest`, `AgentContextScope`, `GemmaAgentActionAdapter`) | `ime/nlp/GemmaClient.kt`, `AI_GENERATE` dispatch |
+| Settings console | `app/settings/` (`HomeScreen.kt`, `SettingsSearchIndex.kt`, `app/console/Lcars.kt`) | `SettingsMapTest.kt` (unique per-screen + intra-file ownership checks) |
+
+## Architectural boundaries
+
+### 1. Seven-layer paint & visual redesign boundary (Claude UI alignment)
+Rendering is organized cleanly into composable layers with **zero geometry authority**:
+1. **Host / Window**: `FlorisImeService.ImeUi` and Snygg `window` (bottom offset, opacity).
+2. **Chassis**: `SnyggBox(KeyboardChassis)` in `TextInputLayout`, optionally delegating via `backgroundOverride` to `LcarsChassisRenderer.drawLcarsChassis` **only** when `smartbar-chassis-rail-primary` is explicitly declared by the active theme.
+3. **Backdrop**: `KeyboardBackdrop` (built-in images, animated GIFs, non-destructive hue shift).
+4. **Incognito underlay**: `IncognitoModeIndicator`.
+5. **Keycap surface**: `TextKeyButton` `SnyggBox` + optional `KeySkin` foreground texture via `backgroundOverride`.
+6. **Cap details**: stacked `KeyPlate` (`isHintable` + `CtrlReveal`) and static `KeyOrnaments`.
+7. **Overlays & Smartbar**: `Smartbar`, `SmartbarCommandStrip`, `WhisperBar` (`VoiceVisualizer`), `PopupUi`, `GlideTrail`.
+
+Themes without `smartbar-chassis-rail-primary` (including `lcars_jefferies*` and standard themes) incur zero analytic chassis overhead. Future visual redesign work operates purely through Snygg stylesheets, `FlorisImeUi` roles, `VoiceVisualizerRegistry`, and capability-gated `SmartbarChassisRailPrimary`/`Secondary` without altering geometry, `touchBounds`, or `SmartbarCommandStrip` weights.
+
+### 2. OmniBoard ↔ SOMA / AI boundary
+- **OmniBoard owns**: editor focus/selection/prefix state, `EditorSessionFence` generation tokens, explicit privacy context scoping (`AgentContextScope`: `NONE`, `SELECTION_ONLY`, `EXPLICIT_CLIPBOARD`), and session-fenced `commitText` delivery (`AgentEditorCommitPort`).
+- **SOMA owns**: broader Android automation, cross-app workflows, and external service orchestration.
+- **Seam**: `AgentActionContract` (`AgentActionId`, `AgentActionRequest`, `AgentActionResult`, `AgentActionHandler`, `AgentActionRegistry`). Any SOMA bridge registers an `AgentActionHandler` with explicit context scope; agent prose never routes through `commitGesture` and never attaches clipboard content implicitly.
 
 ## Active, experimental, and shelved distinctions
 
-- The ONNX autocorrect scorer is active code. Shadow mode defaults on; live
-  neural gating defaults off.
-- Phrase prediction and its second smartbar row are active code, subject to the
-  corresponding UI preference.
-- Glide typing is active. The newer trained/precomputed swipe-model effort is
-  incomplete; runtime tolerates the expected binary asset being absent.
-- `GemmaClient` supports explicit actions through a loopback service on port
-  8081. It is not the autocorrect neural scorer.
-- `SmolLMClient` remains in source, but its candidate-reranking call is commented
-  out and is not part of the live suggestion path.
-- Earlier MediaPipe/Gemma `.task` architecture documents are historical.
-
-## Repository navigation rule
-
-Begin with this map, then read the guide for the subsystem being changed. Do
-not load root journals, conversation transcripts, generated harvest reports,
-or shelved training material merely to orient to the current code.
+- **Voice dictation & inbox**: active, decoupled into `VoiceSessionCoordinator` with 20ms capture frames, off-main-thread WAV finalization, durable Room queue, and three pluggable visualizers (`MULTI_LANE`, `CLASSIC_WAVE`, `LCARS_BARS`).
+- **ONNX autocorrect scorer**: active (`autocorrect_v1.int8.onnx`), shadow mode default on; live neural gating controlled by preference.
+- **Glide typing**: code hardened with `GlideGestureFence`, serialized decode thread, and literal-field exclusion, but remains operationally shelved pending device-side aspect-ratio/vocabulary validation.
+- **`GemmaClient`**: wrapped behind `GemmaAgentActionAdapter` and `AgentActionRegistry` on loopback `127.0.0.1:8081`; requires local server availability on device.
+- **`SmolLMClient`**: dormant experiment (loopback `8080`, call commented out in `LatinLanguageProvider.kt`).
+- **MediaPipe `.task` LLM bridge**: removed/historical only.

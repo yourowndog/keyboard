@@ -1,11 +1,11 @@
 # Keyboard Geometry and Hitboxes
 
 > Status: Canonical  
-> Last verified: 2026-07-28
+> Last verified: 2026-12-03  
 > Verified against: `ime/keyboard/geometry/` (`KeyboardGeometryPolicy.kt`,
 > `KeyboardGeometrySolver.kt`, `KeyBoundsDerivation.kt`,
-> `TextKeyboardGeometryBridge.kt`), `FlorisImeSizing.kt`,
-> `TextKeyboardLayout.kt`, `FlorisImeService.kt`, `KeyCustomization.kt`
+> `TextKeyboardGeometryBridge.kt`, `ProfileGeometryConstraints.kt`),
+> `FlorisImeSizing.kt`, `TextKeyboardLayout.kt`, `FlorisImeService.kt`, `KeyCustomization.kt`
 
 There is one authority for key geometry and no second arithmetic anywhere. If a
 number here disagrees with the code, the code is right and this document is
@@ -158,21 +158,43 @@ blocks, hiding utility rows leaves no orphaned utility gap and Numeric, Phone an
 Symbols receive none at all. This replaced the positional "row N-2 / N-1"
 mutation, which shifted whichever rows happened to sit at those indices.
 
-## Per-key customization
+## Per-key customization (Stage 07 layered model)
 
-`keyboard__key_customizations` holds per-key width/height factors and padding,
-keyed by integer key code — so every occurrence of that code receives it. It is
-applied **after** the solve and to **visible bounds only**, so a customized key
-cannot open a dead strip or steal a neighbour's touches. The fallback chain for
-a key with no entry is canonical semantic baseline → row/role settings → no
-override.
+`keyboard__key_customizations` stores a versioned `KeyCustomizationDocument`
+(schema v2, losslessly migrating legacy v1 `{keyCode: KeyCustomization}` JSON)
+with three orthogonal layers resolved through `TextKeyboardGeometryBridge` and
+`KeyboardGeometrySolver` (with zero post-solve mutation in `TextKeyboardLayout`):
+
+1. **Structural (`StructuralCustomization`)**: `widthMultiplier`, `growWeightDelta`,
+   `heightMultiplier` resolved **pre-solve** via `GeometryOverrides` so resizing
+   a key cleanly reflows neighboring keys without overlap or row overflow.
+2. **Touch (`TouchCustomization`)**: horizontal/vertical touch margins applied
+   to `touchBounds` inside `TextKeyboardGeometryBridge.applyTo(...)`, clamped to
+   preserve minimum usable hit targets. `TextKeyboardLayoutController` uses
+   `touchBounds` (never `visibleBounds`) for drag/retarget thresholds.
+3. **Visual (`VisualCustomization`)**: padding and visual scale factors applied
+   exclusively to `visibleBounds`, clamped strictly (`>= 1f`) so visual changes
+   never invert rectangles or alter touch hit-testing.
+
+Entries target scopes cleanly via `CustomizationTarget` (`profileId`, `layoutId`,
+`rowId`, `itemInstanceId`, or legacy `keyCode` fallback), disambiguating keys
+that share a `KeyCode`.
 
 "Restore per-key defaults" on the key customization screen writes
 `KeyCustomizationManager.NO_CUSTOMIZATIONS` (`{}`) to that one preference and
 touches nothing else — not row heights, spacing, boundary gaps, utility-row
 visibility, layout, subtype, theme, bottom offset, language, or key actions.
 
-Instance-aware customization (per row, per component) is Stage 07.
+## Profile geometry constraints (Stage 08) & legacy cleanup (Stage 09)
+
+- `ProfileGeometryConstraints` evaluates real `SolvedGeometry` outputs against
+  responsive budgets across `GeometryBreakpoint`s (`NARROW_COMPACT`,
+  `STANDARD_PHONE`, `LANDSCAPE_MEDIUM`, `WIDE_FOLDABLE`) — verifying alpha width
+  floors, Shift/Delete symmetry, spacebar share, and containment without defining
+  a second hardcoded layout authority.
+- Legacy `bottomModRowCount` was removed in Stage 09, and `TextKey.isAlpha` was
+  renamed to `TextKey.isHintable` while preserving `isHintable = false` on
+  spliced modifier keys.
 
 ## Popups
 

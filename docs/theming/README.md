@@ -1,7 +1,7 @@
 # Snygg Theming
 
 > Status: Canonical entry point  
-> Last verified: 2026-07-11
+> Last verified: 2026-12-03
 
 Snygg styles the IME's rendered surfaces. It does not define keyboard rows,
 dispatch key actions, or replace the geometry calculated by the keyboard
@@ -50,3 +50,17 @@ that is the extension a built-in theme belongs in.
 
 Validate any stylesheet edit with `tools/theme/validate_stylesheets.py`; it
 catches dead elements, schema-invalid values, and unknown key codes.
+
+## Paint layering & capability-gated LCARS chassis
+
+Rendering follows a strict 7-layer paint order (`window` → `keyboard-chassis` /
+capability-gated `LcarsChassisRenderer` → `KeyboardBackdrop` →
+`IncognitoModeIndicator` → `key` / `KeySkin` → `key-plate` / `key-ornament` →
+popups / `GlideTrail` / `Smartbar`), decoupled from geometry and `touchBounds`.
+
+`TextInputLayout` enables analytic vector chassis rendering (`drawLcarsChassis`
+with `LcarsChassisPathCache` and pixel-snapped channel spacing) **only** when
+the active stylesheet explicitly declares a non-transparent `smartbar-chassis-rail-primary`
+background (never via theme-ID substrings). All classic themes and
+`lcars_jefferies*` stylesheets continue painting untouched through `SnyggBox`
+and `KeyboardBackdrop`, preserving a clean seam for Claude's visual redesign.

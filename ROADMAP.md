@@ -49,12 +49,13 @@ modifier layout. Consider an explicit third layout source only if independent
 height, padding, and scaling cannot be expressed cleanly in the current model.
 This is a layout-pipeline change and should be developed on its own branch.
 
-### Visual-width redistribution
+### Visual-width redistribution & layered customization
 
-Per-key padding currently changes visible bounds without reallocating the freed
-space to neighbors. Design a general spacer or row-allocation mechanism before
-adding more one-off bounds mutations. Touch bounds must remain intentional and
-separately testable from visible bounds.
+Per-key layered customization (Stage 07: `StructuralCustomization` pre-solve
+with neighbor reflow, clamped `TouchCustomization`, clamped `VisualCustomization`,
+and `touchBounds` gesture decoupling) landed in `KeyCustomization.kt` and
+`TextKeyboardGeometryBridge.kt`; remaining work is exposing structural/touch
+controls cleanly in `KeyCustomizationScreen` and validating on device.
 
 ### Remaining ergonomics backlog
 
@@ -107,12 +108,29 @@ VOICE` strip of wide text buttons, with candidates swapping in while typing.
 `QuickActionButton` hard-codes `Modifier.aspectRatio(1f)`, forcing every action
 key square; that constraint has to come out first.
 
-**Motion.** Spacebar dot animation and press transitions, once the ornament
-layer exists.
+**Motion & Claude visual redesign boundary.** Spacebar dot animation, press
+transitions, smartbar divider/pill refinements, and the paused visual redesign
+build cleanly on the stabilized 7-layer paint stack, capability-gated
+`SmartbarChassisRailPrimary`/`Secondary` seam, `VoiceVisualizerRegistry`, and
+fixed `SmartbarCommandStrip` weights — without altering keyboard geometry,
+`touchBounds`, or `KeyboardManager` contracts.
+
+**Device validation of architectural maturation (2026-12-03).** Verify on-device:
+layered structural reflow, `VoiceSessionCoordinator` + `MULTI_LANE` / `LCARS_BARS`
+visualizers, Ctrl-lock multi-chord persistence in Termux, and capability-gated
+LCARS chassis themes once authored.
 
 **Later, optional: plate tappability as a preference.** Numbers tappable (the
 top row is the safe one), symbol rows hold-only or behind a modifier chord.
 Only after the render-only plates have been in daily use.
+
+### Agent & SOMA automation boundary
+
+OmniBoard exposes `AgentActionContract` (`AgentActionRegistry`,
+`AgentContextScope`, `AgentEditorCommitPort`) for explicit user-initiated
+actions; SOMA owns broader Android automation outside the IME and connects by
+registering `AgentActionHandler`s without direct access to editor or clipboard
+internals.
 
 ### LCARS assets and backdrops
 

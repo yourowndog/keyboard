@@ -59,17 +59,23 @@ semantic row identity, and the merged space/punctuation/action row is already cl
 third first-class row — alpha keys, modifier rows, and the space row as its own thing — is
 therefore designed but not yet load-bearing.
 
-What remains is the unexecuted half of the migration. Stages 00 through 05 have result
-documents; Stages 06 through 09 are written but have never been run:
+What remains is device validation of the matured geometry pipeline:
 
-- `05-mode-semantics-frame-policy.md` — **run.** Honest mode roles, explicit frame groups, and
+- `05-mode-semantics-frame-policy.md` — **run (2026-08).** Honest mode roles, explicit frame groups, and
   height resolved through the common solver instead of borrowing the last Characters evaluator.
   See `keyboard-geometry-results/05-mode-semantics-frame-policy-results.md`. Portrait frame
-  stability was validated on device; landscape and non-default height/gap were not.
-- `06-layout-pack-schema.md`
-- `07-responsive-customization.md`
-- `08-text-profile.md`
-- `09-legacy-removal-acceptance.md`
+  stability was validated on device; landscape and non-default height/gap remain to check on device.
+- `06-layout-pack-schema.md` — **landed on `main`.** Versioned schema-2 layout packs, validation,
+  composition, and persistence restoration.
+- `07-responsive-customization.md` — **landed (2026-12-03).** Layered
+  `KeyCustomizationDocument` v2 + lossless v1 migration, pre-solve structural reflow via
+  `GeometryOverrides`, clamped touch/visual layers, single authority in `TextKeyboardLayout`, and
+  `touchBounds` drag-threshold decoupling; unit-verified on Sisyphus, pending on-device confirmation.
+- `08-text-profile.md` — **landed (2026-12-03).** `ProfileLayouts`
+  plus `ProfileGeometryConstraints` verifying solved layouts across breakpoints.
+- `09-legacy-removal-acceptance.md` — **source cleanup landed (2026-12-03); device acceptance pending.**
+  Removed `bottomModRowCount`, renamed `isAlpha` -> `isHintable` while preserving spliced modifier
+  hint exclusion.
 
 Stage 05 is the one that gives the space row independent geometry authority, and it is
 also where `isAlpha` and `bottomModRowCount` stop being the real height inputs. Stage 09
