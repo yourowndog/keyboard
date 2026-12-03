@@ -266,6 +266,8 @@
     <string name="snygg__rule_element__key_ornament">Key ornament</string>
     <string name="snygg__rule_element__smartbar_command_rule">Smartbar command rule</string>
     <string name="snygg__rule_element__smartbar_command_cap">Smartbar command cap</string>
+    <string name="snygg__rule_element__smartbar_chassis_rail_primary">Smartbar chassis rail (primary)</string>
+    <string name="snygg__rule_element__smartbar_chassis_rail_secondary">Smartbar chassis rail (secondary)</string>
     <string name="snygg__rule_element__key_popup_box">Key popup box</string>
     <string name="snygg__rule_element__key_popup_element">Key popup element</string>
     <string name="snygg__rule_element__key_popup_extended_indicator">Key popup extended indicator</string>

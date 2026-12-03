@@ -59,6 +59,8 @@ import androidx.core.net.toUri
 
 private const val CLIPBOARD_HISTORY_TABLE = "clipboard_history"
 private const val CLIPBOARD_FILES_TABLE = "clipboard_files"
+private const val CLIPBOARD_HISTORY_SCHEMA_VERSION = 4
+private const val CLIPBOARD_FILES_SCHEMA_VERSION = 2
 
 enum class ItemType(val value: Int) {
     TEXT(1),
@@ -316,7 +318,7 @@ interface ClipboardHistoryDao {
 
 @Database(
     entities = [ClipboardItem::class],
-    version = 4,
+    version = CLIPBOARD_HISTORY_SCHEMA_VERSION,
     autoMigrations = [
         AutoMigration(from = 2, to = 4),
         AutoMigration(from = 3, to = 4, spec = ClipboardHistoryDatabase.MIGRATE_3_TO_4::class),
@@ -339,12 +341,14 @@ abstract class ClipboardHistoryDatabase : RoomDatabase() {
     class MIGRATE_3_TO_4 : AutoMigrationSpec
 
     companion object {
+        const val SCHEMA_VERSION = CLIPBOARD_HISTORY_SCHEMA_VERSION
+        const val DB_FILE_NAME = CLIPBOARD_HISTORY_TABLE
+
         fun new(context: Context): ClipboardHistoryDatabase {
             return Room
                 .databaseBuilder(
-                    context, ClipboardHistoryDatabase::class.java, CLIPBOARD_HISTORY_TABLE,
+                    context, ClipboardHistoryDatabase::class.java, DB_FILE_NAME,
                 )
-                .fallbackToDestructiveMigration()
                 .build()
         }
     }
@@ -381,18 +385,20 @@ interface ClipboardFilesDao {
     fun getAll(): List<ClipboardFileInfo>
 }
 
-@Database(entities = [ClipboardFileInfo::class], version = 2)
+@Database(entities = [ClipboardFileInfo::class], version = CLIPBOARD_FILES_SCHEMA_VERSION)
 @TypeConverters(Converters::class)
 abstract class ClipboardFilesDatabase : RoomDatabase() {
     abstract fun clipboardFilesDao() : ClipboardFilesDao
 
     companion object {
+        const val SCHEMA_VERSION = CLIPBOARD_FILES_SCHEMA_VERSION
+        const val DB_FILE_NAME = CLIPBOARD_FILES_TABLE
+
         fun new(context: Context): ClipboardFilesDatabase {
             return Room
                 .databaseBuilder(
-                    context, ClipboardFilesDatabase::class.java, CLIPBOARD_FILES_TABLE,
+                    context, ClipboardFilesDatabase::class.java, DB_FILE_NAME,
                 )
-                .fallbackToDestructiveMigration()
                 .build()
         }
     }

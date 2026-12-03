@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,11 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsOverflow
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardLayout
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.theme.backdrop.KeyboardBackdrop
+import dev.patrickgold.florisboard.ime.theme.lcars.LcarsChassisGeometry
+import dev.patrickgold.florisboard.ime.theme.lcars.drawLcarsChassis
+import dev.patrickgold.florisboard.ime.theme.lcars.rememberLcarsChassisCapability
+import dev.patrickgold.florisboard.ime.theme.lcars.rememberLcarsChassisPathCache
+import dev.patrickgold.florisboard.ime.theme.lcars.rememberLcarsChassisThemeColors
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import org.florisboard.lib.snygg.ui.SnyggBox
@@ -58,14 +64,52 @@ fun TextInputLayout(
 
     InlineSuggestionsStyleCache()
 
+    val modeAttributes = remember(state.keyboardMode) {
+        mapOf(FlorisImeUi.Attr.Mode to state.keyboardMode.toString())
+    }
+    val hasExplicitChassisCapability = rememberLcarsChassisCapability(attributes = modeAttributes)
+    val chassisColors = if (hasExplicitChassisCapability) {
+        rememberLcarsChassisThemeColors(attributes = modeAttributes)
+    } else {
+        null
+    }
+    val chassisPathCache = if (hasExplicitChassisCapability) {
+        rememberLcarsChassisPathCache()
+    } else {
+        null
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         SnyggBox(
             elementName = FlorisImeUi.KeyboardChassis.elementName,
-            attributes = mapOf(FlorisImeUi.Attr.Mode to state.keyboardMode.toString()),
+            attributes = modeAttributes,
             modifier = modifier
                 .fillMaxWidth()
                 .wrapContentHeight(),
             supportsBackgroundImage = true,
+            backgroundOverride = if (hasExplicitChassisCapability && chassisColors != null && chassisPathCache != null) {
+                {
+                    if (size.width > 0f && size.height > 0f && density > 0f) {
+                        val rawGeometry = LcarsChassisGeometry(
+                            viewportWidth = size.width / density,
+                            viewportHeight = size.height / density,
+                        )
+                        val geometry = rawGeometry.narrowWidthVariant() ?: rawGeometry
+                        if (geometry.isValid()) {
+                            drawLcarsChassis(
+                                geometry = geometry,
+                                primaryColor = chassisColors.primaryRail,
+                                secondaryColor = chassisColors.secondaryRail,
+                                deckColor = chassisColors.deck,
+                                snapChannelsToPixels = true,
+                                pathCache = chassisPathCache,
+                            )
+                        }
+                    }
+                }
+            } else {
+                null
+            },
         ) {
             Column(
                 modifier = Modifier
