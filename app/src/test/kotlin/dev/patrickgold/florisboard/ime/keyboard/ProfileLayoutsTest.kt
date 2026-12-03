@@ -105,15 +105,27 @@ class ProfileLayoutsTest {
         )
     }
 
+    /**
+     * The daily board's plates are everyday symbols, not code operators. The digits are the number
+     * row above the letters, so the top letter row carries the shifted digits in keyboard order.
+     */
     @Test
-    fun `code plates match the mockup`() {
+    fun `daily plates are the shifted digits and everyday symbols`() {
         assertEquals(
             listOf(
-                listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
-                listOf("{", "}", "[", "]", "<", ">", "=", "_", "~"),
-                listOf("=>", "&&", "||", "!=", "::", "->", "//"),
+                listOf("!", "@", "#", "$", "%", "^", "&", "*", "(", ")"),
+                listOf("'", "\"", ":", ";", "-", "+", "=", "_", "~"),
+                listOf("?", "/", "\\", "|", "<", ">", "`"),
             ),
             platesUnder("qwerty_wide", "western_wide"),
+        )
+    }
+
+    @Test
+    fun `the daily symbol page still leads with the digits`() {
+        assertEquals(
+            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+            rows("symbols", "western_wide").first().map { it.label() },
         )
     }
 
@@ -137,7 +149,9 @@ class ProfileLayoutsTest {
      */
     private fun platesUnder(characters: String, symbols: String): List<List<String>> {
         val letterRows = rows("characters", characters).take(3)
-        val symbolRows = rows("symbols", symbols).take(3)
+        // Bottom-aligned, as `HintRowPairing` pairs them: the last row is the space-bar row, and a
+        // symbol layout with more rows than there are letter rows drops its top rows.
+        val symbolRows = rows("symbols", symbols).dropLast(1).takeLast(3)
         return letterRows.zip(symbolRows).map { (letters, syms) ->
             letters.withIndex().mapNotNull { (i, key) ->
                 val isLetter = key.code() in 'a'.code..'z'.code

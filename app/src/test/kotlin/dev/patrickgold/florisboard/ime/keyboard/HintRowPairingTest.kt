@@ -180,11 +180,12 @@ class HintRowPairingTest {
                 SemanticRowRole.SYMBOL,
                 SemanticRowRole.SYMBOL,
                 SemanticRowRole.SYMBOL,
+                SemanticRowRole.SYMBOL,
                 SemanticRowRole.PRIMARY_ACTION,
                 SemanticRowRole.CODING_UTILITY,
             ),
             codingSymbols(),
-            "symbols/western_wide over symbolsMod/western_wide_mod",
+            "symbols/western_wide over symbolsMod/western_wide_mod — digits, then one row per letter row",
         )
     }
 
@@ -285,7 +286,15 @@ class HintRowPairingTest {
     @Test
     fun `an extra modifier row below the letters no longer displaces the hints`() {
         val characters = codingCharacters()
-        val symbols = codingSymbols()
+        // The symbol layer as it was when the defect shipped: three symbol rows, the first of them
+        // digits. The daily board's layer has since gained a row (see the test below).
+        val symbols = listOf(
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.PRIMARY_ACTION,
+            SemanticRowRole.CODING_UTILITY,
+        )
 
         val legacy = legacyPairing(characters, symbols).symbolHints.onHintableRows(characters)
         assertEquals(
@@ -312,6 +321,23 @@ class HintRowPairingTest {
             ),
             HintRowPairing.of(characters, symbols).symbolHints,
             "each letter row should take the symbol row at the same depth",
+        )
+    }
+
+    /**
+     * The daily board's symbol layer leads with a digit row the letters don't use: the number row
+     * already shows the digits. Bottom alignment skips it, so `qwertyuiop` takes `!@#$%^&*()`.
+     */
+    @Test
+    fun `the daily board's digit row stays off the letters`() {
+        assertEquals(
+            listOf(
+                HintRowPairing.RowPair(target = 0, source = 1),
+                HintRowPairing.RowPair(target = 1, source = 2),
+                HintRowPairing.RowPair(target = 2, source = 3),
+                HintRowPairing.RowPair(target = 3, source = 4),
+            ),
+            HintRowPairing.of(codingCharacters(), codingSymbols()).symbolHints,
         )
     }
 

@@ -593,9 +593,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
              * Coding keeps the stock defaults. Only defaults differ; a value the user sets wins.
              */
             private val isText = profileId == KeyboardProfile.TEXT.id
+            /**
+             * Coding is the daily board: its letter plates carry the shifted digits (`!` under 1,
+             * `@` under 2, and so on), so they only read right with the digits showing above them.
+             */
             val numberRow = boolean(
                 key = "keyboard__${profileId}__number_row",
-                default = false,
+                default = !isText,
             )
             val devRow = boolean(
                 key = "keyboard__${profileId}__dev_row",
