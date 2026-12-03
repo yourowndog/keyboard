@@ -7,28 +7,30 @@
   ],
   "@defines": {
     "--void": "#000000",
-    "--plate": "#9EA4BA",
-    "--plate-lit": "#DCE0EC",
-    "--cap": "#6E748C",
-    "--chrome": "#52586E",
-    "--recess": "#303749",
-    "--space": "#0A0D12",
-    "--coral": "#FF6752",
-    "--sunk": "#171A21",
-    "--cyan": "#2A7194",
-    "--cyan-lit": "#58A8CC",
-    "--amber": "#F0A23C",
-    "--amber-lit": "#FFC978",
-    "--lilac": "#A98BE0",
-    "--lilac-lit": "#CDB8F5",
-    "--glyph": "#05070C",
-    "--glyph-up": "#9EA4BA",
-    "--glyph-dim": "#6E748C",
-    "--panel": "#0C1014",
+    "--plate": "#C7CCD8",
+    "--plate-lit": "#F2F4F8",
+    "--cap": "#8C93A3",
+    "--chrome": "#5E6573",
+    "--recess": "#2B313A",
+    "--space": "#0B0D13",
+    "--coral": "#FF6A4D",
+    "--sunk": "#171B22",
+    "--cyan": "#1E6D89",
+    "--cyan-lit": "#5AC7E0",
+    "--act": "#FF6A4D",
+    "--act-lit": "#F2F4F8",
+    "--mod": "#5AC7E0",
+    "--mod-lit": "#2BB7D0",
+    "--glyph": "#06080C",
+    "--glyph-up": "#C7CCD8",
+    "--glyph-dim": "#5E6573",
+    "--panel": "#0B0D13",
     "--font": "`Rajdhani`",
-    "--radius": "rounded-corner(5dp,5dp,5dp,5dp)",
-    "--radius-sm": "rounded-corner(3dp,3dp,3dp,3dp)",
-    "--pill": "rounded-corner(50%,50%,50%,50%)"
+    "--radius": "rectangle()",
+    "--radius-sm": "rectangle()",
+    "--pill": "rounded-corner(50%,50%,50%,50%)",
+    "--pill-start": "rounded-corner(50%,0%,0%,50%)",
+    "--pill-end": "rounded-corner(0%,50%,50%,0%)"
   },
   "window": {
     "background": "var(--void)",
@@ -47,7 +49,7 @@
     "shadow-elevation": "0dp"
   },
   "key:pressed": {
-    "background": "var(--plate)",
+    "background": "var(--plate-lit)",
     "foreground": "var(--glyph)"
   },
   "key:disabled": {
@@ -61,31 +63,31 @@
     "font-weight": "normal"
   },
   "key-plate": {
-    "background": "var(--plate)",
-    "foreground": "var(--glyph)",
+    "background": "var(--recess)",
+    "foreground": "var(--plate)",
     "font-family": "var(--font)",
-    "font-size": "12sp",
+    "font-size": "11sp",
     "font-weight": "normal",
     "shape": "var(--radius)",
     "margin": "1.5dp",
     "shadow-elevation": "0dp"
   },
   "key-plate:pressed": {
-    "background": "var(--sunk)",
-    "foreground": "var(--glyph-dim)"
+    "background": "var(--plate-lit)",
+    "foreground": "var(--glyph)"
   },
   "key-plate[ctrlstate=`active`]": {
-    "background": "var(--lilac)",
+    "background": "var(--mod)",
     "foreground": "var(--glyph)",
     "font-size": "10sp"
   },
   "key-plate[ctrlstate=`locked`]": {
-    "background": "var(--lilac-lit)",
+    "background": "var(--mod-lit)",
     "foreground": "var(--glyph)",
     "font-size": "10sp"
   },
   "key-ornament[code=-11]": {
-    "foreground": "var(--lilac)",
+    "foreground": "var(--mod)",
     "background": "var(--recess)"
   },
   "key-ornament[code=-11][ctrlstate=`active`]": {
@@ -134,40 +136,38 @@
   },
   "key[code=-11]:pressed": {
     "background": "var(--chrome)",
-    "foreground": "var(--lilac)"
+    "foreground": "var(--mod)"
   },
   "key[code=-11][ctrlstate=`active`]": {
-    "background": "var(--lilac)",
+    "background": "var(--mod)",
     "foreground": "var(--glyph)"
   },
   "key[code=-11][ctrlstate=`locked`]": {
-    "background": "var(--lilac-lit)",
+    "background": "var(--mod-lit)",
     "foreground": "var(--glyph)"
   },
   "key[code=10]": {
-    "background": "var(--amber)",
+    "background": "var(--act)",
     "foreground": "var(--glyph)",
     "font-size": "14sp",
-    "shape": "rounded-corner(5dp,5dp,22dp,5dp)"
+    "shape": "rounded-corner(0dp,0dp,22dp,0dp)"
   },
   "key[code=10]:pressed": {
-    "background": "var(--amber-lit)",
+    "background": "var(--act-lit)",
     "foreground": "var(--glyph)"
   },
   "key[code=32]": {
-    "background": "var(--space)",
-    "foreground": "var(--glyph-dim)",
+    "background": "var(--cap)",
+    "foreground": "var(--glyph)",
     "font-size": "11sp",
     "letter-spacing": "2sp",
-    "border-width": "1dp",
-    "border-color": "var(--recess)",
-    "shape": "var(--radius-sm)",
+    "shape": "var(--radius)",
     "text-overflow": "ellipsis",
     "text-max-lines": "1"
   },
   "key[code=32]:pressed": {
-    "background": "var(--recess)",
-    "foreground": "var(--plate)"
+    "background": "var(--plate-lit)",
+    "foreground": "var(--glyph)"
   },
   "key[code=-233]": {
     "background": "var(--recess)",
@@ -219,7 +219,7 @@
     "font-size": "14sp"
   },
   "key[code=-1]:pressed": {
-    "background": "var(--lilac)",
+    "background": "var(--mod)",
     "foreground": "var(--glyph)"
   },
   "key[code=-400]": {
@@ -253,6 +253,24 @@
     "foreground": "var(--glyph-up)",
     "font-size": "13sp"
   },
+  "key[edge=`start`]": {
+    "shape": "var(--pill-start)"
+  },
+  "key[edge=`end`]": {
+    "shape": "var(--pill-end)"
+  },
+  "key[edge=`both`]": {
+    "shape": "var(--pill)"
+  },
+  "key-plate[edge=`start`]": {
+    "shape": "var(--pill-start)"
+  },
+  "key-plate[edge=`end`]": {
+    "shape": "var(--pill-end)"
+  },
+  "key[code=10][edge=`end`]": {
+    "shape": "rounded-corner(0dp,0dp,22dp,0dp)"
+  },
   "key-popup-box": {
     "background": "var(--plate)",
     "foreground": "var(--glyph)",
@@ -262,8 +280,7 @@
     "border-width": "1.5dp",
     "border-color": "var(--recess)",
     "shape": "var(--pill)",
-    "shadow-elevation": "10dp",
-    "shadow-color": "var(--void)"
+    "shadow-elevation": "0dp"
   },
   "key-popup-element": {
     "foreground": "var(--glyph)",
@@ -341,12 +358,12 @@
   },
   "smartbar-action-key[code=-31,-32,-33,-35]": {
     "background": "var(--void)",
-    "foreground": "var(--lilac-lit)",
+    "foreground": "var(--mod-lit)",
     "border-width": "1.5dp",
-    "border-color": "var(--lilac)"
+    "border-color": "var(--mod)"
   },
   "smartbar-action-key[code=-31,-32,-33,-35]:pressed": {
-    "background": "var(--lilac)",
+    "background": "var(--mod)",
     "foreground": "var(--glyph)"
   },
   "smartbar-action-key[code=-212]": {

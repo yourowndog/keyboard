@@ -438,5 +438,7 @@ enum class FlorisImeUi(val elementName: String, val resId: Int?) {
         const val DevRowState = "devrowstate"
         /** The key's [dev.patrickgold.florisboard.ime.text.key.KeyRole.id]; what a key skin selects on. */
         const val Role = "role"
+        /** Where the key sits in its row: `start`, `end`, `both` or `none`. LCARS rows end in pill caps. */
+        const val Edge = "edge"
     }
 }

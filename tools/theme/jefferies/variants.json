@@ -6,6 +6,7 @@
     { "suffix": "",           "label_suffix": " (Chakra Petch)", "font_family": "Chakra Petch", "font_file": "ChakraPetch-SemiBold.ttf" },
     { "suffix": "_oxanium",   "label_suffix": " (Oxanium)",      "font_family": "Oxanium",      "font_file": "Oxanium-SemiBold.ttf" },
     { "suffix": "_saira",     "label_suffix": " (Saira Cond.)",  "font_family": "Saira Condensed", "font_file": "SairaCondensed-SemiBold.ttf" },
-    { "suffix": "_rajdhani",  "label_suffix": " (Rajdhani)",     "font_family": "Rajdhani",     "font_file": "Rajdhani-SemiBold.ttf" }
+    { "suffix": "_rajdhani",  "label_suffix": " (Rajdhani)",     "font_family": "Rajdhani",     "font_file": "Rajdhani-SemiBold.ttf" },
+    { "suffix": "_antonio",   "label_suffix": " (Antonio)",      "font_family": "Antonio",      "font_file": "Antonio-SemiBold.ttf" }
   ]
 }

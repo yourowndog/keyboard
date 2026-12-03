@@ -40,6 +40,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.inline.InlinePresentationSpec
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -80,6 +81,7 @@ import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.devtools.DevtoolsOverlay
 import dev.patrickgold.florisboard.ime.ImeUiMode
+import dev.patrickgold.florisboard.ime.theme.lcars.LcarsMotion
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardInputLayout
 import dev.patrickgold.florisboard.ime.core.SelectSubtypePanel
 import dev.patrickgold.florisboard.ime.core.isSubtypeSelectionShowing
@@ -727,11 +729,19 @@ class FlorisImeService : LifecycleInputMethodService() {
                                 .weight(keyboardWeight)
                                 .wrapContentHeight(),
                         ) {
-                            when (state.imeUiMode) {
-                                ImeUiMode.TEXT, ImeUiMode.VOICE -> TextInputLayout()
-                                ImeUiMode.MEDIA -> MediaInputLayout()
-                                ImeUiMode.CLIPBOARD -> ClipboardInputLayout()
-                                ImeUiMode.VOICE_HISTORY -> dev.patrickgold.florisboard.ime.voice.VoiceTranscriptionInputLayout()
+                            // Panels slide over the board as solid blocks (LcarsMotion).
+                            AnimatedContent(
+                                targetState = state.imeUiMode,
+                                transitionSpec = { LcarsMotion.panelTransition(this) },
+                                contentKey = { LcarsMotion.panelKey(it) },
+                                label = "ime-panel",
+                            ) { mode ->
+                                when (mode) {
+                                    ImeUiMode.TEXT, ImeUiMode.VOICE -> TextInputLayout()
+                                    ImeUiMode.MEDIA -> MediaInputLayout()
+                                    ImeUiMode.CLIPBOARD -> ClipboardInputLayout()
+                                    ImeUiMode.VOICE_HISTORY -> dev.patrickgold.florisboard.ime.voice.VoiceTranscriptionInputLayout()
+                                }
                             }
                         }
                     }

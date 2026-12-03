@@ -78,6 +78,15 @@
       "isNight": true
     },
     {
+      "id": "lcars_jefferies_antonio",
+      "label": "LCARS Jefferies (Antonio)",
+      "authors": [
+        "BrokenTooth"
+      ],
+      "stylesheet": "stylesheets/lcars_jefferies_antonio.json",
+      "isNight": true
+    },
+    {
       "id": "lcars_jefferies_oxanium",
       "label": "LCARS Jefferies (Oxanium)",
       "authors": [
