@@ -60,62 +60,60 @@ import androidx.compose.ui.unit.sp
 /**
  * The settings app's LCARS console: palette, type and the frame pieces every screen shares.
  *
- * Settings follow the keyboard's LCARS Jefferies look rather than Material You, so the app reads
- * as the same device as the keyboard. The palette is the keyboard theme's own tokens
- * (tools/theme/jefferies/jefferies.base.json), measured from the design reference: a black field,
- * slate caps and plates, and coral, cyan, amber and lilac used sparingly, each with the meaning it
- * has on the keys. Each panel owns one colour, used on its elbow, rail and home tile, so the
- * colour alone tells you where you are. See docs/theming/settings-console.md.
+ * Settings follow Sam's LCARS launcher (Total Launcher theme), the project's real visual reference,
+ * rather than Material You, so the app reads as part of the same device. The palette is the
+ * launcher's, sampled from its screenshots: a black field, three slates for structure, coral for
+ * headings and alerts, cyan for anything on or active. Nothing else: no amber, no lilac. Each panel
+ * owns one of these colours, used on its elbow, rail and home tile. See
+ * docs/theming/settings-console.md.
  */
 object Lcars {
     // Structure, darkest to lightest.
-    val Black = Color(0xFF000000)      // --void, the field
-    val Panel = Color(0xFF0C1014)      // the reference's outer bezel
-    val PanelRaised = Color(0xFF171A21) // --sunk
-    val Rule = Color(0xFF303749)       // --recess
-    val Chrome = Color(0xFF52586E)     // --chrome, command keys
-    val Cap = Color(0xFF6E748C)        // --cap, letter keys
-    val Plate = Color(0xFF9EA4BA)      // --plate, hint plates
-    val PlateLit = Color(0xFFDCE0EC)   // --plate-lit
+    val Black = Color(0xFF000000)      // OLED field (the launcher's void, taken to true black)
+    val Panel = Color(0xFF0B0D13)      // void-black
+    val PanelRaised = Color(0xFF171B22)
+    val Rule = Color(0xFF2B313A)       // panel-slate-700: deep rails, separators
+    val SlateDeep = Color(0xFF3E4450)
+    val Slate = Color(0xFF5E6573)      // panel-slate-500: primary modules, big elbows
+    val SlateLight = Color(0xFF8C93A3) // panel-slate-300: secondary panels, backplates
 
     // Text on the black field.
-    val Ink = PlateLit
-    val InkQuiet = Plate
+    val Ink = Color(0xFFC7CCD8)        // ink-gray-100
+    val InkBright = Color(0xFFF2F4F8)  // ink-gray-000
+    val InkQuiet = SlateLight
 
-    // Accents, as the keys use them: coral warns or removes, cyan moves between views, amber acts,
-    // lilac is a modifier.
-    val Coral = Color(0xFFFF6752)
-    val Cyan = Color(0xFF58A8CC)       // --cyan-lit; the base --cyan is too dark behind black text
-    val Amber = Color(0xFFF0A23C)
-    val AmberLit = Color(0xFFFFC978)
-    val Lilac = Color(0xFFA98BE0)
-    val LilacLit = Color(0xFFCDB8F5)
+    // Accents, as the launcher uses them: coral for headings, alerts and the current selection,
+    // cyan for on and active.
+    val Coral = Color(0xFFFF6A4D)      // alert-coral
+    val Red = Color(0xFFFF3B2F)        // alert-red-dot, status lights only
+    val Cyan = Color(0xFF5AC7E0)       // status-cyan
+    val Teal = Color(0xFF2BB7D0)       // status-teal, thin accent lines
 }
 
 /** One colour per settings panel; sub-screens use their panel's colour. */
 enum class ConsolePanel(val color: Color) {
-    HOME(Lcars.Plate),
+    HOME(Lcars.SlateLight),
     LOOK(Lcars.Coral),
-    SOUND_TOUCH(Lcars.Lilac),
-    LAYOUT(Lcars.Cap),
+    LAYOUT(Lcars.SlateLight),
+    SOUND_TOUCH(Lcars.Slate),
     COMMAND_STRIP(Lcars.Cyan),
-    TYPING(Lcars.Amber),
-    GESTURES(Lcars.LilacLit),
-    SYSTEM(Lcars.PlateLit),
+    TYPING(Lcars.Ink),
+    GESTURES(Lcars.Slate),
+    SYSTEM(Lcars.SlateLight),
 }
 
 fun lcarsColorScheme(): ColorScheme = darkColorScheme(
-    primary = Lcars.Amber,
+    primary = Lcars.Cyan,
     onPrimary = Lcars.Black,
-    primaryContainer = Color(0xFF3A2A12),
-    onPrimaryContainer = Lcars.AmberLit,
-    secondary = Lcars.Lilac,
+    primaryContainer = Color(0xFF0F2E38),
+    onPrimaryContainer = Lcars.Cyan,
+    secondary = Lcars.SlateLight,
     onSecondary = Lcars.Black,
-    secondaryContainer = Color(0xFF29223A),
+    secondaryContainer = Lcars.Rule,
     onSecondaryContainer = Lcars.Ink,
-    tertiary = Lcars.Cyan,
+    tertiary = Lcars.Coral,
     onTertiary = Lcars.Black,
-    tertiaryContainer = Color(0xFF12293A),
+    tertiaryContainer = Color(0xFF3C1712),
     onTertiaryContainer = Lcars.Ink,
     error = Lcars.Coral,
     onError = Lcars.Black,
@@ -131,13 +129,13 @@ fun lcarsColorScheme(): ColorScheme = darkColorScheme(
     surfaceContainerLow = Lcars.Panel,
     surfaceContainer = Lcars.Panel,
     surfaceContainerHigh = Lcars.PanelRaised,
-    surfaceContainerHighest = Color(0xFF222633),
-    outline = Lcars.Rule,
-    outlineVariant = Color(0xFF1E222C),
+    surfaceContainerHighest = Color(0xFF222731),
+    outline = Lcars.Slate,
+    outlineVariant = Lcars.Rule,
     scrim = Lcars.Black,
     inverseSurface = Lcars.Ink,
     inverseOnSurface = Lcars.Black,
-    inversePrimary = Color(0xFF7A4A00),
+    inversePrimary = Color(0xFF1E6D89),
 )
 
 /** Chakra Petch for names and headings, Oxanium for values; both ship in the theme assets. */

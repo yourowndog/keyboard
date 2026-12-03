@@ -95,7 +95,7 @@ fun HomeScreen() = FlorisScreen {
         } else if (!isFlorisBoardSelected) {
             ConsoleStatus(
                 text = stringRes(R.string.settings__home__ime_not_selected),
-                color = Lcars.Amber,
+                color = Lcars.Coral,
                 onClick = { InputMethodUtils.showImePicker(context) },
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
             )
@@ -252,13 +252,13 @@ private fun HomeProfileAndReadouts() {
         ConsoleReadout(
             label = stringRes(R.string.pref__theme__day),
             value = configs.first[dayThemeId]?.label ?: dayThemeId.componentId,
-            color = Lcars.Amber,
+            color = Lcars.Coral,
             modifier = Modifier.weight(1f),
         )
         ConsoleReadout(
             label = stringRes(R.string.pref__theme__night),
             value = configs.first[nightThemeId]?.label ?: nightThemeId.componentId,
-            color = Lcars.Lilac,
+            color = Lcars.Ink,
             modifier = Modifier.weight(1f),
         )
         ConsoleReadout(

@@ -31,9 +31,10 @@ people would look for by name.
 
 ## The console look
 
-`app/console/Lcars.kt` owns the palette (the keyboard theme's own tokens from
-`tools/theme/jefferies/jefferies.base.json`: black field, slate caps and plates,
-coral, cyan, amber and lilac with the meanings they have on the keys), the type (Chakra Petch for names,
+`app/console/Lcars.kt` owns the palette (Sam's LCARS launcher palette, from
+the style bible sampled off its screenshots: black field, three slates, coral
+for headings, alerts and the current selection, cyan for on and active; no
+amber or lilac), the type (Chakra Petch for names,
 Oxanium for values, loaded from the theme assets) and the frame:
 
 - `FlorisAppTheme` always applies the LCARS colour scheme. The old Settings
