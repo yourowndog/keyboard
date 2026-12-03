@@ -282,15 +282,22 @@
     "shape": "var(--pill)",
     "shadow-elevation": "0dp"
   },
+  "key-popup-box[popup=`strip`]": {
+    "background": "var(--void)",
+    "border-width": "1.5dp",
+    "border-color": "var(--chrome)",
+    "shape": "var(--radius)"
+  },
   "key-popup-element": {
+    "background": "var(--cap)",
     "foreground": "var(--glyph)",
     "font-family": "var(--font)",
     "font-size": "20sp",
     "font-weight": "bold",
-    "shape": "var(--pill)"
+    "shape": "var(--radius)"
   },
   "key-popup-element:focus": {
-    "background": "var(--plate-lit)",
+    "background": "var(--coral)",
     "foreground": "var(--glyph)"
   },
   "key-popup-extended-indicator": {
@@ -374,6 +381,16 @@
   },
   "smartbar-action-key[code=-212]:pressed": {
     "background": "var(--coral)",
+    "foreground": "var(--glyph)"
+  },
+  "smartbar-action-key[code=-213]": {
+    "background": "var(--void)",
+    "foreground": "var(--plate)",
+    "border-width": "1.5dp",
+    "border-color": "var(--chrome)"
+  },
+  "smartbar-action-key[code=-213]:pressed": {
+    "background": "var(--plate)",
     "foreground": "var(--glyph)"
   },
   "smartbar-action-key[code=-242]": {

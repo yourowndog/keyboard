@@ -17,6 +17,8 @@
 package dev.patrickgold.florisboard.ime.theme.lcars
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -27,7 +29,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.ime.ImeUiMode
 
 /**
@@ -36,9 +45,34 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
  * or bounces, and the keys underneath do not move.
  */
 object LcarsMotion {
-    /** Fast start, no overshoot, a firm stop. */
-    private val HardStop = CubicBezierEasing(0.2f, 0.9f, 0.1f, 1f)
-    private const val PANEL_MS = 220
+    /**
+     * Even travel and a short, firm stop, with no overshoot. The first version front-loaded the
+     * travel (90% of it in the first quarter), and with the phone's 0.5x animator scale the slide
+     * was over before the eye caught it, so it read as a cut.
+     */
+    private val HardStop = CubicBezierEasing(0.3f, 0.1f, 0.6f, 1f)
+    private const val PANEL_MS = 420
+
+    /** The leading edge drawn on a panel while it moves, so the slide reads as a block being driven in. */
+    private val EdgeColor = Color(0xFFFF6A4D)
+    private val EdgeWidth = 6.dp
+
+    /**
+     * A coral bar on the moving panel's leading (right) edge for as long as it is entering or
+     * leaving. The board itself never gets one.
+     */
+    @Composable
+    fun AnimatedVisibilityScope.panelEdge(mode: ImeUiMode): Modifier {
+        if (isBoard(mode)) return Modifier
+        val moving = transition.currentState != EnterExitState.Visible ||
+            transition.targetState != EnterExitState.Visible
+        if (!moving) return Modifier
+        return Modifier.drawWithContent {
+            drawContent()
+            val w = EdgeWidth.toPx()
+            drawRect(EdgeColor, topLeft = Offset(size.width - w, 0f), size = Size(w, size.height))
+        }
+    }
 
     /** Text and voice are the same board, so switching between them is not a panel move. */
     fun panelKey(mode: ImeUiMode): ImeUiMode = if (mode == ImeUiMode.VOICE) ImeUiMode.TEXT else mode

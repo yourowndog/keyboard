@@ -1151,6 +1151,7 @@
     <string name="enum__smartbar_layout__command_strip__description" comment="Enum value description">Wide Menu, Emoji, Text/Code and Voice buttons; suggestions take the middle while you type</string>
     <string name="smartbar__command__menu">Menu</string>
     <string name="smartbar__command__emoji">Emoji</string>
+    <string name="smartbar__command__clip" comment="Command strip key that opens clipboard history">Clip</string>
     <string name="smartbar__command__text" comment="Command strip key while the Text profile is active; tapping it switches to Coding">Text</string>
     <string name="smartbar__command__code" comment="Command strip key while the Coding profile is active; tapping it switches to Text">Code</string>
     <string name="smartbar__command__voice">Voice</string>

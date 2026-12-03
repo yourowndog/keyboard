@@ -149,7 +149,7 @@ class PopupUiController(
         // Each alternate is a little wider than the key; the strip is as tall as the preview pill
         // and replaces it in place.
         val elemWidth = key.visibleBounds.width * PopupGeometry.EXT_ELEMENT_WIDTH_FACTOR
-        val elemHeight = baseBounds.height
+        val elemHeight = baseBounds.height * PopupGeometry.EXT_ELEMENT_HEIGHT_FACTOR
         val keyPopupDiffX = (key.visibleBounds.width - elemWidth) / 2.0f
 
         // Anchor left if keyView is in left half of keyboardView, else anchor right
@@ -166,11 +166,11 @@ class PopupUiController(
         val row0count: Int
         when {
             n <= 0 -> return
-            n <= 5 -> {
+            PopupGeometry.singleRowCount(n, elemWidth, size.width) > 0 -> {
                 row1count = 0
                 row0count = n
             }
-            n > 5 && n % 2 == 1 -> {
+            n % 2 == 1 -> {
                 row1count = (n - 1) / 2
                 row0count = (n + 1) / 2
             }
@@ -472,7 +472,7 @@ class PopupUiController(
                 modifier = Modifier
                     .requiredSize(renderInfo.bounds.size.toDpSize())
                     .absoluteOffset { renderInfo.bounds.topLeft.toIntOffset() },
-                attributes = attributes,
+                attributes = attributes + (FlorisImeUi.Attr.Popup to "preview"),
                 key = renderInfo.key,
                 shouldIndicateExtendedPopups = renderInfo.shouldIndicateExtendedPopups && extRenderInfo == null,
             )
@@ -484,7 +484,7 @@ class PopupUiController(
                 modifier = Modifier
                     .requiredSize(renderInfo.bounds.size.toDpSize())
                     .absoluteOffset { renderInfo.bounds.topLeft.toIntOffset() },
-                attributes = attributes,
+                attributes = attributes + (FlorisImeUi.Attr.Popup to "strip"),
                 elements = renderInfo.elements,
                 elemArrangement = if (renderInfo.anchorLeft) {
                     Arrangement.Start

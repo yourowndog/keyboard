@@ -112,8 +112,9 @@
   "key[code=10][edge=`end`]": { "shape": "rounded-corner(0dp,0dp,22dp,0dp)" },
 
   "key-popup-box": { "background": "var(--plate)", "foreground": "var(--glyph)", "font-family": "var(--font)", "font-size": "22sp", "font-weight": "bold", "border-width": "1.5dp", "border-color": "var(--recess)", "shape": "var(--pill)", "shadow-elevation": "0dp" },
-  "key-popup-element": { "foreground": "var(--glyph)", "font-family": "var(--font)", "font-size": "20sp", "font-weight": "bold", "shape": "var(--pill)" },
-  "key-popup-element:focus": { "background": "var(--plate-lit)", "foreground": "var(--glyph)" },
+  "key-popup-box[popup=`strip`]": { "background": "var(--void)", "border-width": "1.5dp", "border-color": "var(--chrome)", "shape": "var(--radius)" },
+  "key-popup-element": { "background": "var(--cap)", "foreground": "var(--glyph)", "font-family": "var(--font)", "font-size": "20sp", "font-weight": "bold", "shape": "var(--radius)" },
+  "key-popup-element:focus": { "background": "var(--coral)", "foreground": "var(--glyph)" },
   "key-popup-extended-indicator": { "foreground": "var(--chrome)", "font-size": "14sp" },
 
   "smartbar": { "background": "var(--void)", "foreground": "var(--plate)" },
@@ -132,6 +133,8 @@
   "smartbar-action-key[code=-31,-32,-33,-35]:pressed": { "background": "var(--mod)", "foreground": "var(--glyph)" },
   "smartbar-action-key[code=-212]": { "background": "var(--void)", "foreground": "var(--coral)", "border-width": "1.5dp", "border-color": "var(--coral)" },
   "smartbar-action-key[code=-212]:pressed": { "background": "var(--coral)", "foreground": "var(--glyph)" },
+  "smartbar-action-key[code=-213]": { "background": "var(--void)", "foreground": "var(--plate)", "border-width": "1.5dp", "border-color": "var(--chrome)" },
+  "smartbar-action-key[code=-213]:pressed": { "background": "var(--plate)", "foreground": "var(--glyph)" },
   "smartbar-action-key[code=-242]": { "background": "var(--chrome)", "foreground": "var(--glyph)" },
   "smartbar-action-key[code=-242]:pressed": { "background": "var(--plate)", "foreground": "var(--glyph)" },
   "smartbar-command-rule": { "background": "var(--recess)", "shape": "var(--radius-sm)", "margin": "1.5dp" },

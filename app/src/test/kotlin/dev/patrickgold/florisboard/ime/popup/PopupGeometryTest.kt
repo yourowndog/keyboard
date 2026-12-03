@@ -55,4 +55,19 @@ class PopupGeometryTest {
         val free = PopupGeometry.clampTop(bottom = 300f, height = 2 * 68f, headroom = headroom)
         assertEquals(300f - 136f, free, 0.01f)
     }
+
+    @Test
+    fun `alternates stay on one row while they fit across the board`() {
+        // 110-wide alternates on a 1000-wide board: up to the single-row cap fits.
+        assertEquals(7, PopupGeometry.singleRowCount(7, 110f, layoutWidth))
+        assertEquals(PopupGeometry.EXT_MAX_SINGLE_ROW, PopupGeometry.singleRowCount(PopupGeometry.EXT_MAX_SINGLE_ROW, 110f, layoutWidth))
+    }
+
+    @Test
+    fun `alternates wrap to two rows only when one row would not fit`() {
+        assertEquals(0, PopupGeometry.singleRowCount(PopupGeometry.EXT_MAX_SINGLE_ROW + 1, 110f, layoutWidth))
+        // Wide keys: only 4 fit across, so 5 alternates need two rows.
+        assertEquals(0, PopupGeometry.singleRowCount(5, 240f, layoutWidth))
+        assertEquals(0, PopupGeometry.singleRowCount(0, 110f, layoutWidth))
+    }
 }

@@ -45,6 +45,26 @@ object PopupGeometry {
     const val EXT_ELEMENT_WIDTH_FACTOR = 1.1f
 
     /**
+     * Height of one alternate, in units of the preview pill's height. Alternates are targets the
+     * finger has to land on, so they are taller than the preview, about a full key cap.
+     */
+    const val EXT_ELEMENT_HEIGHT_FACTOR = 1.35f
+
+    /** Most alternates laid out in one line before the strip wraps into two rows. */
+    const val EXT_MAX_SINGLE_ROW = 8
+
+    /**
+     * How many alternates go in the strip's single row, or 0 if [n] alternates of [elemWidth] need
+     * two rows. One row is preferred whenever it fits across [layoutWidth]: a second row stacked
+     * above the first lands on the number row and hint plates, where it reads as overlapping keys.
+     */
+    fun singleRowCount(n: Int, elemWidth: Float, layoutWidth: Float): Int {
+        if (n <= 0) return 0
+        val fits = if (elemWidth > 0f) (layoutWidth / elemWidth).toInt() else n
+        return if (n <= minOf(fits, EXT_MAX_SINGLE_ROW)) n else 0
+    }
+
+    /**
      * @param key The pressed key's visible bounds.
      * @param desiredKey The visible bounds of the layout's reference letter key.
      * @param layoutWidth Width of the keyboard layout; the pill is kept inside it.
