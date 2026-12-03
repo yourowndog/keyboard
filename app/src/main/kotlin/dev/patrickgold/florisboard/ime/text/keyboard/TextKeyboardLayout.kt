@@ -901,28 +901,17 @@ private class TextKeyboardLayoutController(
                             true
                         }
                         KeyCode.SHIFT -> {
-                            if (inputEventDispatcher.isUninterruptedEventSequence(key.computedData) &&
-                                CtrlReveal.shiftHoldLatchesCtrl(keyboard.keys().asSequence().map { it.computedData.code })
-                            ) {
-                                // Holding Shift turns the dial to Ctrl on a board without a Ctrl key. Returning
-                                // true blocks Shift's up, so the release cancels Shift instead of latching a capital.
-                                // Holding it again with Alt latched drops Alt, as it drops Ctrl.
-                                if (keyboardManager.activeState.isAltPressed) {
-                                    keyboardManager.activeState.isAltPressed = false
-                                    inputFeedbackController?.keyLongPress(key.computedData)
-                                    return@onLongPress true
-                                }
-                                inputEventDispatcher.sendDownUp(TextKeyData.CTRL)
-                                inputFeedbackController?.keyLongPress(key.computedData)
-                                pointer.hasLatchedCtrlFromShift = true
-                                return@onLongPress true
+                            if (!inputEventDispatcher.isUninterruptedEventSequence(key.computedData)) {
+                                return@onLongPress false
                             }
-                            if (inputEventDispatcher.isUninterruptedEventSequence(key.computedData)) {
-                                inputEventDispatcher.sendDownUp(TextKeyData.CAPS_LOCK)
-                                inputFeedbackController?.keyLongPress(key.computedData)
-                            }
-                            // We always return false here to prevent blockade for the up touch event
-                            false
+                            // Holding Shift turns the dial, on every board: Ctrl latches (or a modifier the
+                            // dial latched before drops), and sliding on picks Alt or Escape. Returning true
+                            // blocks Shift's up, so the release cancels Shift instead of latching a capital.
+                            // Caps lock stays on a double tap of Shift.
+                            keyboardManager.onShiftDialHold()
+                            inputFeedbackController?.keyLongPress(key.computedData)
+                            pointer.isShiftDialEngaged = true
+                            true
                         }
                         KeyCode.LANGUAGE_SWITCH -> {
                             inputEventDispatcher.sendDownUp(TextKeyData.SYSTEM_INPUT_METHOD_PICKER)
@@ -1176,23 +1165,12 @@ private class TextKeyboardLayoutController(
         val activeKey = pointer.activeKey
         flogDebug(LogTopic.TEXT_KEYBOARD_VIEW)
 
-        if (initialKey.computedData.code == KeyCode.SHIFT && pointer.hasLatchedCtrlFromShift) {
-            // The dial is held with Ctrl latched: a slide picks Alt or Escape instead, once.
+        if (initialKey.computedData.code == KeyCode.SHIFT && pointer.isShiftDialEngaged) {
+            // The dial is held: a slide picks Alt or Escape instead of Ctrl, once.
             if (event.type == SwipeGesture.Type.TOUCH_MOVE && pointer.shiftDialChoice == null) {
                 ShiftDial.choiceFor(event.direction)?.let { choice ->
                     pointer.shiftDialChoice = choice
-                    val state = keyboardManager.activeState
-                    when (choice) {
-                        ShiftDial.Choice.ALT -> {
-                            state.isCtrlPressed = false
-                            state.isAltPressed = true
-                        }
-                        ShiftDial.Choice.ESC -> {
-                            state.isCtrlPressed = false
-                            inputEventDispatcher.sendDownUp(TextKeyData.ESCAPE)
-                        }
-                        ShiftDial.Choice.CTRL -> Unit
-                    }
+                    keyboardManager.onShiftDialSlide(choice)
                     inputFeedbackController?.keyLongPress(initialKey.computedData)
                 }
             }
@@ -1625,7 +1603,7 @@ private class TextKeyboardLayoutController(
         /** The touch slid off 123 and is peeking at the symbol page until it lifts. */
         var isMomentarySymbols: Boolean = false
         /** Holding Shift latched Ctrl on this touch, so a slide now works the dial. */
-        var hasLatchedCtrlFromShift: Boolean = false
+        var isShiftDialEngaged: Boolean = false
         var shiftDialChoice: ShiftDial.Choice? = null
         var pressedKeyInfo: InputEventDispatcher.PressedKeyInfo? = null
         var downTimeMs: Long = 0L
@@ -1646,7 +1624,7 @@ private class TextKeyboardLayoutController(
             shiftStateOnDown = InputShiftState.UNSHIFTED
             isDeleteUndoArmed = false
             isMomentarySymbols = false
-            hasLatchedCtrlFromShift = false
+            isShiftDialEngaged = false
             shiftDialChoice = null
             pressedKeyInfo = null
             downTimeMs = 0L

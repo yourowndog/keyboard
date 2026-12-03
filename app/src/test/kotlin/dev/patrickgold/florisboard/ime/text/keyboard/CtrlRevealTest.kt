@@ -3,9 +3,7 @@ package dev.patrickgold.florisboard.ime.text.keyboard
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class CtrlRevealTest {
     @Test
@@ -22,13 +20,5 @@ class CtrlRevealTest {
         assertNull(CtrlReveal.plateLabel('q'.code))
         assertNull(CtrlReveal.plateLabel('1'.code))
         assertNull(CtrlReveal.plateLabel(KeyCode.SHIFT))
-    }
-
-    @Test
-    fun `holding shift latches ctrl only on a board without a ctrl key`() {
-        val textBoard = sequenceOf(KeyCode.SHIFT, 'a'.code, KeyCode.DELETE, KeyCode.ENTER)
-        val codingBoard = textBoard + KeyCode.CTRL
-        assertTrue(CtrlReveal.shiftHoldLatchesCtrl(textBoard))
-        assertFalse(CtrlReveal.shiftHoldLatchesCtrl(codingBoard))
     }
 }

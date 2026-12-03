@@ -53,15 +53,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.runtime.Composable
@@ -156,6 +153,61 @@ private fun VoiceManager.TranscriptionProvider.compactLabel(): String = when (th
     VoiceManager.TranscriptionProvider.WEAKLING_LOCAL -> "Weakling"
 }
 
+/**
+ * The one transcription-provider control: a chip naming the provider the current or next take goes
+ * to. Tapping it opens the choices in place, across the whole voice bar, and picking one closes them.
+ *
+ * It deliberately opens no popup window. A Material menu is a focusable window of its own, and in an
+ * IME that takes window focus away from the editor the keyboard is typing into.
+ */
+@Composable
+private fun VoiceProviderChip(
+    provider: VoiceManager.TranscriptionProvider,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SnyggBox(
+        elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
+        modifier = modifier
+            .sizeIn(maxHeight = FlorisImeSizing.smartbarHeight)
+            .fillMaxHeight()
+            .padding(vertical = 4.dp),
+        clickAndSemanticsModifier = Modifier.clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        SnyggText(
+            text = provider.compactLabel(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun RowScope.VoiceProviderChoices(
+    selected: VoiceManager.TranscriptionProvider,
+    onPick: (VoiceManager.TranscriptionProvider) -> Unit,
+) {
+    VoiceManager.TranscriptionProvider.entries.forEach { provider ->
+        SnyggBox(
+            elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(vertical = 4.dp),
+            clickAndSemanticsModifier = Modifier.clickable { onPick(provider) },
+            contentAlignment = Alignment.Center,
+        ) {
+            SnyggText(
+                text = if (provider == selected) "\u25B8 ${provider.compactLabel()}" else provider.compactLabel(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 @Composable
 fun WhisperBar(
     modifier: Modifier = Modifier,
@@ -164,11 +216,13 @@ fun WhisperBar(
     val keyboardManager by context.keyboardManager()
     val voiceManager by context.voiceManager()
     val state by keyboardManager.activeState.collectAsState()
+    // One provider for the whole bar: the take being recorded goes to whatever is selected when it
+    // stops, so the chip, the retry button and the coordinator never disagree.
     val transcriptionProvider by voiceManager.transcriptionProvider.collectAsState()
     val visualizerStyle by voiceManager.visualizerStyle.collectAsState()
     val amplitudeState = keyboardManager.whisperAmplitude.collectAsState()
     val amplitude = amplitudeState.value
-    var providerMenuExpanded by remember(state.isRecording, state.isTranscribing) { mutableStateOf(false) }
+    var isPickingProvider by remember { mutableStateOf(false) }
 
     SnyggRow(
         modifier = modifier
@@ -178,7 +232,12 @@ fun WhisperBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        if (state.isRecording || state.isTranscribing) {
+        if (isPickingProvider) {
+            VoiceProviderChoices(selected = transcriptionProvider) { provider ->
+                voiceManager.setTranscriptionProvider(provider)
+                isPickingProvider = false
+            }
+        } else if (state.isRecording || state.isTranscribing) {
             // === RECORDING / TRANSCRIBING STATE ===
             // Keep a single VoiceVisualizer mounted across the recording -> transcribing handoff
             // so the 180ms transition runs without tearing down composition.
@@ -219,39 +278,7 @@ fun WhisperBar(
             }
 
             if (state.isRecording) {
-                // Compact 1-tap provider selector chip next to Submit
-                Box {
-                    SnyggBox(
-                        elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
-                        modifier = Modifier
-                            .sizeIn(maxHeight = FlorisImeSizing.smartbarHeight)
-                            .fillMaxHeight()
-                            .padding(vertical = 4.dp),
-                        clickAndSemanticsModifier = Modifier.clickable { providerMenuExpanded = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        SnyggText(
-                            text = transcriptionProvider.compactLabel(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = providerMenuExpanded,
-                        onDismissRequest = { providerMenuExpanded = false },
-                    ) {
-                        VoiceManager.TranscriptionProvider.entries.forEach { provider ->
-                            DropdownMenuItem(
-                                text = { Text(provider.label) },
-                                onClick = {
-                                    voiceManager.setTranscriptionProvider(provider)
-                                    providerMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
+                VoiceProviderChip(transcriptionProvider, onClick = { isPickingProvider = true })
 
                 // Right: Submit
                 SnyggIconButton(
@@ -272,46 +299,9 @@ fun WhisperBar(
                 SnyggIcon(imageVector = Icons.Default.History)
             }
 
-            // The provider is picked before recording and stored by VoiceManager, so both a
-            // normal take and an offline retry use an explicit routing choice. Both the cloud icon
-            // and the provider label open the picker in 1 tap.
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                SnyggRow(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable { providerMenuExpanded = true },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    SnyggIconButton(
-                        elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
-                        onClick = { providerMenuExpanded = true },
-                        modifier = Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(1f),
-                    ) {
-                        SnyggIcon(imageVector = Icons.Default.Cloud)
-                    }
-                    SnyggText(
-                        text = transcriptionProvider.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                DropdownMenu(
-                    expanded = providerMenuExpanded,
-                    onDismissRequest = { providerMenuExpanded = false },
-                ) {
-                    VoiceManager.TranscriptionProvider.entries.forEach { provider ->
-                        DropdownMenuItem(
-                            text = { Text(provider.label) },
-                            onClick = {
-                                voiceManager.setTranscriptionProvider(provider)
-                                providerMenuExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
+            // Retry uses the selected provider, so the choice sits next to it.
+            Spacer(modifier = Modifier.weight(1f))
+            VoiceProviderChip(transcriptionProvider, onClick = { isPickingProvider = true })
 
             SnyggIconButton(
                 elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
@@ -588,31 +578,6 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
         }
     }
 
-    @Composable
-    fun ProviderSelector() {
-        var expanded by remember { mutableStateOf(false) }
-        Box {
-            SnyggIconButton(
-                elementName = FlorisImeUi.SmartbarSharedActionsToggle.elementName,
-                onClick = { expanded = true },
-                modifier = Modifier.sizeIn(maxHeight = FlorisImeSizing.smartbarHeight).aspectRatio(1f),
-            ) {
-                SnyggIcon(imageVector = Icons.Default.Cloud)
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                VoiceManager.TranscriptionProvider.entries.forEach { provider ->
-                    DropdownMenuItem(
-                        text = { Text(provider.label) },
-                        onClick = {
-                            voiceManager.setTranscriptionProvider(provider)
-                            expanded = false
-                        },
-                    )
-                }
-            }
-        }
-    }
-
     SideEffect {
         if (!shouldAnimate) {
             scope.launch {
@@ -652,15 +617,9 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 if (!flipToggles) {
                     if (uiMode != ImeUiMode.VOICE) SharedActionsToggle()
                     CenterContent()
-                    if (uiMode != ImeUiMode.VOICE) {
-                        StickyAction()
-                        ProviderSelector()
-                    }
+                    if (uiMode != ImeUiMode.VOICE) StickyAction()
                 } else {
-                    if (uiMode != ImeUiMode.VOICE) {
-                        ProviderSelector()
-                        StickyAction()
-                    }
+                    if (uiMode != ImeUiMode.VOICE) StickyAction()
                     CenterContent()
                     if (uiMode != ImeUiMode.VOICE) SharedActionsToggle()
                 }
@@ -687,15 +646,9 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                 if (!flipToggles) {
                     if (uiMode != ImeUiMode.VOICE) ExtendedActionsToggle()
                     CenterContent()
-                    if (uiMode != ImeUiMode.VOICE) {
-                        StickyAction()
-                        ProviderSelector()
-                    }
+                    if (uiMode != ImeUiMode.VOICE) StickyAction()
                 } else {
-                    if (uiMode != ImeUiMode.VOICE) {
-                        ProviderSelector()
-                        StickyAction()
-                    }
+                    if (uiMode != ImeUiMode.VOICE) StickyAction()
                     CenterContent()
                     if (uiMode != ImeUiMode.VOICE) ExtendedActionsToggle()
                 }

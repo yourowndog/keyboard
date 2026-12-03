@@ -77,6 +77,7 @@ import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
+import dev.patrickgold.florisboard.ime.text.keyboard.ShiftDial
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardCache
@@ -1030,44 +1031,41 @@ class KeyboardManager(
         isCtrlPressed = activeState.isCtrlPressed,
         isCtrlLocked = activeState.isCtrlLocked,
         isAltPressed = activeState.isAltPressed,
-        isShiftLocked = activeState.inputShiftState == InputShiftState.CAPS_LOCK,
     )
 
-    private fun applyModifierChordState(next: ModifierChordState) {
-        activeState.isCtrlPressed = next.isCtrlPressed
-        activeState.isCtrlLocked = next.isCtrlLocked
-        activeState.isAltPressed = next.isAltPressed
+    private fun updateModifierChordState(transition: (ModifierChordState) -> ModifierChordState) {
+        val next = transition(currentModifierChordState())
+        activeState.batchEdit {
+            it.isCtrlPressed = next.isCtrlPressed
+            it.isCtrlLocked = next.isCtrlLocked
+            it.isAltPressed = next.isAltPressed
+        }
     }
 
     /**
-     * Handles a [KeyCode.CTRL] down event.
+     * Handles a [KeyCode.CTRL] down event: a tap latches, a double tap locks, a tap while locked releases.
      */
     private fun handleCtrlDown(data: KeyData) {
-        applyModifierChordState(
-            ModifierChordPolicy.onCtrlDown(
-                state = currentModifierChordState(),
-                isConsecutiveDown = inputEventDispatcher.isConsecutiveDown(data),
-            )
-        )
-    }
-
-    /**
-     * Handles a [KeyCode.CTRL] up event.
-     */
-    private fun handleCtrlUp(data: KeyData) {
-        applyModifierChordState(
-            ModifierChordPolicy.onCtrlUp(
-                state = currentModifierChordState(),
-                preserveLatch = true,
-            )
-        )
+        val isDoubleTap = inputEventDispatcher.isConsecutiveDown(data)
+        updateModifierChordState { ModifierChordPolicy.onCtrlKey(it, isDoubleTap) }
     }
 
     /**
      * Handles a [KeyCode.CTRL] cancel event.
      */
     private fun handleCtrlCancel() {
-        applyModifierChordState(ModifierChordPolicy.onCtrlCancel(currentModifierChordState()))
+        updateModifierChordState(ModifierChordPolicy::onCtrlCancel)
+    }
+
+    /** Holding Shift: the dial latches Ctrl, or drops whichever modifier it latched before. */
+    fun onShiftDialHold() {
+        updateModifierChordState(ModifierChordPolicy::onShiftHold)
+    }
+
+    /** Sliding the held Shift dial: Alt instead of Ctrl, or one Escape. */
+    internal fun onShiftDialSlide(choice: ShiftDial.Choice) {
+        updateModifierChordState { ModifierChordPolicy.onDialSlide(it, choice) }
+        if (choice == ShiftDial.Choice.ESC) inputEventDispatcher.sendDownUp(TextKeyData.ESCAPE)
     }
 
     private fun meta(
@@ -1097,16 +1095,12 @@ class KeyboardManager(
     private fun sendCtrlChordIfNeeded(data: KeyData): Boolean {
         val chordState = currentModifierChordState()
         if (!chordState.isCtrlActive && !chordState.isAltPressed) return false
-        if (data.code == KeyCode.CTRL || data.code == KeyCode.CTRL_LOCK) return false
+        if (!ModifierChordPolicy.consumesLatches(data.code)) return false
         if (data.code !in KeyCode.Spec.CHARACTERS) return false
         val keyEventCode = keyEventCodeForChar(data.code.toChar()) ?: return false
         val shiftPressed = inputEventDispatcher.isPressed(KeyCode.SHIFT)
         val metaState = meta(ctrl = chordState.isCtrlActive, alt = chordState.isAltPressed, shift = shiftPressed)
-        val handled = editorInstance.sendDownUpKeyEvent(keyEventCode, metaState)
-        if (handled) {
-            applyModifierChordState(ModifierChordPolicy.afterChordedKeyUp(chordState))
-        }
-        return handled
+        return editorInstance.sendDownUpKeyEvent(keyEventCode, metaState)
     }
 
     /**
@@ -1287,10 +1281,8 @@ class KeyboardManager(
         if (shouldClearTmuxPrefixVisualState(activeState.isTmuxPrefixActive, data.code)) {
             activeState.isTmuxPrefixActive = false
         }
-        val chordState = currentModifierChordState()
-        val shouldConsumeCtrl = ModifierChordPolicy.shouldConsumeCtrlForKey(chordState, data.code)
-        val shouldConsumeAlt = ModifierChordPolicy.shouldConsumeAltForKey(chordState, data.code)
-        if ((shouldConsumeCtrl || shouldConsumeAlt) && sendCtrlChordIfNeeded(data)) {
+        if (sendCtrlChordIfNeeded(data)) {
+            updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
             return@batchEdit
         }
         when (data.code) {
@@ -1410,7 +1402,6 @@ class KeyboardManager(
             KeyCode.REDO -> editorInstance.performRedo()
             KeyCode.SETTINGS -> FlorisImeService.launchSettings()
             KeyCode.SHIFT -> handleShiftUp(data)
-            KeyCode.CTRL -> handleCtrlUp(data)
             KeyCode.SPACE -> handleSpace(data)
             KeyCode.SYSTEM_INPUT_METHOD_PICKER -> InputMethodUtils.showImePicker(appContext)
             KeyCode.SHOW_SUBTYPE_PICKER -> {
@@ -1462,9 +1453,7 @@ class KeyboardManager(
                     // candidate first replaced that word with the top suggestion and added a space
                     // ("hello" then an emoji became "Hello " and the emoji).
                     editorInstance.commitEmoji(data.asString(isForDisplay = false))
-                    applyModifierChordState(
-                        ModifierChordPolicy.afterKeyUp(currentModifierChordState(), data.code)
-                    )
+                    updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
                     return@batchEdit
                 }
                 when (activeState.keyboardMode) {
@@ -1512,9 +1501,7 @@ class KeyboardManager(
                 }
             }
         }
-        applyModifierChordState(
-            ModifierChordPolicy.afterKeyUp(currentModifierChordState(), data.code)
-        )
+        updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
     }
 
     /** A multi-character key that is not a letter cluster: the coding symbol layer's operators. */

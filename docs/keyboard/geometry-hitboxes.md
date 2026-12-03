@@ -4,7 +4,7 @@
 > Last verified: 2026-12-03  
 > Verified against: `ime/keyboard/geometry/` (`KeyboardGeometryPolicy.kt`,
 > `KeyboardGeometrySolver.kt`, `KeyBoundsDerivation.kt`,
-> `TextKeyboardGeometryBridge.kt`, `ProfileGeometryConstraints.kt`),
+> `TextKeyboardGeometryBridge.kt`; test-side `ProfileGeometryConstraints.kt`),
 > `FlorisImeSizing.kt`, `TextKeyboardLayout.kt`, `FlorisImeService.kt`, `KeyCustomization.kt`
 
 There is one authority for key geometry and no second arithmetic anywhere. If a
@@ -187,7 +187,8 @@ visibility, layout, subtype, theme, bottom offset, language, or key actions.
 
 ## Profile geometry constraints (Stage 08) & legacy cleanup (Stage 09)
 
-- `ProfileGeometryConstraints` evaluates real `SolvedGeometry` outputs against
+- `ProfileGeometryConstraints` (a test-side oracle in `app/src/test`, not shipped
+  in the APK: nothing at runtime needs it) evaluates real `SolvedGeometry` outputs against
   responsive budgets across `GeometryBreakpoint`s (`NARROW_COMPACT`,
   `STANDARD_PHONE`, `LANDSCAPE_MEDIUM`, `WIDE_FOLDABLE`) — verifying alpha width
   floors, Shift/Delete symmetry, spacebar share, and containment without defining

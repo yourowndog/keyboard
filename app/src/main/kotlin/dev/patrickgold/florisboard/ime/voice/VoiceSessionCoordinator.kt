@@ -278,8 +278,6 @@ class VoiceSessionCoordinator(
     val whisperAmplitude: StateFlow<Float> = _whisperAmplitude.asStateFlow()
 
     private var activeRecorder: VoiceRecorderPort? = null
-    private var activeCaptureProvider: VoiceManager.TranscriptionProvider =
-        VoiceManager.TranscriptionProvider.OPENAI_CLOUD
     private var activeEditorGeneration: Long = 0L
 
     @Volatile
@@ -346,7 +344,6 @@ class VoiceSessionCoordinator(
             foregroundToken = 0L
             foregroundTranscriptionFile = null
             activeRecorder = captureRecorder
-            activeCaptureProvider = provider
             activeEditorGeneration = editorGeneration
             startedRecorder = captureRecorder
 
@@ -485,7 +482,9 @@ class VoiceSessionCoordinator(
             durationMonitorJob = null
             _whisperAmplitude.value = 0f
 
-            val provider = activeCaptureProvider
+            // A take goes to the provider selected when it stops, not when it started: the bar shows
+            // one provider and lets it change mid-take, so the take must follow what is shown.
+            val provider = store.currentProvider
             val editorGeneration = activeEditorGeneration
             val token = if (deliverToEditor) {
                 foregroundTokenCounter.incrementAndGet().also { foregroundToken = it }
@@ -558,7 +557,9 @@ class VoiceSessionCoordinator(
 
             val wasCapturing = _sessionState.value is VoiceSessionState.Capturing
             val recorderToStop = if (wasCapturing) activeRecorder.also { activeRecorder = null } else null
-            val provider = activeCaptureProvider
+            // A take goes to the provider selected when it stops, not when it started: the bar shows
+            // one provider and lets it change mid-take, so the take must follow what is shown.
+            val provider = store.currentProvider
             val editorGeneration = activeEditorGeneration
 
             _sessionState.value = VoiceSessionState.Idle
