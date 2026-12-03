@@ -1,7 +1,7 @@
 # Keyboard Construction and Customization
 
 > Status: Canonical entry point  
-> Last verified: 2026-07-11
+> Last verified: 2026-12-03
 
 This section covers how an OmniBoard keyboard is selected, assembled,
 evaluated, sized, styled, rendered, and made interactive.

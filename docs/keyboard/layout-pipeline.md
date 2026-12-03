@@ -142,7 +142,8 @@ rows:
 
 - Numeric hints may come from the first symbol row.
 - Symbol hints are aligned from the bottom using the difference in row counts.
-- `addRowHints()` only assigns hints to keys marked `isAlpha`.
+- `addRowHints()` only assigns hints to keys marked `isHintable` (spliced
+  modifier keys keep `isHintable = false` so symbol hints never pollute mod rows).
 - Popup mappings and inline popup declarations are merged later when each
   `TextKey` is evaluated.
 
@@ -178,8 +179,9 @@ Important differences from bundled JSON:
 - The selected pack ID is persisted separately from subtype and profile. Startup
   restores it from `files/layouts/user/packs/<packId>.json`; the historical
   fixed user file is preserved during idempotent compatibility import.
-- Optional row policy overrides are serialized and validated but are not applied
-  to geometry until Stage 07.
+- Optional row policy overrides are serialized and validated; layered per-item
+  structural/touch/visual customization (Stage 07) applies through
+  `KeyCustomizationDocument` and `TextKeyboardGeometryBridge`.
 
 ## Debug order
 

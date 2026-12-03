@@ -1,7 +1,7 @@
 # OmniBoard Documentation
 
 > Status: Canonical index  
-> Last verified: 2026-07-11
+> Last verified: 2026-12-03
 
 This directory describes the current OmniBoard codebase. A document is not
 canonical merely because it is detailed or confidently written. Canonical
@@ -25,6 +25,9 @@ current behavior from plans, experiments, and history.
   and sequencing.
 - [System map](architecture/system-map.md): modules, runtime entry points, and
   subsystem ownership.
+- [Fleet reconciliation record (2026-12)](architecture/reconciliation-2026-12.md):
+  auditable dispositions for historical branches, retired bundles, and matured
+  architectural seams.
 - [Keyboard construction](keyboard/README.md): layouts, keys, geometry, popups,
   customization, and touch handling.
 - [Autocorrect](autocorrect/README.md): candidate retrieval, heuristic ranking,

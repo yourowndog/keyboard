@@ -1,23 +1,51 @@
 # Voice and AI Integrations
 
 > Status: Canonical  
-> Last verified: 2026-08-25
-> Verified against: `FlorisImeService.kt`, `KeyboardManager.kt`, `VoiceManager.kt`,
+> Last verified: 2026-12-03  
+> Verified against: `FlorisImeService.kt`, `KeyboardManager.kt`, `VoiceSessionCoordinator.kt`,
+> `VoiceSessionState.kt`, `VoiceTranscriptFormatter.kt`, `VoiceManager.kt`,
 > `VoiceTranscriptionInputLayout.kt`, `Recorder.kt`, `VoiceDatabase.kt`,
-> `VoiceWavRecovery.kt`, `WhisperClient.kt`, `GemmaClient.kt`, `SmolLMClient.kt`,
-> application initialization, assets, and dependencies
+> `VoiceWavRecovery.kt`, `WhisperClient.kt`, `Smartbar.kt`, `QuickActionsOverflowPanel.kt`,
+> `ime/voice/visualizer/`, `AgentActionContract.kt`, `GemmaClient.kt`, `SmolLMClient.kt`
 
 OmniBoard currently has three distinct AI-related mechanisms. They must not be
 described as one architecture.
 
 ## Voice transcription
 
-The voice key starts/stops recording through `KeyboardManager`. In the voice
-smartbar, the cloud icon opens a persisted provider selector: **OpenAI Cloud**,
-**Titan Local**, or **Weakling Local**. `WhisperClient` sends that constrained
-selection, the WAV, and the `verbose_json` word/segment request to the
-authenticated Brokentooth relay on weakling; the APK contains only its
-endpoint-scoped relay credential.
+The voice key starts/stops recording through `KeyboardManager`, which delegates
+to the application-scoped `VoiceSessionCoordinator` (`ime/voice/VoiceSessionCoordinator.kt`)
+using explicit `VoiceSessionState` transitions (`Idle`, `Capturing(isPaused)`,
+`Finalizing`, `Transcribing`, `Error`) and clean ports (`VoiceRecorderPort`,
+`VoiceTranscriberPort`, `VoiceArchivePort`, `VoiceEditorDeliveryPort`,
+`VoiceSessionStorePort`).
+
+- **Capture cadence & audio integrity (`Recorder.kt`)**: keeps the `minBuffer * 8`
+  `AudioRecord` hardware ring buffer to prevent dropouts while reading in 20 ms
+  meter frames on `Thread.NORM_PRIORITY` with `@Volatile isPaused`. `stop()` halts
+  `AudioRecord` before `readerThread.join(2000)` and throws `RecordingIncompleteException`
+  (carrying salvaged audio) if read/write/header finalization fails.
+- **Off-main-thread finalization & session fencing**: stopping or cancelling
+  transitions the Smartbar immediately while `Recorder.stop()` finishes on IO.
+  Each capture snapshots `(audioFile, provider, captureMetadata, deliverToEditor,
+  editorGeneration)`. On transcription completion, `VoiceEditorDeliveryPort`
+  commits through `EditorInstance.commitTextIfSessionMatches(...)` only if the
+  captured `editorGeneration` matches the active editor session; detached or stale
+  takes remain in Voice Inbox without inserting into an unrelated field.
+- **Provider selection & Voice Inbox access**: in `WhisperBar` (both idle and active
+  states), tapping the cloud icon or provider label selects **OpenAI Cloud**,
+  **Titan Local**, or **Weakling Local**. Voice Inbox (`ImeUiMode.VOICE_HISTORY`)
+  is reachable via long-pressing `VOICE` or from `MENU` (`QuickActionsOverflowPanel`
+  System band).
+- **Pluggable visualizer registry (`ime/voice/visualizer/`)**: `VoiceVisualizerRegistry`
+  provides three renderers persisted per user in `VoiceManager` (`MULTI_LANE`
+  3-lane 96-point waveform, `CLASSIC_WAVE` 200-point waveform, and `LCARS_BARS`
+  segmented meters), sharing a single mounted `VoiceVisualizer` across recording
+  and transcribing states for an uninterrupted 180 ms transition.
+
+`WhisperClient` sends the constrained provider selection, the WAV, and the
+`verbose_json` word/segment request to the authenticated Brokentooth relay on
+weakling; the APK contains only its endpoint-scoped relay credential.
 
 OpenAI Cloud remains the fallback and receives the allowlisted request fields.
 Titan Local is forwarded over Tailscale to the private CrisperWhisper adapter
@@ -50,22 +78,24 @@ A single take's transcription is bounded by a watchdog. `WhisperClient` already
 caps each HTTP call (connect 10 s / read 180 s / call 240 s), but a take can hold
 the transcription mutex across several chunked calls plus their rate-limit retry
 delays, so a relay that is merely slow or rate-limited could stall the whole voice
-pipeline for tens of minutes. `KeyboardManager` fails the take after a 10-minute
-wall-clock cap on that mutex, marks it Failed (recoverable from Voice Inbox), and
-lets the queue move on. The automatic pending drain likewise skips a take that
-cannot be transcribed by either its pinned provider or the currently-selected
-provider on that pass; the take stays pending for the next drain trigger instead
-of holding the takes queued behind it hostage.
+pipeline for tens of minutes. `VoiceSessionCoordinator` fails the take after a
+10-minute wall-clock cap on that mutex, marks it Failed (recoverable from Voice
+Inbox), and lets the queue move on. The automatic pending drain likewise skips a
+take that cannot be transcribed by either its pinned provider or the
+currently-selected provider on that pass; the take stays pending for the next
+drain trigger instead of holding the takes queued behind it hostage.
 
-Voice capture is owned by the application-scoped `KeyboardManager`, not by a
-Compose view. A non-finishing input-view restart can therefore reattach to the
-same recording/transcription state after rotation. If the input session,
-window, or IME service actually goes away, the lifecycle callback synchronously
-finalizes the WAV before teardown and registers it in the durable pending
-transcription queue before any network request. That background result is saved
-to Voice Inbox and never inserted into a later, unrelated editor. The recorder
-also refuses a second `start()` while live, so a UI-state mismatch cannot
-replace the active file or writer-thread handles.
+Voice capture is owned by the application-scoped `VoiceSessionCoordinator`
+(inside `KeyboardManager`), not by a Compose view. A non-finishing input-view
+restart can therefore reattach to the same recording/transcription state after
+rotation. If the input session, window, or IME service actually goes away, the
+lifecycle callback finalizes the WAV cleanly and registers it in the durable
+pending transcription queue before any network request. That background result is
+saved to Voice Inbox and never inserted into a later, unrelated editor.
+`FlorisApplication`'s async startup cache cleanup preserves `cacheDir/voice_recordings/`
+so fallback recordings survive until recovery runs. The recorder also refuses a
+second `start()` while live, so a UI-state mismatch cannot replace the active
+file or writer-thread handles.
 
 On startup, existing Schema 2 sidecars are imported into Voice Inbox and
 untranscribed WAVs in `Recordings/Whisper_Vault` are queued for Titan. A WAV
@@ -105,15 +135,26 @@ does not generate prose and does not use the Gemma sidecar.
 
 See `docs/autocorrect/neural-scorer.md`.
 
-## Gemma sidecar actions
+## Agent & Gemma sidecar actions (OmniBoard ↔ SOMA seam)
 
-`GemmaClient` posts explicit reply, rewrite, or continuation prompts to a local
-loopback HTTP service at `127.0.0.1:8081`. The persona is loaded from
-`assets/ime/nlp/gemma_persona.txt`. `KeyboardManager` invokes this path for the
-AI-generation action.
+`ime/agent/AgentActionContract.kt` defines the typed extension seam for AI and
+automation actions (`AgentActionId`, `AgentContextScope`, `AgentActionRequest`,
+`AgentActionResult`, `AgentActionHandler`, `AgentActionRegistry`):
 
-The client and dispatch path exist. End-to-end sidecar availability and current
-device usage still require live verification.
+- **Context isolation**: `AgentContextScope` gates whether selection or clipboard
+  context is exposed (`NONE`, `SELECTION_ONLY`, `EXPLICIT_CLIPBOARD`). Clipboard
+  text is attached only when a user-initiated action explicitly requires it
+  (e.g., blank-field `REPLY`), never during `REWRITE` or `CONTINUE`.
+- **Session-fenced plain text delivery**: `GemmaAgentActionAdapter` posts to the
+  local loopback HTTP service at `127.0.0.1:8081` (using `assets/ime/nlp/gemma_persona.txt`)
+  and commits results via `AgentEditorCommitPort.commitTextIfSessionMatches(...)`
+  (never via swipe-word `commitGesture`).
+- **Boundary with SOMA**: OmniBoard owns editor state, generation fencing, and
+  explicit context scoping; SOMA owns broader Android automation and plugs in by
+  registering `AgentActionHandler`s without direct access to IME internals.
+
+End-to-end sidecar availability and current device usage still require live
+verification.
 
 ## SmolLM experiment
 

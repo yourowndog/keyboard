@@ -23,27 +23,27 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
  * Compose runtime, or a device.
  *
  * They are shape fixtures, not asset snapshots: they reproduce row counts, per-row key counts,
- * width units, `isAlpha` flags, and `bottomModRowCount`, because those are the only inputs the
+ * width units and `isHintable` flags, because those are the only inputs the
  * geometry code actually consumes. They deliberately do not reproduce labels or popups.
  */
 object GeometryFixtures {
 
     /**
-     * Builds a computed [TextKey]. [isAlpha] is applied after `compute` because `compute` resets it.
+     * Builds a computed [TextKey]. [isHintable] is applied after `compute` because `compute` resets it.
      *
      * [authoredUnits] is left null for ordinary keys, which is what makes them ordinary: their width
      * comes from [KeyboardGeometryPolicy]. Only Layout Pack fixtures state one.
      */
     fun key(
         code: Int,
-        isAlpha: Boolean,
+        isHintable: Boolean,
         authoredUnits: Float? = null,
         type: KeyType = KeyType.CHARACTER,
         isSpacer: Boolean = false,
     ): TextKey {
         return TextKey(TextKeyData(type = type, code = code, label = code.toLabel())).also {
             it.compute(DefaultComputingEvaluator)
-            it.isAlpha = isAlpha
+            it.isHintable = isHintable
             it.authoredWidthUnits = authoredUnits
             it.isStructuralSpacer = isSpacer
         }
@@ -56,11 +56,11 @@ object GeometryFixtures {
 
     /** A row of [count] alpha keys, each one unit wide. */
     fun alphaRow(count: Int): Array<TextKey> =
-        Array(count) { key(code = 'a'.code + (it % 26), isAlpha = true) }
+        Array(count) { key(code = 'a'.code + (it % 26), isHintable = true) }
 
     /** A row of [count] non-alpha keys, each one canonical unit wide. */
     fun modRow(count: Int): Array<TextKey> =
-        Array(count) { key(code = KeyCode.UNSPECIFIED - it, isAlpha = false, type = KeyType.MODIFIER) }
+        Array(count) { key(code = KeyCode.UNSPECIFIED - it, isHintable = false, type = KeyType.MODIFIER) }
 
     /** A coding utility row: [count] equal structural cells, nine in the shipped layout. */
     fun utilityRow(count: Int = 9): Array<TextKey> = modRow(count)
@@ -73,11 +73,11 @@ object GeometryFixtures {
      * be able to observe.
      */
     fun primaryActionRow(): Array<TextKey> = arrayOf(
-        key(KeyCode.TAB, isAlpha = false, type = KeyType.MODIFIER),
-        key(','.code, isAlpha = false),
-        key(KeyCode.SPACE, isAlpha = false),
-        key('.'.code, isAlpha = false),
-        key(KeyCode.ENTER, isAlpha = false, type = KeyType.ENTER_EDITING),
+        key(KeyCode.TAB, isHintable = false, type = KeyType.MODIFIER),
+        key(','.code, isHintable = false),
+        key(KeyCode.SPACE, isHintable = false),
+        key('.'.code, isHintable = false),
+        key(KeyCode.ENTER, isHintable = false, type = KeyType.ENTER_EDITING),
     )
 
     /**
@@ -88,7 +88,6 @@ object GeometryFixtures {
         rows: List<Array<TextKey>>,
         roles: List<SemanticRowRole>,
         mode: KeyboardMode = KeyboardMode.CHARACTERS,
-        bottomModRowCount: Int = 2,
         extendedPopupMapping: PopupMapping? = null,
         provenance: (Int) -> RowProvenance = { RowProvenance.Synthetic },
     ): TextKeyboard {
@@ -101,7 +100,6 @@ object GeometryFixtures {
             mode = mode,
             extendedPopupMapping = extendedPopupMapping,
             extendedPopupMappingDefault = null,
-            bottomModRowCount = bottomModRowCount,
             semantics = semantics,
         )
     }
@@ -113,7 +111,6 @@ object GeometryFixtures {
             mode = mode,
             extendedPopupMapping = null,
             extendedPopupMappingDefault = null,
-            bottomModRowCount = 2,
             semantics = KeyboardSemantics.Sentinel(kind),
         )
 
@@ -138,12 +135,10 @@ object GeometryFixtures {
             utilityRow(),
         ),
         roles = listOf(ALPHA, ALPHA, ALPHA, PRIMARY, UTILITY, UTILITY),
-        bottomModRowCount = 2,
     )
 
     /**
-     * Coding with utilities hidden. The primary row survives merge, but `bottomModRowCount` drops
-     * to 0 — the merged primary row is not represented in the count.
+     * Coding with utilities hidden. The primary row survives the merge; only the utility rows go.
      */
     fun codingUtilitiesHidden(): TextKeyboard = keyboard(
         rows = listOf(
@@ -153,7 +148,6 @@ object GeometryFixtures {
             primaryActionRow(),
         ),
         roles = listOf(ALPHA, ALPHA, ALPHA, PRIMARY),
-        bottomModRowCount = 0,
     )
 
     /** Coding + number extension row on top. */
@@ -168,7 +162,6 @@ object GeometryFixtures {
             utilityRow(),
         ),
         roles = listOf(NUMBER, ALPHA, ALPHA, ALPHA, PRIMARY, UTILITY, UTILITY),
-        bottomModRowCount = 2,
     )
 
     /** Coding + developer extension row on top. */
@@ -183,7 +176,6 @@ object GeometryFixtures {
             utilityRow(),
         ),
         roles = listOf(EXTENSION, ALPHA, ALPHA, ALPHA, PRIMARY, UTILITY, UTILITY),
-        bottomModRowCount = 2,
     )
 
     /** Coding + both extension rows on top. */
@@ -199,15 +191,14 @@ object GeometryFixtures {
             utilityRow(),
         ),
         roles = listOf(NUMBER, EXTENSION, ALPHA, ALPHA, ALPHA, PRIMARY, UTILITY, UTILITY),
-        bottomModRowCount = 2,
     )
 
     /**
-     * Extension rows inherit `isAlpha = true` from the constructor default rather than declaring
+     * Extension rows inherit `isHintable = true` from the constructor default rather than declaring
      * their own semantics. The fixtures reproduce that inheritance on purpose.
      */
     fun numberExtensionRow(): Array<TextKey> =
-        Array(10) { key(code = '0'.code + it, isAlpha = true) }
+        Array(10) { key(code = '0'.code + it, isHintable = true) }
 
     /**
      * Nine keys, matching the shipped `numericRow/dev_row.json` (`⎋ ⇥ Ψ # $ % ^ - _`).
@@ -218,7 +209,7 @@ object GeometryFixtures {
      * is load-bearing for geometry.
      */
     fun developerExtensionRow(): Array<TextKey> =
-        Array(9) { key(code = '!'.code + it, isAlpha = true) }
+        Array(9) { key(code = '!'.code + it, isHintable = true) }
 
     // ---------------------------------------------------------------------------------------
     // Symbols
@@ -228,14 +219,12 @@ object GeometryFixtures {
         rows = listOf(alphaRow(10), alphaRow(9), alphaRow(9), primaryActionRow()),
         roles = listOf(ALPHA, ALPHA, ALPHA, PRIMARY),
         mode = KeyboardMode.CHARACTERS,
-        bottomModRowCount = 2,
     )
 
     fun wideSymbols(): TextKeyboard = keyboard(
         rows = listOf(alphaRow(10), alphaRow(10), alphaRow(9), primaryActionRow()),
         roles = listOf(SemanticRowRole.SYMBOL, SemanticRowRole.SYMBOL, SemanticRowRole.SYMBOL, PRIMARY),
         mode = KeyboardMode.SYMBOLS,
-        bottomModRowCount = 2,
     )
 
     // ---------------------------------------------------------------------------------------
@@ -249,16 +238,16 @@ object GeometryFixtures {
     private val fourNumericRoles = List(4) { SemanticRowRole.NUMERIC }
 
     fun numeric(): TextKeyboard =
-        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.NUMERIC, bottomModRowCount = 2)
+        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.NUMERIC)
 
     fun numericAdvanced(): TextKeyboard =
-        keyboard(fourUniformRows(4), fourNumericRoles, mode = KeyboardMode.NUMERIC_ADVANCED, bottomModRowCount = 2)
+        keyboard(fourUniformRows(4), fourNumericRoles, mode = KeyboardMode.NUMERIC_ADVANCED)
 
     fun phone(): TextKeyboard =
-        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.PHONE, bottomModRowCount = 2)
+        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.PHONE)
 
     fun phone2(): TextKeyboard =
-        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.PHONE2, bottomModRowCount = 2)
+        keyboard(fourUniformRows(3), fourNumericRoles, mode = KeyboardMode.PHONE2)
 
     // ---------------------------------------------------------------------------------------
     // Layout pack
@@ -276,16 +265,15 @@ object GeometryFixtures {
         return keyboard(
             rows = listOf(
                 arrayOf(
-                    key('q'.code, isAlpha = true, authoredUnits = 1.5f),
-                    key('w'.code, isAlpha = true, authoredUnits = 0.5f),
-                    key(KeyCode.UNSPECIFIED, isAlpha = true, authoredUnits = 2f, isSpacer = true), // spacer
-                    key('e'.code, isAlpha = true, authoredUnits = 1f),
+                    key('q'.code, isHintable = true, authoredUnits = 1.5f),
+                    key('w'.code, isHintable = true, authoredUnits = 0.5f),
+                    key(KeyCode.UNSPECIFIED, isHintable = true, authoredUnits = 2f, isSpacer = true), // spacer
+                    key('e'.code, isHintable = true, authoredUnits = 1f),
                 ),
                 alphaRow(9),
                 primaryActionRow(),
             ),
             roles = rowIds.map { LayoutPackRowSemantics.resolve(it).first },
-            bottomModRowCount = 2,
             provenance = { index ->
                 RowProvenance.Pack(
                     packId = "fixture-pack",
@@ -303,7 +291,6 @@ object GeometryFixtures {
         return keyboard(
             rows = listOf(alphaRow(10), alphaRow(9), primaryActionRow()),
             roles = rowIds.map { LayoutPackRowSemantics.resolve(it).first },
-            bottomModRowCount = 2,
             provenance = { index ->
                 RowProvenance.Pack(
                     packId = "declared-pack",

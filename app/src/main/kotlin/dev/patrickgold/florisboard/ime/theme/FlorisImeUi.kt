@@ -289,6 +289,16 @@ enum class FlorisImeUi(val elementName: String, val resId: Int?) {
         elementName = "smartbar-command-cap",
         resId = R.string.snygg__rule_element__smartbar_command_cap,
     ),
+    /** Primary (outer) analytic chassis rail band; declaring a background opts into analytic chassis rendering. */
+    SmartbarChassisRailPrimary(
+        elementName = "smartbar-chassis-rail-primary",
+        resId = R.string.snygg__rule_element__smartbar_chassis_rail_primary,
+    ),
+    /** Secondary (inner) analytic chassis rail band concentric with [SmartbarChassisRailPrimary]. */
+    SmartbarChassisRailSecondary(
+        elementName = "smartbar-chassis-rail-secondary",
+        resId = R.string.snygg__rule_element__smartbar_chassis_rail_secondary,
+    ),
 
     SmartbarActionTile(
         elementName = "smartbar-action-tile",

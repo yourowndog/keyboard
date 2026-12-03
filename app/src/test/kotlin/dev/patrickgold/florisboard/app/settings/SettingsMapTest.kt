@@ -16,14 +16,16 @@
 
 package dev.patrickgold.florisboard.app.settings
 
+import dev.patrickgold.florisboard.app.Routes
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Guards the settings map: every preference control lives on exactly one screen, so moving a
- * setting between panels cannot leave a stale copy behind, and search finds the obvious words.
+ * Guards the settings map: every preference control lives on exactly one screen (with no duplicate
+ * controls across screens or within the same screen file), and search finds key subsystems by
+ * everyday words.
  */
 class SettingsMapTest {
     private val settingsDir: File by lazy {
@@ -39,6 +41,22 @@ class SettingsMapTest {
             """(prefs\.[A-Za-z]+\.[A-Za-z]+)\b""",
     )
 
+    private fun findSameScreenDuplicates(sourcesByScreen: Map<String, String>): Map<String, Map<String, Int>> {
+        val duplicatesByScreen = mutableMapOf<String, Map<String, Int>>()
+        for ((screenName, content) in sourcesByScreen) {
+            val counts = mutableMapOf<String, Int>()
+            controlPattern.findAll(content).forEach { match ->
+                val prefKey = match.groupValues[1]
+                counts[prefKey] = (counts[prefKey] ?: 0) + 1
+            }
+            val repeated = counts.filterValues { it > 1 }
+            if (repeated.isNotEmpty()) {
+                duplicatesByScreen[screenName] = repeated
+            }
+        }
+        return duplicatesByScreen
+    }
+
     @Test
     fun `every preference control appears on exactly one settings screen`() {
         val owners = mutableMapOf<String, MutableSet<String>>()
@@ -53,13 +71,56 @@ class SettingsMapTest {
     }
 
     @Test
-    fun `search finds settings by their everyday words`() {
+    fun `no settings screen renders the same preference control more than once`() {
+        val screenSources = settingsDir.walkTopDown()
+            .filter { it.extension == "kt" }
+            .associate { it.name to it.readText() }
+        assertEquals(
+            emptyMap(),
+            findSameScreenDuplicates(screenSources),
+            "same preference control rendered multiple times within one screen file",
+        )
+
+        // Verify the detector catches an accidental duplicate control in the same file.
+        val syntheticDuplicate = mapOf(
+            "SampleScreen.kt" to """
+                SwitchPreference(prefs.keyboard.numberRow, title = "Number row")
+                SwitchPreference(pref = prefs.keyboard.numberRow, title = "Duplicate number row")
+                ListPreference(listPref = prefs.theme.mode, title = "Theme mode")
+            """.trimIndent(),
+        )
+        assertEquals(
+            mapOf("SampleScreen.kt" to mapOf("prefs.keyboard.numberRow" to 2)),
+            findSameScreenDuplicates(syntheticDuplicate),
+        )
+    }
+
+    @Test
+    fun `search finds settings by their everyday words across core subsystems`() {
         val labels = mapOf<Int, String>()
         fun hits(query: String) = SettingsSearchIndex.search(query) { labels[it] ?: "" }.map { it.route }
-        assertTrue(dev.patrickgold.florisboard.app.Routes.Settings.KeyboardGeometry in hits("height"))
-        assertTrue(dev.patrickgold.florisboard.app.Routes.Settings.InputFeedback in hits("vibration"))
-        assertTrue(dev.patrickgold.florisboard.app.Routes.Settings.Smartbar in hits("smartbar"))
-        assertTrue(dev.patrickgold.florisboard.app.Routes.Settings.Theme in hits("wallpaper"))
+
+        // Verify core subsystem routes are indexed
+        val indexedRoutes = SettingsSearchIndex.entries.map { it.route }.toSet()
+        assertTrue(Routes.Settings.Smartbar in indexedRoutes, "Smartbar/Voice route indexed")
+        assertTrue(Routes.Settings.Clipboard in indexedRoutes, "Clipboard route indexed")
+        assertTrue(Routes.Settings.Theme in indexedRoutes, "Theme route indexed")
+        assertTrue(Routes.Settings.KeyboardGeometry in indexedRoutes, "KeyboardGeometry route indexed")
+        assertTrue(Routes.Settings.Gestures in indexedRoutes, "Gestures route indexed")
+
+        // Verify keyword search hits across Voice/Smartbar, Clipboard, Theme, KeyboardGeometry, InputFeedback, Gestures
+        assertTrue(Routes.Settings.KeyboardGeometry in hits("height"))
+        assertTrue(Routes.Settings.KeyboardGeometry in hits("geometry"))
+        assertTrue(Routes.Settings.InputFeedback in hits("vibration"))
+        assertTrue(Routes.Settings.Smartbar in hits("smartbar"))
+        assertTrue(Routes.Settings.Smartbar in hits("voice"))
+        assertTrue(Routes.Settings.Clipboard in hits("paste"))
+        assertTrue(Routes.Settings.Clipboard in hits("history"))
+        assertTrue(Routes.Settings.Theme in hits("wallpaper"))
+        assertTrue(Routes.Settings.Theme in hits("theme"))
+        assertTrue(Routes.Settings.Theme in hits("lcars"))
+        assertTrue(Routes.Settings.Gestures in hits("glide"))
+        assertTrue(Routes.Settings.Gestures in hits("swipe"))
         assertTrue(hits("   ").isEmpty())
     }
 }

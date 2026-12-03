@@ -33,10 +33,13 @@ import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.florisboard.lib.kotlin.guardedByLock
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.max
 import kotlin.math.min
 
@@ -48,6 +51,33 @@ enum class OperationUnit {
 enum class OperationScope {
     BEFORE_CURSOR,
     AFTER_CURSOR;
+}
+
+/**
+ * Pure monotonic editor-session fence. Bumped whenever the editor session changes identity
+ * (start input, non-restart start input view, finish input, reset) so asynchronous work that
+ * captured an earlier value (autocorrect, glide, voice, agent actions) can detect that the field
+ * it was computed for is gone and refuse to commit into whatever editor is live now.
+ */
+class EditorSessionFence(initial: Long = 0L) {
+    private val generation = AtomicLong(initial)
+    private val _flow = MutableStateFlow(initial)
+    val flow: StateFlow<Long> = _flow.asStateFlow()
+
+    fun current(): Long = generation.get()
+
+    fun advance(): Long {
+        val next = generation.incrementAndGet()
+        _flow.update { current -> maxOf(current, next) }
+        return next
+    }
+
+    fun matches(expectedGeneration: Long): Boolean = generation.get() == expectedGeneration
+
+    inline fun commitIfMatches(expectedGeneration: Long, commit: () -> Boolean): Boolean {
+        if (!matches(expectedGeneration)) return false
+        return commit()
+    }
 }
 
 @Suppress("BlockingMethodInNonBlockingContext")
@@ -77,6 +107,14 @@ abstract class AbstractEditorInstance(context: Context) {
     private val nlpManager by context.nlpManager()
     private val scope = MainScope()
     protected val breakIterators = BreakIteratorGroup()
+
+    private val sessionFence = EditorSessionFence()
+    val sessionGenerationFlow: StateFlow<Long> = sessionFence.flow
+
+    fun currentSessionGeneration(): Long = sessionFence.current()
+
+    /** Advances the session fence and returns the new generation. */
+    protected fun advanceSessionGeneration(): Long = sessionFence.advance()
 
     private val _activeInfoFlow = MutableStateFlow(FlorisEditorInfo.Unspecified)
     val activeInfoFlow = _activeInfoFlow.asStateFlow()
@@ -114,6 +152,7 @@ abstract class AbstractEditorInstance(context: Context) {
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     open fun handleStartInput(editorInfo: FlorisEditorInfo) {
+        advanceSessionGeneration()
         activeInfo = editorInfo
         activeCursorCapsMode = editorInfo.initialCapsMode
         activeContent = EditorContent.Unspecified
@@ -122,7 +161,9 @@ abstract class AbstractEditorInstance(context: Context) {
 
     open fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
         if (isRestart) {
-            reset() // Just to make sure our state is correct after a restart
+            reset() // Just to make sure our state is correct after a restart (also advances the fence)
+        } else {
+            advanceSessionGeneration()
         }
         val ic = currentInputConnection()
         activeInfo = editorInfo
@@ -224,11 +265,12 @@ abstract class AbstractEditorInstance(context: Context) {
     }
 
     open fun handleFinishInput() {
-        reset()
+        reset() // advances the session fence
         currentInputConnection()?.requestCursorUpdates(CursorUpdateNone)
     }
 
     protected open fun reset() {
+        advanceSessionGeneration()
         rawResetBuffers()
         activeInfo = FlorisEditorInfo.Unspecified
         activeCursorCapsMode = InputAttributes.CapsMode.NONE
@@ -264,6 +306,14 @@ abstract class AbstractEditorInstance(context: Context) {
         rawWord.setLength(0)
         rawLine.setLength(0)
     }
+
+    /**
+     * Active composing token for auto-commit fencing: the editor's composing region in rich
+     * editors, or the locally-tracked [rawWord] buffer in raw editors (which expose no composing
+     * region).
+     */
+    fun currentComposingToken(): String =
+        if (activeInfo.isRawInputEditor) rawWord.toString() else activeContent.composingText.toString()
 
     /** Overridden by [EditorInstance] to consult the user preference. Off by default. */
     protected open fun rawAutoCorrectEnabled(): Boolean = false
@@ -314,14 +364,14 @@ abstract class AbstractEditorInstance(context: Context) {
         )
     }
 
-    private fun rawCommitText(ic: InputConnection, text: String) {
+    private fun rawCommitText(ic: InputConnection, text: String): Boolean {
         if (!rawAutoCorrectEnabled()) {
-            ic.commitText(text, 1)
-            return
+            return ic.commitText(text, 1)
         }
         val isWordSeparator = text.length == 1 && (text == " " || text == "\n" || ".,;:!?".contains(text))
         if (!isWordSeparator) {
-            ic.commitText(text, 1)
+            val committed = ic.commitText(text, 1)
+            if (!committed) return false
             if (text.length == 1 && text[0].isLetter()) {
                 rawWord.append(text)
             } else {
@@ -329,7 +379,7 @@ abstract class AbstractEditorInstance(context: Context) {
             }
             rawLine.append(text)
             rawSuggest()
-            return
+            return true
         }
 
         val typed = rawWord.toString()
@@ -338,22 +388,28 @@ abstract class AbstractEditorInstance(context: Context) {
         } else {
             null
         }
-        if (corrected != null && corrected != typed) {
+        val committed = if (corrected != null && corrected != typed) {
             ic.deleteSurroundingText(typed.length, 0)
-            ic.commitText(corrected + text, 1)
-            autoCorrectUndoState = AutoCorrectUndoState(
-                correctedText = corrected,
-                originalText = typed,
-            )
-            rawLine.setLength(max(0, rawLine.length - typed.length))
-            rawLine.append(corrected)
+            ic.commitText(corrected + text, 1).also { ok ->
+                if (ok) {
+                    autoCorrectUndoState = AutoCorrectUndoState(
+                        correctedText = corrected,
+                        originalText = typed,
+                    )
+                    rawLine.setLength(max(0, rawLine.length - typed.length))
+                    rawLine.append(corrected)
+                }
+            }
         } else {
             ic.commitText(text, 1)
         }
-        rawLine.append(text)
-        if (text == "\n") rawLine.setLength(0)
-        rawWord.setLength(0)
-        nlpManager.clearSuggestions()
+        if (committed) {
+            rawLine.append(text)
+            if (text == "\n") rawLine.setLength(0)
+            rawWord.setLength(0)
+            nlpManager.clearSuggestions()
+        }
+        return committed
     }
 
     /** Keep the raw buffers in step with a backspace. Called from [EditorInstance.deleteBackwards]. */
@@ -541,23 +597,24 @@ abstract class AbstractEditorInstance(context: Context) {
         val content = activeContent
         val selection = content.selection
         ic.beginBatchEdit()
-        
+        var committed = false
+
         if (activeInfo.isRawInputEditor) {
             ic.finishComposingText()
-            rawCommitText(ic, text)
+            committed = rawCommitText(ic, text)
         } else runBlocking {
             // Check if we're committing a word separator AND there's a composing word to autocorrect
             val composingText = content.composingText
             val isWordSeparator = text.length == 1 && (text == " " || text == "\n" || ".,;:!?".contains(text))
-            
+
             if (isWordSeparator && composingText.isNotEmpty()) {
                 // UNIFIED AUTOCORRECT: Use the top suggestion from the Smartbar pipeline
                 // This ensures autocorrect uses the same casing logic as suggestions
                 val autoCommitCandidate = nlpManager.getAutoCommitCandidate()
-                val corrected = autoCommitCandidate?.text?.toString() 
+                val corrected = autoCommitCandidate?.text?.toString()
                     ?: composingText // Fallback to original if no auto-commit candidate
                 android.util.Log.d("Autocorrect", "Input: '$composingText' -> Candidate: '${autoCommitCandidate?.text}' -> Final: '$corrected'")
-                
+
                 if (corrected != composingText) {
                     // Replace the composing word with the corrected version, then add the separator
                     val composing = content.composing
@@ -573,20 +630,22 @@ abstract class AbstractEditorInstance(context: Context) {
                             },
                             selectedText = "",
                         )
-                        expectedContentQueue.push(newContent)
-                        autoCorrectUndoState = AutoCorrectUndoState(
-                            correctedText = corrected,
-                            originalText = composingText,
-                        )
                         // Replace composing region with corrected word + separator
                         ic.setComposingRegion(composing.start, composing.end)
-                        ic.setComposingText(corrected + text, 1)
+                        committed = ic.setComposingText(corrected + text, 1)
                         ic.finishComposingText()
-                        ic.setComposingRegion(newContent.composing)
+                        if (committed) {
+                            expectedContentQueue.push(newContent)
+                            autoCorrectUndoState = AutoCorrectUndoState(
+                                correctedText = corrected,
+                                originalText = composingText,
+                            )
+                            ic.setComposingRegion(newContent.composing)
+                        }
                     } else {
                         // Fallback: just commit as-is
                         ic.finishComposingText()
-                        ic.commitText(text, 1)
+                        committed = ic.commitText(text, 1)
                     }
                 } else {
                     // No correction needed, just commit the separator
@@ -600,9 +659,11 @@ abstract class AbstractEditorInstance(context: Context) {
                         },
                         selectedText = "",
                     )
-                    expectedContentQueue.push(newContent)
-                    ic.commitText(text, 1)
-                    ic.setComposingRegion(newContent.composing)
+                    committed = ic.commitText(text, 1)
+                    if (committed) {
+                        expectedContentQueue.push(newContent)
+                        ic.setComposingRegion(newContent.composing)
+                    }
                 }
             } else {
                 // Not a word separator or no composing word, just commit as-is
@@ -616,13 +677,15 @@ abstract class AbstractEditorInstance(context: Context) {
                     },
                     selectedText = "",
                 )
-                expectedContentQueue.push(newContent)
-                ic.commitText(text, 1)
-                ic.setComposingRegion(newContent.composing)
+                committed = ic.commitText(text, 1)
+                if (committed) {
+                    expectedContentQueue.push(newContent)
+                    ic.setComposingRegion(newContent.composing)
+                }
             }
         }
         ic.endBatchEdit()
-        return true
+        return committed
     }
 
     private fun lastWordBefore(text: String): String? {
@@ -636,10 +699,11 @@ abstract class AbstractEditorInstance(context: Context) {
         val ic = currentInputConnection() ?: return false
         val content = activeContent
         val composing = content.composing
+        // Validate before opening the batch edit; returning inside it would leak an unbalanced batch.
+        if (activeInfo.isRawInputEditor || composing.isNotValid) return false
         ic.beginBatchEdit()
-        if (activeInfo.isRawInputEditor || composing.isNotValid) {
-            return false
-        } else runBlocking {
+        var committed = false
+        runBlocking {
             val newSelection = EditorRange.cursor(composing.end + (text.length - content.composingText.length))
             val newContent = content.generateCopy(
                 selection = newSelection,
@@ -649,13 +713,15 @@ abstract class AbstractEditorInstance(context: Context) {
                 },
                 selectedText = "",
             )
-            expectedContentQueue.push(newContent)
-            ic.setComposingText(text, 1)
+            committed = ic.setComposingText(text, 1)
             ic.finishComposingText()
-            _lastCommitPosition.handleCommit(newContent.selection)
+            if (committed) {
+                expectedContentQueue.push(newContent)
+                _lastCommitPosition.handleCommit(newContent.selection)
+            }
         }
         ic.endBatchEdit()
-        return true
+        return committed
     }
 
     protected suspend fun deleteAroundCursor(unit: OperationUnit, scope: OperationScope, n: Int = 0): Boolean {

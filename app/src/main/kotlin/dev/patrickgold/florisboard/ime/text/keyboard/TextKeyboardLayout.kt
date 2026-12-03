@@ -303,9 +303,15 @@ fun TextKeyboardLayout(
         // structural mutation after this block — what the solver decided is what the keys carry.
         val desiredKey = remember(
             keyboard, keyboardWidth, keyboardHeight, geometryPrefs, geometryOrientation,
-            keyCustomizationsJson,
+            activeProfileId, keyCustomizationsJson, density,
         ) {
             val reference = TextKey(data = TextKeyData.UNSPECIFIED)
+            val customizationDoc = KeyCustomizationManager.parseDocument(keyCustomizationsJson)
+            val geometryOverrides = TextKeyboardGeometryBridge.buildOverrides(
+                keyboard = keyboard,
+                customizationDoc = customizationDoc,
+                profileId = activeProfileId,
+            )
             val result = TextKeyboardGeometryBridge.solve(
                 keyboard = keyboard,
                 prefs = geometryPrefs,
@@ -319,6 +325,7 @@ fun TextKeyboardLayout(
                 // Either way the height is an input here, never re-derived.
                 framePolicy = FramePolicy.FitToHeight(keyboardHeight.toDouble()),
                 orientation = geometryOrientation,
+                overrides = geometryOverrides,
             )
             for (diagnostic in result.diagnostics) {
                 flogError(LogTopic.TEXT_KEYBOARD_VIEW) { "geometry: $diagnostic" }
@@ -335,33 +342,12 @@ fun TextKeyboardLayout(
                     keyboard = keyboard,
                     geometry = geometry,
                     extendTouchBoundariesDownwards = true,
+                    customizationDoc = customizationDoc,
+                    profileId = activeProfileId,
+                    density = density,
                 )
                 TextKeyboardGeometryBridge.referenceCell(geometry, reference.visibleBounds)
                 reference.touchBounds.applyFrom(reference.visibleBounds)
-
-                // Per-key customizations are presentation only: they reshape the keycap a user has
-                // explicitly resized, and never the structural allocation or the touch bounds, so a
-                // customized key cannot open a dead strip or steal a neighbour's touches.
-                val customizations = KeyCustomizationManager.parseFromJson(keyCustomizationsJson)
-                for (key in keyboard.keys()) {
-                    val custom = customizations[key.computedData.code] ?: continue
-                    if (custom.heightFactor != 1.0f) {
-                        val delta = key.visibleBounds.height * (custom.heightFactor - 1.0f)
-                        key.visibleBounds.top -= delta / 2
-                        key.visibleBounds.bottom += delta / 2
-                    }
-                    if (custom.widthFactor != 1.0f) {
-                        val delta = key.visibleBounds.width * (custom.widthFactor - 1.0f)
-                        key.visibleBounds.left -= delta / 2
-                        key.visibleBounds.right += delta / 2
-                    }
-                    key.visibleBounds.apply {
-                        top += custom.paddingTop.dp.toPx()
-                        bottom -= custom.paddingBottom.dp.toPx()
-                        left += custom.paddingLeft.dp.toPx()
-                        right -= custom.paddingRight.dp.toPx()
-                    }
-                }
             }
             reference
         }
@@ -657,7 +643,7 @@ private const val KEY_CAP_WEIGHT = 1f - KEY_PLATE_WEIGHT
  * still gets an empty plate so every column in a letter row reads as one stacked object.
  */
 private fun isPlateCandidate(key: TextKey, evaluator: ComputingEvaluator): Boolean {
-    if (!key.isAlpha || evaluator.keyboard.mode != KeyboardMode.CHARACTERS) return false
+    if (!key.isHintable || evaluator.keyboard.mode != KeyboardMode.CHARACTERS) return false
     val data = key.computedData
     return data.type == KeyType.CHARACTER && Character.isLetter(data.code)
 }
@@ -987,10 +973,10 @@ private class TextKeyboardLayoutController(
                     onTouchDownInternal(event, pointer)
                 }
             } else {
-                if ((event.getX(pointer.index) < activeKey.visibleBounds.left - 0.1f * activeKey.visibleBounds.width)
-                    || (event.getX(pointer.index) > activeKey.visibleBounds.right + 0.1f * activeKey.visibleBounds.width)
-                    || (event.getY(pointer.index) < activeKey.visibleBounds.top - 0.35f * activeKey.visibleBounds.height)
-                    || (event.getY(pointer.index) > activeKey.visibleBounds.bottom + 0.35f * activeKey.visibleBounds.height)
+                if ((event.getX(pointer.index) < activeKey.touchBounds.left - 0.1f * activeKey.touchBounds.width)
+                    || (event.getX(pointer.index) > activeKey.touchBounds.right + 0.1f * activeKey.touchBounds.width)
+                    || (event.getY(pointer.index) < activeKey.touchBounds.top - 0.35f * activeKey.touchBounds.height)
+                    || (event.getY(pointer.index) > activeKey.touchBounds.bottom + 0.35f * activeKey.touchBounds.height)
                 ) {
                     if (!pointer.isMomentarySymbols && activeKey === initialKey &&
                         MomentarySymbols.starts(initialKey.computedData.code, keyboard.mode)

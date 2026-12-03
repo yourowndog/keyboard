@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.theme.lcars
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -26,7 +27,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import org.florisboard.lib.snygg.Snygg
+import org.florisboard.lib.snygg.SnyggAnnotationRule
+import org.florisboard.lib.snygg.SnyggElementRule
+import org.florisboard.lib.snygg.SnyggSinglePropertySet
+import org.florisboard.lib.snygg.SnyggStylesheet
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
+import org.florisboard.lib.snygg.value.SnyggDefinedVarValue
+import org.florisboard.lib.snygg.value.SnyggDynamicColorValue
+import org.florisboard.lib.snygg.value.SnyggStaticColorValue
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -34,7 +44,7 @@ import kotlin.math.sin
  * Converts the pure [LcarsChassisGeometry] to Compose [Path] objects.
  *
  * This is the rendering bridge between the analytic model and the
- * Canvas / drawBehind drawing surface.  Paths are built by placing the
+ * Canvas / drawBehind drawing surface. Paths are built by placing the
  * first segment's start point, then drawing each subsequent segment from
  * where the previous one ended — no gaps or unintended diagonal connectors.
  */
@@ -48,18 +58,125 @@ class LcarsChassisPaths(
 /** Degrees-to-radians conversion factor. */
 private const val DEG_TO_RAD = (Math.PI / 180.0).toFloat()
 
+internal val DefaultLcarsPrimaryRailColor = Color(0xFFFF6B35)
+internal val DefaultLcarsDeckColor = Color(0xFF1A1A2E)
+
+/**
+ * Resolved platform-independent path descriptors after applying optional physical-pixel snapping
+ * to the thin inter-rail channel.
+ */
+internal data class ResolvedLcarsChassisDescriptors(
+    val effectiveChannel: Float,
+    val primary: LcarsChassisGeometry.PathDescriptor,
+    val secondary: LcarsChassisGeometry.PathDescriptor,
+    val deck: LcarsChassisGeometry.PathDescriptor,
+    val viewportClip: LcarsChassisGeometry.PathDescriptor,
+)
+
+/**
+ * Resolves the four chassis [LcarsChassisGeometry.PathDescriptor]s, optionally snapping the thin
+ * inter-rail [LcarsChassisGeometry.channel] to a whole physical pixel width at [density] (minimum
+ * 1 px when [LcarsChassisGeometry.channel] > 0) and shifting the concentric secondary rail and
+ * viewport clip accordingly so G0 endpoint continuity and concentric arc centers are preserved.
+ */
+internal fun resolveLcarsChassisDescriptors(
+    geometry: LcarsChassisGeometry,
+    density: Float,
+    snapChannelsToPixels: Boolean = true,
+): ResolvedLcarsChassisDescriptors {
+    val rawChannel = geometry.channel
+    val effectiveChannel = if (snapChannelsToPixels && density > 0f && rawChannel > 0f) {
+        val snapped = LcarsChassisGeometry.snapToPixel(rawChannel, density)
+            .coerceAtLeast(1f / density)
+        // Ensure concentric secondary inner radius stays strictly positive even at extreme scales.
+        val maxChannel = geometry.primaryInnerRadius - geometry.secondaryThickness - 0.01f
+        if (maxChannel > 0f && snapped <= maxChannel) snapped else rawChannel
+    } else {
+        rawChannel
+    }
+
+    if (effectiveChannel == rawChannel) {
+        return ResolvedLcarsChassisDescriptors(
+            effectiveChannel = rawChannel,
+            primary = geometry.primaryRail(),
+            secondary = geometry.secondaryRail(),
+            deck = geometry.deckPath(),
+            viewportClip = geometry.viewportClip(),
+        )
+    }
+
+    return ResolvedLcarsChassisDescriptors(
+        effectiveChannel = effectiveChannel,
+        primary = geometry.primaryRail(),
+        secondary = buildSnappedSecondaryRail(geometry, effectiveChannel),
+        deck = geometry.deckPath(),
+        viewportClip = buildSnappedViewportClip(geometry, effectiveChannel),
+    )
+}
+
+private fun buildSnappedSecondaryRail(
+    geometry: LcarsChassisGeometry,
+    effectiveChannel: Float,
+): LcarsChassisGeometry.PathDescriptor {
+    val segs = mutableListOf<LcarsChassisGeometry.Segment>()
+    val T = geometry.primaryThickness
+    val C = effectiveChannel
+    val ST = geometry.secondaryThickness
+    val SW = geometry.secondaryShoulderWidth
+    val VW = geometry.viewportWidth
+    val VH = geometry.viewportHeight
+    val cx = geometry.arcCenterX
+    val cy = geometry.arcCenterY
+
+    val outerR = geometry.primaryInnerRadius - C
+    val innerR = outerR - ST
+    val secLeft = geometry.primaryShoulderWidth + C
+    val innerArcStartX = cx - innerR
+
+    segs.add(LcarsChassisGeometry.Segment.Line(VW, T + C, cx, T + C))
+    segs.add(LcarsChassisGeometry.Segment.Arc(cx, cy, outerR, -90f, -90f))
+    segs.add(LcarsChassisGeometry.Segment.Line(T + C, cy, secLeft, cy))
+    segs.add(LcarsChassisGeometry.Segment.Line(secLeft, cy, secLeft, VH))
+    segs.add(LcarsChassisGeometry.Segment.Line(secLeft, VH, secLeft + SW, VH))
+    segs.add(LcarsChassisGeometry.Segment.Line(secLeft + SW, VH, secLeft + SW, cy))
+    segs.add(LcarsChassisGeometry.Segment.Line(secLeft + SW, cy, innerArcStartX, cy))
+    segs.add(LcarsChassisGeometry.Segment.Arc(cx, cy, innerR, -180f, 90f))
+    segs.add(LcarsChassisGeometry.Segment.Line(cx, T + C + ST, VW, T + C + ST))
+
+    return LcarsChassisGeometry.PathDescriptor(segs)
+}
+
+private fun buildSnappedViewportClip(
+    geometry: LcarsChassisGeometry,
+    effectiveChannel: Float,
+): LcarsChassisGeometry.PathDescriptor {
+    val left = geometry.primaryShoulderWidth + effectiveChannel + geometry.secondaryShoulderWidth
+    val top = geometry.primaryThickness + effectiveChannel + geometry.secondaryThickness
+    val segs = listOf(
+        LcarsChassisGeometry.Segment.Line(geometry.viewportWidth, top, left, top),
+        LcarsChassisGeometry.Segment.Line(left, top, left, geometry.viewportHeight),
+        LcarsChassisGeometry.Segment.Line(left, geometry.viewportHeight, geometry.viewportWidth, geometry.viewportHeight),
+        LcarsChassisGeometry.Segment.Line(geometry.viewportWidth, geometry.viewportHeight, geometry.viewportWidth, top),
+    )
+    return LcarsChassisGeometry.PathDescriptor(segs)
+}
+
 /**
  * Build [LcarsChassisPaths] from a [LcarsChassisGeometry] model.
  *
- * @param geometry  the pure geometry model in logical dp units.
- * @param density   the Compose density for pixel snapping of thin lines.
+ * @param geometry              the pure geometry model in logical dp units.
+ * @param density               the Compose density for pixel conversion and channel snapping.
+ * @param snapChannelsToPixels  if true, snap thin inter-rail channels to integral physical pixels.
+ * @param pathFactory           factory for Compose [Path] instances (injectable for JVM tests).
  */
 fun LcarsChassisPaths(
     geometry: LcarsChassisGeometry,
     density: Float,
+    snapChannelsToPixels: Boolean = false,
+    pathFactory: () -> Path = ::Path,
 ): LcarsChassisPaths {
     fun buildPath(descriptor: LcarsChassisGeometry.PathDescriptor): Path {
-        return Path().apply {
+        return pathFactory().apply {
             if (descriptor.segments.isEmpty()) return@apply
 
             // Move to the first segment's start point
@@ -115,23 +232,100 @@ fun LcarsChassisPaths(
         }
     }
 
-    return LcarsChassisPaths(
-        primary = buildPath(geometry.primaryRail()),
-        secondary = buildPath(geometry.secondaryRail()),
-        deck = buildPath(geometry.deckPath()),
-        viewportClip = buildPath(geometry.viewportClip()),
+    val descriptors = resolveLcarsChassisDescriptors(
+        geometry = geometry,
+        density = density,
+        snapChannelsToPixels = snapChannelsToPixels,
     )
+
+    return LcarsChassisPaths(
+        primary = buildPath(descriptors.primary),
+        secondary = buildPath(descriptors.secondary),
+        deck = buildPath(descriptors.deck),
+        viewportClip = buildPath(descriptors.viewportClip),
+    )
+}
+
+/**
+ * Single-entry cache for [LcarsChassisPaths] keyed by `(geometry, density, snapChannelsToPixels)`.
+ *
+ * Eliminates per-frame allocation of four Compose [Path] objects inside [DrawScope.drawLcarsChassis]
+ * while automatically rebuilding whenever viewport dimensions, module height, display density, or
+ * snapping mode change.
+ */
+class LcarsChassisPathCache(
+    private val pathFactory: () -> Path = ::Path,
+) {
+    private data class CacheKey(
+        val geometry: LcarsChassisGeometry,
+        val density: Float,
+        val snapChannelsToPixels: Boolean,
+    )
+
+    private var cachedKey: CacheKey? = null
+    private var cachedPaths: LcarsChassisPaths? = null
+
+    var buildCount: Int = 0
+        private set
+
+    fun getOrBuild(
+        geometry: LcarsChassisGeometry,
+        density: Float,
+        snapChannelsToPixels: Boolean = true,
+    ): LcarsChassisPaths {
+        val key = CacheKey(geometry, density, snapChannelsToPixels)
+        val existing = cachedPaths
+        if (existing != null && cachedKey == key) {
+            return existing
+        }
+        val built = LcarsChassisPaths(
+            geometry = geometry,
+            density = density,
+            snapChannelsToPixels = snapChannelsToPixels,
+            pathFactory = pathFactory,
+        )
+        cachedKey = key
+        cachedPaths = built
+        buildCount++
+        return built
+    }
+
+    fun clear() {
+        cachedKey = null
+        cachedPaths = null
+    }
+}
+
+@Composable
+fun rememberLcarsChassisPathCache(): LcarsChassisPathCache {
+    return remember { LcarsChassisPathCache() }
+}
+
+@Composable
+fun rememberLcarsChassisPaths(
+    geometry: LcarsChassisGeometry,
+    density: Float,
+    snapChannelsToPixels: Boolean = true,
+): LcarsChassisPaths {
+    return remember(geometry, density, snapChannelsToPixels) {
+        LcarsChassisPaths(
+            geometry = geometry,
+            density = density,
+            snapChannelsToPixels = snapChannelsToPixels,
+        )
+    }
 }
 
 /**
  * Draws the LCARS chassis using semantic role colors.
  *
- * @param geometry       the pure geometry model.
- * @param primaryColor   color for the primary (outer) rail.
- * @param secondaryColor color for the secondary (inner) rail.
- * @param deckColor      color for the keyboard deck.
- * @param strokeWidth    optional stroke width (dp); 0 = fill only.
+ * @param geometry              the pure geometry model.
+ * @param primaryColor          color for the primary (outer) rail.
+ * @param secondaryColor        color for the secondary (inner) rail.
+ * @param deckColor             color for the keyboard deck.
+ * @param strokeWidth           optional stroke width (dp); 0 = fill only.
  * @param snapChannelsToPixels  if true, snap thin channels to physical pixels.
+ * @param pathCache             optional [LcarsChassisPathCache] to reuse [Path] instances across frames.
  */
 fun DrawScope.drawLcarsChassis(
     geometry: LcarsChassisGeometry,
@@ -140,59 +334,102 @@ fun DrawScope.drawLcarsChassis(
     deckColor: Color,
     strokeWidth: Dp = 0.dp,
     snapChannelsToPixels: Boolean = true,
+    pathCache: LcarsChassisPathCache? = null,
 ) {
     val density = this.density
+    if (density <= 0f || !geometry.isValid()) return
 
-    // Apply pixel snapping to the geometry if requested
-    val snappedGeometry = if (snapChannelsToPixels) {
-        val snappedChannel = LcarsChassisGeometry.snapToPixel(geometry.channel, density)
-        if (snappedChannel != geometry.channel) {
-            // Re-derive: rebuild geometry with snapped secondary rail top
-            geometry.copy(
-                viewportWidth = geometry.viewportWidth,
-                viewportHeight = geometry.viewportHeight,
-                moduleHeight = geometry.moduleHeight,
-            )
-        } else {
-            geometry
-        }
-    } else {
-        geometry
-    }
+    val paths = pathCache?.getOrBuild(
+        geometry = geometry,
+        density = density,
+        snapChannelsToPixels = snapChannelsToPixels,
+    ) ?: LcarsChassisPaths(
+        geometry = geometry,
+        density = density,
+        snapChannelsToPixels = snapChannelsToPixels,
+    )
 
-    val paths = LcarsChassisPaths(snappedGeometry, density)
+    val drawStyle = if (strokeWidth > 0.dp) Stroke(width = strokeWidth.toPx()) else Fill
 
     // Deck background first (largest, behind everything)
     drawPath(
         path = paths.deck,
         color = deckColor,
-        style = if (strokeWidth > 0.dp) Stroke(width = strokeWidth.toPx()) else Fill,
+        style = drawStyle,
     )
 
     // Secondary rail
     drawPath(
         path = paths.secondary,
         color = secondaryColor,
-        style = if (strokeWidth > 0.dp) Stroke(width = strokeWidth.toPx()) else Fill,
+        style = drawStyle,
     )
 
     // Primary rail (on top)
     drawPath(
         path = paths.primary,
         color = primaryColor,
-        style = if (strokeWidth > 0.dp) Stroke(width = strokeWidth.toPx()) else Fill,
+        style = drawStyle,
     )
 }
 
-// ── Snygg theme role adapter ──────────────────────────────────────────
+// ── Snygg theme role & capability adapter ─────────────────────────────
+
+/**
+ * Pure capability check: returns `true` only when the queried `smartbar-chassis-rail-primary`
+ * element explicitly declares a specified, non-transparent background color.
+ *
+ * Chassis rendering is strictly capability-gated by Snygg role declaration — never by theme ID
+ * substring — so classic/raster LCARS themes and standard themes remain 100% untouched.
+ */
+internal fun hasExplicitLcarsChassisCapability(primaryRailBackground: Color): Boolean {
+    return primaryRailBackground.isSpecified && primaryRailBackground.alpha > 0f
+}
+
+/**
+ * Inspects a [SnyggStylesheet] directly (without Compose runtime) to determine whether any
+ * `smartbar-chassis-rail-primary` rule declares a non-transparent background capability.
+ */
+internal fun SnyggStylesheet.declaresLcarsChassisCapability(): Boolean {
+    val defines = (rules[SnyggAnnotationRule.Defines] as? SnyggSinglePropertySet)?.properties.orEmpty()
+    for ((rule, propertySet) in rules) {
+        if (rule !is SnyggElementRule) continue
+        if (rule.elementName != FlorisImeUi.SmartbarChassisRailPrimary.elementName) continue
+        val props = (propertySet as? SnyggSinglePropertySet)?.properties ?: continue
+        val rawBg = props[Snygg.Background] ?: continue
+        val resolved = if (rawBg is SnyggDefinedVarValue) defines[rawBg.key] else rawBg
+        when (resolved) {
+            is SnyggStaticColorValue -> if (hasExplicitLcarsChassisCapability(resolved.color)) return true
+            is SnyggDynamicColorValue -> return true
+            else -> Unit
+        }
+    }
+    return false
+}
+
+/**
+ * Returns `true` when the active Snygg theme explicitly opts into analytic LCARS chassis rendering
+ * by declaring a specified, non-transparent background on `smartbar-chassis-rail-primary`.
+ */
+@Composable
+fun rememberLcarsChassisCapability(
+    attributes: Map<String, Any> = emptyMap(),
+): Boolean {
+    val primaryRailStyle = rememberSnyggThemeQuery(
+        elementName = FlorisImeUi.SmartbarChassisRailPrimary.elementName,
+        attributes = attributes,
+    )
+    return hasExplicitLcarsChassisCapability(
+        primaryRailBackground = primaryRailStyle.background(default = Color.Unspecified),
+    )
+}
 
 /**
  * Resolved colors for the LCARS chassis from the active Snygg theme.
  *
  * Each field carries a fallback color used when the theme does not define
- * the corresponding chassis role.  Fallbacks derive from existing Snygg
- * elements (smartbar, window, keyboard-chassis) so older themes remain
- * usable.
+ * the corresponding secondary/deck chassis role. Fallbacks derive from existing Snygg
+ * elements (smartbar, window, keyboard-chassis) so partial declarations remain usable.
  */
 data class LcarsChassisThemeColors(
     val primaryRail: Color,
@@ -200,18 +437,43 @@ data class LcarsChassisThemeColors(
     val deck: Color,
 )
 
+internal fun resolveLcarsChassisThemeColors(
+    primaryRailBackground: Color,
+    smartbarBackground: Color,
+    secondaryRailBackground: Color,
+    keyboardChassisBackground: Color,
+    windowBackground: Color,
+): LcarsChassisThemeColors {
+    val primaryRailColor = when {
+        primaryRailBackground.isSpecified -> primaryRailBackground
+        smartbarBackground.isSpecified -> smartbarBackground
+        else -> DefaultLcarsPrimaryRailColor
+    }
+    val secondaryRailColor = when {
+        secondaryRailBackground.isSpecified -> secondaryRailBackground
+        else -> primaryRailColor.copy(alpha = primaryRailColor.alpha * 0.6f)
+    }
+    val deckColor = when {
+        keyboardChassisBackground.isSpecified -> keyboardChassisBackground
+        windowBackground.isSpecified -> windowBackground
+        else -> DefaultLcarsDeckColor
+    }
+    return LcarsChassisThemeColors(
+        primaryRail = primaryRailColor,
+        secondaryRail = secondaryRailColor,
+        deck = deckColor,
+    )
+}
+
 /**
  * Resolves LCARS chassis colors from the active Snygg theme.
  *
  * Queries the active Snygg theme for the following element roles, with
  * ordered fallbacks:
  *
- * - `smartbar-chassis-rail-primary`  → `smartbar` background fallback
- * - `smartbar-chassis-rail-secondary` → `smartbar` with half-opacity fallback
- * - `keyboard-chassis`               → `window` background fallback
- *
- * Non-LCARS themes that lack these roles fall back gracefully to the
- * existing Snygg element palette, leaving visual behavior unchanged.
+ * - `smartbar-chassis-rail-primary`   → `smartbar` background fallback
+ * - `smartbar-chassis-rail-secondary` → `primaryRail` with 0.6× alpha fallback
+ * - `keyboard-chassis`                → `window` background fallback
  *
  * @param attributes Snygg query attributes (mode, shift state, etc.)
  */
@@ -219,58 +481,32 @@ data class LcarsChassisThemeColors(
 fun rememberLcarsChassisThemeColors(
     attributes: Map<String, Any> = emptyMap(),
 ): LcarsChassisThemeColors {
-    // Primary rail: query smartbar-chassis-rail-primary, fall back to smartbar background
     val primaryRailStyle = rememberSnyggThemeQuery(
-        elementName = "smartbar-chassis-rail-primary",
+        elementName = FlorisImeUi.SmartbarChassisRailPrimary.elementName,
         attributes = attributes,
     )
-    val primaryRailColor = primaryRailStyle.background(default = Color.Unspecified)
-        .let { bg ->
-            if (bg.isSpecified) bg
-            else {
-                // Fall back to smartbar
-                val smartbarStyle = rememberSnyggThemeQuery(
-                    elementName = "smartbar",
-                    attributes = attributes,
-                )
-                smartbarStyle.background(default = Color(0xFFFF6B35)) // LCARS coral fallback
-            }
-        }
-
-    // Secondary rail: query smartbar-chassis-rail-secondary
+    val smartbarStyle = rememberSnyggThemeQuery(
+        elementName = FlorisImeUi.Smartbar.elementName,
+        attributes = attributes,
+    )
     val secondaryRailStyle = rememberSnyggThemeQuery(
-        elementName = "smartbar-chassis-rail-secondary",
+        elementName = FlorisImeUi.SmartbarChassisRailSecondary.elementName,
         attributes = attributes,
     )
-    val secondaryRailColor = secondaryRailStyle.background(default = Color.Unspecified)
-        .let { bg ->
-            if (bg.isSpecified) bg
-            else {
-                // Fall back: same as primary but with alpha 0.6
-                primaryRailColor.copy(alpha = primaryRailColor.alpha * 0.6f)
-            }
-        }
-
-    // Deck: use existing keyboard-chassis element, fall back to window
     val deckStyle = rememberSnyggThemeQuery(
-        elementName = "keyboard-chassis",
+        elementName = FlorisImeUi.KeyboardChassis.elementName,
         attributes = attributes,
     )
-    val deckColor = deckStyle.background(default = Color.Unspecified)
-        .let { bg ->
-            if (bg.isSpecified) bg
-            else {
-                val windowStyle = rememberSnyggThemeQuery(
-                    elementName = "window",
-                    attributes = attributes,
-                )
-                windowStyle.background(default = Color(0xFF1A1A2E)) // dark fallback
-            }
-        }
+    val windowStyle = rememberSnyggThemeQuery(
+        elementName = FlorisImeUi.Window.elementName,
+        attributes = attributes,
+    )
 
-    return LcarsChassisThemeColors(
-        primaryRail = primaryRailColor,
-        secondaryRail = secondaryRailColor,
-        deck = deckColor,
+    return resolveLcarsChassisThemeColors(
+        primaryRailBackground = primaryRailStyle.background(default = Color.Unspecified),
+        smartbarBackground = smartbarStyle.background(default = Color.Unspecified),
+        secondaryRailBackground = secondaryRailStyle.background(default = Color.Unspecified),
+        keyboardChassisBackground = deckStyle.background(default = Color.Unspecified),
+        windowBackground = windowStyle.background(default = Color.Unspecified),
     )
 }
