@@ -631,6 +631,18 @@ private fun TextKeyButton(
                         deleteAccent = deleteAccent,
                         deleteSwipeForward = isSpaceRun && DeleteSwipeReadout.isForward,
                         cursorTravel = if (isSpaceRun) DeleteSwipeReadout.cursorTravel else 0,
+                        status = if (isSpaceRun) {
+                            spaceStatus(
+                                isCtrl = evaluator.state.isCtrlPressed,
+                                isAlt = evaluator.state.isAltPressed,
+                                shiftState = evaluator.state.inputShiftState,
+                                packageName = evaluator.editorInfo.packageName,
+                                type = evaluator.editorInfo.inputAttributes.type,
+                                variation = evaluator.editorInfo.inputAttributes.variation,
+                            )
+                        } else {
+                            null
+                        },
                     ),
                 )
             }
