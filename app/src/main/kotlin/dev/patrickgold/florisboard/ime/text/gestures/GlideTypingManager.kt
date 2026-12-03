@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 
 import android.content.Context
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.editor.FieldPolicy
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.shared.CasingUtils
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
@@ -27,14 +28,23 @@ import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
 import kotlin.math.min
 
 /**
  * Handles the [GlideTypingClassifier]. Basically responsible for linking [GlideTypingGesture.Detector]
  * with [GlideTypingClassifier].
+ *
+ * Concurrency model: gesture points are collected in a [GlideGestureFence], never directly in the
+ * classifier. Each decode (preview or final) takes an immutable snapshot, runs on one dedicated
+ * decode thread (so decodes are strictly ordered and the classifier's own buffer is only touched
+ * there), and re-validates generation, layout and editor session on the main thread before it may
+ * show suggestions or commit a word.
  */
 class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     companion object {
@@ -48,27 +58,48 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     private val subtypeManager by context.subtypeManager()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    // Single thread: decodes never overlap and never interleave with a point buffer reload.
+    private val decodeDispatcher = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "glide-decode").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
     private var glideTypingClassifier = FutoGlideTypingClassifier(context)
+    private val fence = GlideGestureFence<GlideTypingGesture.Detector.Position>()
+    private var previewJob: Job? = null
     private var lastTime = System.currentTimeMillis()
 
+    /** Monotonic generation of the in-progress gesture; bumped on complete, cancel and layout change. */
+    val gestureGeneration: Long
+        get() = fence.currentGeneration()
+
     override fun onGlideComplete(data: GlideTypingGesture.Detector.PointerData) {
-        updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true) {
-            glideTypingClassifier.clear()
-        }
+        // Stale previews of this gesture must not land after the final result.
+        previewJob?.cancel()
+        previewJob = null
+        val snapshot = fence.complete(
+            finalPoints = data.positions.map { GlideTypingGesture.Detector.Position(it.x, it.y, it.t) },
+            editorGeneration = editorInstance.currentSessionGeneration(),
+        )
+        decodeAsync(snapshot, MAX_SUGGESTION_COUNT, commit = true)
     }
 
     override fun onGlideCancelled() {
-        glideTypingClassifier.clear()
+        previewJob?.cancel()
+        previewJob = null
+        fence.cancel()
     }
 
     override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
         val normalized = GlideTypingGesture.Detector.Position(point.x, point.y, point.t)
-
-        this.glideTypingClassifier.addGesturePoint(normalized)
+        fence.addPoint(normalized, editorInstance.currentSessionGeneration())
 
         val time = System.currentTimeMillis()
         if (prefs.glide.showPreview.get() && time - lastTime > prefs.glide.previewRefreshDelay.get()) {
-            updateSuggestionsAsync(1, false) {}
+            // Coalesce: never queue a second preview behind one that is still decoding.
+            if (previewJob?.isActive != true) {
+                fence.previewSnapshot()?.let { snapshot ->
+                    previewJob = decodeAsync(snapshot, 1, commit = false)
+                }
+            }
             lastTime = time
         }
     }
@@ -78,31 +109,49 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
      */
     fun setLayout(keys: List<TextKey>) {
         if (keys.isNotEmpty()) {
+            // Anything decoded against the old layout is void, including a pending final result.
+            previewJob?.cancel()
+            previewJob = null
+            fence.onLayoutChanged()
             glideTypingClassifier.setLayout(keys, subtypeManager.activeSubtype)
         }
     }
 
     /**
-     * Asks gesture classifier for suggestions and then passes that on to the smartbar.
-     * Also commits the most confident suggestion if [commit] is set. All happens on an async executor.
+     * Decodes [snapshot], then (back on the main thread, after re-validating it) passes the
+     * suggestions on to the smartbar. Also commits the most confident suggestion if [commit] is set.
      * NB: only fetches [MAX_SUGGESTION_COUNT] suggestions.
      *
-     * @param callback Called when this function completes. Takes a boolean, which indicates if suggestions
-     * were successfully set.
+     * @return the launched job, or null if the classifier is not ready.
      */
-    private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean, callback: (Boolean) -> Unit) {
-        if (!glideTypingClassifier.ready) {
-            callback.invoke(false)
-            return
-        }
+    private fun decodeAsync(
+        snapshot: GlideGestureFence.Snapshot<GlideTypingGesture.Detector.Position>,
+        maxSuggestionsToShow: Int,
+        commit: Boolean,
+    ): Job? {
+        if (!glideTypingClassifier.ready) return null
 
-        scope.launch(Dispatchers.Default) {
-            val suggestions = glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
+        return scope.launch(decodeDispatcher) {
+            val suggestions = decode(snapshot, gestureCompleted = commit)
 
             withContext(Dispatchers.Main) {
+                val editorGeneration = editorInstance.currentSessionGeneration()
+                val isCurrent = if (commit) {
+                    fence.isCompletionCurrent(snapshot, editorGeneration)
+                } else {
+                    fence.isPreviewCurrent(snapshot, editorGeneration)
+                }
+                if (!isCurrent) return@withContext
+
+                val content = editorInstance.activeContent
                 // Get text before selection for context-aware casing (sentence start detection)
-                val textBefore = editorInstance.activeContent.textBeforeSelection.toString()
-                
+                val textBefore = content.textBeforeSelection.toString()
+
+                // Email, URL, password fields and address-shaped tokens are literal: a swiped word
+                // must never be typed (or even suggested) there.
+                val fieldKind = FieldPolicy.kindOf(editorInstance.activeInfo.inputAttributes.variation)
+                if (FieldPolicy.isLiteral(fieldKind, textBefore)) return@withContext
+
                 val suggestionList = buildList {
                     suggestions.subList(
                         1.coerceAtMost(min(commit.compareTo(false), suggestions.size)),
@@ -129,8 +178,21 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                     )
                     keyboardManager.commitGesture(casedFirst)
                 }
-                callback.invoke(true)
             }
+        }
+    }
+
+    /** Loads [snapshot] into the classifier and decodes it. Runs only on [decodeDispatcher]. */
+    private fun decode(
+        snapshot: GlideGestureFence.Snapshot<GlideTypingGesture.Detector.Position>,
+        gestureCompleted: Boolean,
+    ): List<String> {
+        glideTypingClassifier.clear()
+        return try {
+            snapshot.points.forEach { glideTypingClassifier.addGesturePoint(it) }
+            glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, gestureCompleted)
+        } finally {
+            glideTypingClassifier.clear()
         }
     }
 }

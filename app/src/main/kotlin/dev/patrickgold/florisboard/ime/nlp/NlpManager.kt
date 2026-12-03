@@ -17,7 +17,6 @@
 package dev.patrickgold.florisboard.ime.nlp
 
 import android.content.Context
-import android.os.SystemClock
 import android.util.LruCache
 import androidx.lifecycle.MutableLiveData
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -39,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -48,7 +48,6 @@ import org.florisboard.lib.kotlin.guardedByLock
 import org.florisboard.lib.kotlin.collectLatestIn
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.properties.Delegates
 
 private const val BLANK_STR_PATTERN = "^\\s*$"
 
@@ -169,10 +168,15 @@ class NlpManager(context: Context) {
     // lock unnecessary because values constant
     private val providersForceSuggestionOn = mutableMapOf<String, Boolean>()
 
+    // All writes to the word-suggestion list AND the phrase row go through this fence. Requests
+    // are ordered by a monotonic sequence (not wall-clock time), so a slow async suggest() can
+    // never overwrite newer suggestions, a clear, a direct update or newer phrases.
+    private val suggestionFence = SuggestionStateFence<SuggestionCandidate>()
     private val internalSuggestionsGuard = Mutex()
-    private var internalSuggestions by Delegates.observable(SystemClock.uptimeMillis() to listOf<SuggestionCandidate>()) { _, _, _ ->
-        scope.launch { assembleCandidates() }
-    }
+    private val assembleGuard = Mutex()
+    // Fence sequence that activeCandidates was last assembled from; auto-commit is refused while
+    // the published list lags the fence (the list on screen then describes an older request).
+    @Volatile private var assembledSuggestionSeq: Long = 0L
 
     private val _activeCandidatesFlow = MutableStateFlow(listOf<SuggestionCandidate>())
     val activeCandidatesFlow = _activeCandidatesFlow.asStateFlow()
@@ -182,15 +186,14 @@ class NlpManager(context: Context) {
             _activeCandidatesFlow.value = v
         }
 
-    private val _phraseCandidatesFlow = MutableStateFlow(listOf<SuggestionCandidate>())
-    val phraseCandidatesFlow = _phraseCandidatesFlow.asStateFlow()
+    val phraseCandidatesFlow: StateFlow<List<SuggestionCandidate>> = suggestionFence.phraseFlow
 
     fun updatePhraseCandidates(candidates: List<SuggestionCandidate>) {
-        _phraseCandidatesFlow.value = candidates
+        suggestionFence.setPhrases(candidates)
     }
 
     fun clearPhraseCandidates() {
-        _phraseCandidatesFlow.value = emptyList()
+        suggestionFence.clearPhrases()
     }
 
     val debugOverlaySuggestionsInfos = LruCache<Long, Pair<String, SpellingResult>>(10)
@@ -305,19 +308,24 @@ class NlpManager(context: Context) {
             || providerForcesSuggestionOn(subtypeManager.activeSubtype)
 
     fun suggest(subtype: Subtype, content: EditorContent) {
-        val reqTime = SystemClock.uptimeMillis()
+        // Snapshot what this request is computed for, before anything can move on.
+        val reqSeq = suggestionFence.nextSeq()
+        val editorGeneration = editorInstance.currentSessionGeneration()
+        val sourceComposing = content.composingText.toString()
         val fieldKind = FieldPolicy.kindOf(editorInstance.activeInfo.inputAttributes.variation)
         if (FieldPolicy.isLiteral(fieldKind, content.textBeforeSelection)) {
             // Email, URL and password fields, and address-shaped tokens anywhere: no word
             // suggestions or phrase predictions, only chips that finish the address.
             val chips = FieldPolicy.addressChips(fieldKind, content.textBeforeSelection)
                 .map { AddressChipCandidate(text = it.label, insert = it.insert) }
-            clearPhraseCandidates()
-            runBlocking {
-                internalSuggestionsGuard.withLock {
-                    if (internalSuggestions.first < reqTime) internalSuggestions = reqTime to chips
-                }
-            }
+            val result = suggestionFence.commitSuggest(
+                seq = reqSeq,
+                candidates = chips,
+                editorGeneration = editorGeneration,
+                sourceComposing = sourceComposing,
+                phrases = SuggestionStateFence.PhraseUpdate.Clear,
+            )
+            if (result.suggestionsApplied) scope.launch { assembleCandidates() }
             return
         }
         scope.launch {
@@ -349,6 +357,8 @@ class NlpManager(context: Context) {
             }
             // Generate phrase predictions when user just hit space (blank composing text)
             val composingText = content.composingText.toString().trim()
+            val phraseUpdate: SuggestionStateFence.PhraseUpdate<SuggestionCandidate>
+            var shownPhrases: List<String> = emptyList()
             if (composingText.isBlank()) {
                 // Extract context words from text before cursor
                 val textBefore = content.textBeforeSelection.toString()
@@ -389,43 +399,48 @@ class NlpManager(context: Context) {
                             sourceProvider = null,
                         )
                     }
-                    updatePhraseCandidates(phraseCandidates)
-                    if (prefs.smartbar.phraseRowEnabled.get()) {
-                        HarvestManager.logPredictionsShown("phrase", allPhrases.take(3))
-                    }
+                    phraseUpdate = SuggestionStateFence.PhraseUpdate.Replace(phraseCandidates)
+                    shownPhrases = allPhrases.take(3)
                 } else {
-                    clearPhraseCandidates()
+                    phraseUpdate = SuggestionStateFence.PhraseUpdate.Clear
                 }
             } else {
                 // User is mid-word typing - hide phrase row
-                clearPhraseCandidates()
+                phraseUpdate = SuggestionStateFence.PhraseUpdate.Clear
             }
 
+            // Publish suggestions and phrases together; the fence drops whichever half a newer
+            // request, direct update or clear has already superseded.
             internalSuggestionsGuard.withLock {
-                if (internalSuggestions.first < reqTime) {
-                    internalSuggestions = reqTime to buildList {
+                val result = suggestionFence.commitSuggest(
+                    seq = reqSeq,
+                    candidates = buildList {
                         addAll(emojiSuggestions)
                         addAll(suggestions)
-                    }
-                    addLogEvent(content.composingText.toString(), getPreviousWord(subtype), suggestions)
+                    },
+                    editorGeneration = editorGeneration,
+                    sourceComposing = sourceComposing,
+                    phrases = phraseUpdate,
+                )
+                if (result.phrasesApplied && shownPhrases.isNotEmpty() && prefs.smartbar.phraseRowEnabled.get()) {
+                    HarvestManager.logPredictionsShown("phrase", shownPhrases)
+                }
+                if (result.suggestionsApplied) {
+                    scope.launch { assembleCandidates() }
+                    addLogEvent(sourceComposing, getPreviousWord(subtype), suggestions)
                 }
             }
         }
     }
 
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {
-        val reqTime = SystemClock.uptimeMillis()
-        runBlocking {
-            internalSuggestions = reqTime to suggestions
-        }
+        suggestionFence.suggestDirectly(suggestions, editorInstance.currentSessionGeneration())
+        scope.launch { assembleCandidates() }
     }
 
     fun clearSuggestions() {
-        val reqTime = SystemClock.uptimeMillis()
-        runBlocking {
-            internalSuggestions = reqTime to emptyList()
-        }
-        clearPhraseCandidates()
+        suggestionFence.clearAll()
+        scope.launch { assembleCandidates() }
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {
@@ -434,7 +449,16 @@ class NlpManager(context: Context) {
         // eligible ("arr" -> [arr, Array, Arrest, Are...] must still auto-commit "Are").
         // Eligibility itself is gated hard in LatinLanguageProvider.shouldCommit.
         val fieldKind = FieldPolicy.kindOf(editorInstance.activeInfo.inputAttributes.variation)
-        if (FieldPolicy.isLiteral(fieldKind, editorInstance.activeContent.textBeforeSelection)) return null
+        val content = editorInstance.activeContent
+        if (FieldPolicy.isLiteral(fieldKind, content.textBeforeSelection)) return null
+        // Refuse a list computed for another editor session or for a composing token that has
+        // since changed (a late result must never rewrite what the user is typing now).
+        if (!suggestionFence.allowsAutoCommit(
+                currentEditorGeneration = editorInstance.currentSessionGeneration(),
+                currentComposing = editorInstance.currentComposingToken(),
+            )
+        ) return null
+        if (assembledSuggestionSeq != suggestionFence.currentSuggestionSeq()) return null
         return activeCandidates.firstOrNull { it.isEligibleForAutoCommit }
     }
 
@@ -518,26 +542,26 @@ class NlpManager(context: Context) {
 
     private fun assembleCandidates() {
         runBlocking {
-            val candidates = when {
-                isSuggestionOn() -> {
-                    clipboardSuggestionProvider.suggest(
-                        subtype = Subtype.DEFAULT,
-                        content = editorInstance.activeContent,
-                        maxCandidateCount = 8,
-                        allowPossiblyOffensive = !prefs.suggestion.blockPossiblyOffensive.get(),
-                        isPrivateSession = keyboardManager.activeState.isIncognitoMode,
-                    ).ifEmpty {
-                        buildList {
-                            internalSuggestionsGuard.withLock {
-                                addAll(internalSuggestions.second)
-                            }
-                        }
+            // Serialised so a slower, older assembly can never publish after a newer one; each run
+            // reads the newest fence state once it holds the lock.
+            assembleGuard.withLock {
+                val (suggestionSeq, internal) = suggestionFence.suggestionSnapshot()
+                val candidates = when {
+                    isSuggestionOn() -> {
+                        clipboardSuggestionProvider.suggest(
+                            subtype = Subtype.DEFAULT,
+                            content = editorInstance.activeContent,
+                            maxCandidateCount = 8,
+                            allowPossiblyOffensive = !prefs.suggestion.blockPossiblyOffensive.get(),
+                            isPrivateSession = keyboardManager.activeState.isIncognitoMode,
+                        ).ifEmpty { internal }
                     }
+                    else -> emptyList()
                 }
-                else -> emptyList()
+                assembledSuggestionSeq = suggestionSeq
+                activeCandidates = candidates
+                autoExpandCollapseSmartbarActions(candidates, NlpInlineAutofill.suggestions.value)
             }
-            activeCandidates = candidates
-            autoExpandCollapseSmartbarActions(candidates, NlpInlineAutofill.suggestions.value)
         }
     }
 
