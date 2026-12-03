@@ -550,9 +550,8 @@ class LayoutManager(context: Context) {
                 main = LTN(LayoutType.PHONE2, subtype.layoutMap.phone2)
             }
             KeyboardMode.SYMBOLS -> {
-                if (prefs.keyboard.activeProfilePrefs().numberRow.get()) {
-                    extensions.add(LTN(LayoutType.NUMERIC_ROW, subtype.layoutMap.numericRow))
-                }
+                // No number row here: every symbol layout's first row is already the digits, and
+                // adding the number row on top drew 1 to 0 twice on one screen.
                 main = LTN(LayoutType.SYMBOLS, layoutFor(keyboardMode, subtype.layoutMap.symbols))
                 modifier = LTN(LayoutType.SYMBOLS_MOD, extCoreLayout("default"))
             }

@@ -94,11 +94,17 @@ key used to do. Settings, Keyboard, "Keyboard profile" toggles it too.
   (shift, letters, delete; `123`, comma, space, period, enter) and the
   `western_text` symbol pages. Other alphabets keep their own layouts.
 
-Each profile's symbol pages are also its hint plates (see Hints below), laid out
-so the plates match the mockup: Text shows `1-0`, `@#$&*-+()`, `!"':;/?`;
-Coding shows `1-0`, `{}[]<>=_~`, `=> && || != :: -> //`. The coding operators
-are `multi_text_key`s and commit as one unit (`KeyboardManager.isOperatorText`),
-so `!=` does not eat the space before it the way a typed `!` does.
+Each profile's symbol pages are also its hint plates (see Hints below), and
+the plates are bottom-aligned, so a symbol layout with a row more than the letters
+keeps its top row off the plates. Text shows `1-0`, `@#$&*-+()`, `!"':;/?`, as
+in the mockup.
+
+Coding is the daily board (Sam uses it for texting and Termux alike, 2026-12-03).
+Its number row is on by default, so the digits sit above the letters once, and the
+plates carry everyday symbols rather than code operators: the shifted digits
+`!@#$%^&*()` on `qwertyuiop`, `'":;-+=_~` on `asdfghjkl`, and `?/\|<>` plus the backtick
+on `zxcvbnm`. The `symbols/western_wide` page is those rows at full size under a row of
+digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
 ## Row families
 
@@ -134,6 +140,7 @@ rows that remain visible because geometry uses that count.
 
 For character mode, enabled number and developer rows are loaded as extension
 layouts before the main layout. They are not part of the character JSON itself.
+The symbols page does not add the number row: its own first row is the digits.
 
 ## Hints
 
