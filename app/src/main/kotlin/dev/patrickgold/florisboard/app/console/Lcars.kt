@@ -61,56 +61,65 @@ import androidx.compose.ui.unit.sp
  * The settings app's LCARS console: palette, type and the frame pieces every screen shares.
  *
  * Settings follow the keyboard's LCARS Jefferies look rather than Material You, so the app reads
- * as the same device as the keyboard. Each panel owns one colour, used on its elbow, rail and home
- * tile, so the colour alone tells you where you are. See docs/theming/settings-console.md.
+ * as the same device as the keyboard. The palette is the keyboard theme's own tokens
+ * (tools/theme/jefferies/jefferies.base.json), measured from the design reference: a black field,
+ * slate caps and plates, and coral, cyan, amber and lilac used sparingly, each with the meaning it
+ * has on the keys. Each panel owns one colour, used on its elbow, rail and home tile, so the
+ * colour alone tells you where you are. See docs/theming/settings-console.md.
  */
 object Lcars {
-    val Black = Color(0xFF000000)
-    val Panel = Color(0xFF0D0C12)
-    val PanelRaised = Color(0xFF17151E)
-    val Ink = Color(0xFFF3E7D3)
-    val InkQuiet = Color(0xFFB4A694)
-    val Rule = Color(0xFF3A3442)
+    // Structure, darkest to lightest.
+    val Black = Color(0xFF000000)      // --void, the field
+    val Panel = Color(0xFF0C1014)      // the reference's outer bezel
+    val PanelRaised = Color(0xFF171A21) // --sunk
+    val Rule = Color(0xFF303749)       // --recess
+    val Chrome = Color(0xFF52586E)     // --chrome, command keys
+    val Cap = Color(0xFF6E748C)        // --cap, letter keys
+    val Plate = Color(0xFF9EA4BA)      // --plate, hint plates
+    val PlateLit = Color(0xFFDCE0EC)   // --plate-lit
 
-    val Amber = Color(0xFFFF9C2A)
-    val Peach = Color(0xFFFF9D7A)
-    val Lilac = Color(0xFFC79BD6)
-    val Blue = Color(0xFF8FA8FF)
-    val Sky = Color(0xFF8CD3F2)
-    val Tan = Color(0xFFE8BE8A)
-    val Teal = Color(0xFF6FD3BE)
-    val Coral = Color(0xFFFF6F61)
-    val Steel = Color(0xFF8E8A9C)
+    // Text on the black field.
+    val Ink = PlateLit
+    val InkQuiet = Plate
+
+    // Accents, as the keys use them: coral warns or removes, cyan moves between views, amber acts,
+    // lilac is a modifier.
+    val Coral = Color(0xFFFF6752)
+    val Cyan = Color(0xFF58A8CC)       // --cyan-lit; the base --cyan is too dark behind black text
+    val Amber = Color(0xFFF0A23C)
+    val AmberLit = Color(0xFFFFC978)
+    val Lilac = Color(0xFFA98BE0)
+    val LilacLit = Color(0xFFCDB8F5)
 }
 
 /** One colour per settings panel; sub-screens use their panel's colour. */
 enum class ConsolePanel(val color: Color) {
-    HOME(Lcars.Amber),
-    LOOK(Lcars.Amber),
+    HOME(Lcars.Plate),
+    LOOK(Lcars.Coral),
     SOUND_TOUCH(Lcars.Lilac),
-    LAYOUT(Lcars.Peach),
-    COMMAND_STRIP(Lcars.Sky),
-    TYPING(Lcars.Tan),
-    GESTURES(Lcars.Teal),
-    SYSTEM(Lcars.Steel),
+    LAYOUT(Lcars.Cap),
+    COMMAND_STRIP(Lcars.Cyan),
+    TYPING(Lcars.Amber),
+    GESTURES(Lcars.LilacLit),
+    SYSTEM(Lcars.PlateLit),
 }
 
 fun lcarsColorScheme(): ColorScheme = darkColorScheme(
     primary = Lcars.Amber,
     onPrimary = Lcars.Black,
-    primaryContainer = Color(0xFF3B2610),
-    onPrimaryContainer = Lcars.Tan,
+    primaryContainer = Color(0xFF3A2A12),
+    onPrimaryContainer = Lcars.AmberLit,
     secondary = Lcars.Lilac,
     onSecondary = Lcars.Black,
-    secondaryContainer = Color(0xFF2D2236),
+    secondaryContainer = Color(0xFF29223A),
     onSecondaryContainer = Lcars.Ink,
-    tertiary = Lcars.Sky,
+    tertiary = Lcars.Cyan,
     onTertiary = Lcars.Black,
-    tertiaryContainer = Color(0xFF14303C),
+    tertiaryContainer = Color(0xFF12293A),
     onTertiaryContainer = Lcars.Ink,
     error = Lcars.Coral,
     onError = Lcars.Black,
-    errorContainer = Color(0xFF3C1714),
+    errorContainer = Color(0xFF3C1712),
     onErrorContainer = Lcars.Ink,
     background = Lcars.Black,
     onBackground = Lcars.Ink,
@@ -122,9 +131,9 @@ fun lcarsColorScheme(): ColorScheme = darkColorScheme(
     surfaceContainerLow = Lcars.Panel,
     surfaceContainer = Lcars.Panel,
     surfaceContainerHigh = Lcars.PanelRaised,
-    surfaceContainerHighest = Color(0xFF221F2B),
+    surfaceContainerHighest = Color(0xFF222633),
     outline = Lcars.Rule,
-    outlineVariant = Color(0xFF26222D),
+    outlineVariant = Color(0xFF1E222C),
     scrim = Lcars.Black,
     inverseSurface = Lcars.Ink,
     inverseOnSurface = Lcars.Black,
