@@ -569,6 +569,17 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
     }
 
+    /**
+     * Commits [text] only if the editor session is still [expectedGeneration] (see
+     * [currentSessionGeneration]). Returns false without touching the editor when the session has
+     * changed since the caller captured the generation, or when the commit itself failed. When
+     * [route] is given the commit is attributed to that [HarvestRoute] explicitly.
+     */
+    fun commitTextIfSessionMatches(expectedGeneration: Long, text: String, route: String? = null): Boolean {
+        if (currentSessionGeneration() != expectedGeneration) return false
+        return if (route != null) commitTextFromRoute(text, route) else commitText(text)
+    }
+
     /** Commits text through a route that cannot be inferred from the resulting editor text. */
     fun commitTextFromRoute(text: String, route: String): Boolean {
         explicitHarvestRoute = route
@@ -609,7 +620,13 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             val ctx = buildAppContext()
             val trace = currentWordTrace.toString()
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
-            super.finalizeComposingText(textWithSpace).also {
+            super.finalizeComposingText(textWithSpace).also { committed ->
+                if (!committed) {
+                    // Nothing reached the editor: undo the optimistic bookkeeping and log nothing.
+                    phantomSpace.setInactive()
+                    lastCommitAppendedSpace = false
+                    return@also
+                }
                 if (original.isNotEmpty() && text != original) {
                     // Track the word WITHOUT the space for the undo state, so our "trailing match" logic handles the space.
                     autoCorrectUndoState = AbstractEditorInstance.AutoCorrectUndoState(text, original)
@@ -652,9 +669,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 super.commitText("$SPACE$textWithSpace")
             } else {
                 super.commitText(textWithSpace)
-            }.also {
+            }.also { committed ->
                 // handled in finalizeComposingText if content.composing.isValid
-                updateLastCommitPosition()
+                if (committed) {
+                    updateLastCommitPosition()
+                } else {
+                    phantomSpace.setInactive()
+                    lastCommitAppendedSpace = false
+                }
             }
         }
     }
@@ -693,17 +715,20 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             super.commitText("$SPACE$text")
         } else {
             super.commitText(text)
-        }.also {
-            updateLastCommitPosition()
-            if (it) {
-                HarvestManager.addToSession(
-                    text, buildAppContext(),
-                    v4Route = HarvestRoute.GLIDE,
-                    prevWord = prevWord,
-                    prevPrevWord = prevPrevWord,
-                    commitChar = " ",
-                )
+        }.also { committed ->
+            if (!committed) {
+                // The commit did not reach the editor; do not leave a phantom space armed for it.
+                phantomSpace.setInactive()
+                return@also
             }
+            updateLastCommitPosition()
+            HarvestManager.addToSession(
+                text, buildAppContext(),
+                v4Route = HarvestRoute.GLIDE,
+                prevWord = prevWord,
+                prevPrevWord = prevPrevWord,
+                commitChar = " ",
+            )
         }
     }
 
