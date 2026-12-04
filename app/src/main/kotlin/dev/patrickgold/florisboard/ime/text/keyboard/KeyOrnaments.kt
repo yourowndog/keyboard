@@ -36,7 +36,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.patrickgold.florisboard.ime.editor.InputAttributes
 import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import kotlin.math.min
@@ -87,7 +94,64 @@ internal data class KeyOrnamentPaint(
     val deleteSwipeForward: Boolean = false,
     /** Signed characters a spacebar cursor slide has travelled; 0 when no slide is in progress. */
     val cursorTravel: Int = 0,
+    /** What the spacebar's readout says: a held modifier, the field type, or the app. Spacebar only. */
+    val status: SpaceStatus? = null,
 )
+
+/**
+ * The spacebar's readout. The spacebar is the board's status display: it names the latched modifier
+ * when one is on, otherwise what kind of field this is when that matters (EMAIL, URL, SECURE), otherwise
+ * the app. [tone] picks the paint: a modifier gets a flat lit block behind its name, context is quiet.
+ */
+internal data class SpaceStatus(val label: String, val tone: Tone) {
+    enum class Tone { CONTEXT, MODIFIER, CAPS }
+}
+
+/** Short names for the apps Sam types in most. Anything else shows no app name. */
+private val APP_NAMES = listOf(
+    "com.termux" to "TERMUX",
+    "com.slack" to "SLACK",
+    "samsara" to "SAMSARA",
+    "com.facebook.orca" to "MESSENGER",
+    "com.google.android.apps.messaging" to "SMS",
+    "com.samsung.android.messaging" to "SMS",
+    "com.google.android.gm" to "GMAIL",
+    "com.android.chrome" to "WEB",
+    "com.sec.android.app.sbrowser" to "WEB",
+    "com.anthropic.claude" to "CLAUDE",
+    "com.openai.chatgpt" to "CHATGPT",
+)
+
+internal fun spaceStatus(
+    isCtrl: Boolean,
+    isAlt: Boolean,
+    shiftState: InputShiftState,
+    packageName: String?,
+    type: InputAttributes.Type,
+    variation: InputAttributes.Variation,
+): SpaceStatus? {
+    when {
+        isCtrl && isAlt -> return SpaceStatus("CTRL ALT", SpaceStatus.Tone.MODIFIER)
+        isCtrl -> return SpaceStatus("CTRL", SpaceStatus.Tone.MODIFIER)
+        isAlt -> return SpaceStatus("ALT", SpaceStatus.Tone.MODIFIER)
+        shiftState == InputShiftState.CAPS_LOCK -> return SpaceStatus("CAPS", SpaceStatus.Tone.CAPS)
+    }
+    val field = when {
+        type == InputAttributes.Type.NUMBER || type == InputAttributes.Type.PHONE -> "NUMBER"
+        type != InputAttributes.Type.TEXT -> null
+        variation == InputAttributes.Variation.EMAIL_ADDRESS ||
+            variation == InputAttributes.Variation.WEB_EMAIL_ADDRESS -> "EMAIL"
+        variation == InputAttributes.Variation.URI -> "URL"
+        variation == InputAttributes.Variation.PASSWORD ||
+            variation == InputAttributes.Variation.WEB_PASSWORD ||
+            variation == InputAttributes.Variation.VISIBLE_PASSWORD -> "SECURE"
+        else -> null
+    }
+    if (field != null) return SpaceStatus(field, SpaceStatus.Tone.CONTEXT)
+    val pkg = packageName?.lowercase() ?: return null
+    val app = APP_NAMES.firstOrNull { (prefix, _) -> pkg.startsWith(prefix) || (!prefix.contains('.') && pkg.contains(prefix)) }
+    return app?.let { SpaceStatus(it.second, SpaceStatus.Tone.CONTEXT) }
+}
 
 /** Number of indicator dots in the spacebar run. */
 internal const val SPACE_DOT_COUNT = 8
@@ -118,11 +182,12 @@ internal fun deleteSwipeLitDots(level: Int): Int = level.coerceIn(0, SPACE_DOT_C
 
 @Composable
 internal fun BoxScope.KeyOrnamentArt(ornament: KeyOrnament, paint: KeyOrnamentPaint) {
+    val measurer = rememberTextMeasurer()
     Canvas(modifier = Modifier.matchParentSize()) {
         when (ornament) {
             KeyOrnament.SHIFT_DIAL -> drawShiftDial(paint)
             KeyOrnament.DELETE_GRILLE -> drawDeleteGrille(paint)
-            KeyOrnament.SPACE_DOT_RUN -> drawSpaceDotRun(paint)
+            KeyOrnament.SPACE_DOT_RUN -> drawSpaceDotRun(paint, measurer)
             KeyOrnament.ENTER_CORNER -> drawEnterCorner(paint)
         }
     }
@@ -231,7 +296,7 @@ private fun DrawScope.drawDeleteGrille(paint: KeyOrnamentPaint) {
  * becomes a deletion gauge: dots light in the delete key's accent from the right end toward the left,
  * following the finger, one per character selected. Past a full run the bar and slab light as well.
  */
-private fun DrawScope.drawSpaceDotRun(paint: KeyOrnamentPaint) {
+private fun DrawScope.drawSpaceDotRun(paint: KeyOrnamentPaint, measurer: TextMeasurer) {
     val w = size.width
     val h = size.height
     val idleStructure = paint.structure.structureOr(paint.accent.copy(alpha = 0.3f))
@@ -241,8 +306,11 @@ private fun DrawScope.drawSpaceDotRun(paint: KeyOrnamentPaint) {
     val isOverflow = paint.deleteSwipeLevel > SPACE_DOT_COUNT
     val structure = if (isOverflow) deleteAccent.copy(alpha = 0.55f) else idleStructure
     val line = 1.dp.toPx()
-    // Upper bar.
-    drawRect(structure, Offset(w * 0.04f, h * 0.20f), Size(w * 0.62f, h * 0.14f))
+    // Upper bar; it gives way to the readout when there is one.
+    val status = paint.status
+    val barWidth = if (status != null) w * 0.30f else w * 0.62f
+    drawRect(structure, Offset(w * 0.04f, h * 0.20f), Size(barWidth, h * 0.14f))
+    if (status != null) drawSpaceStatus(status, paint, idleStructure, deleteAccent, measurer)
     // Lower slab, open on the left.
     val slab = Path().apply {
         moveTo(w * 0.04f, h * 0.50f)
@@ -303,4 +371,38 @@ private fun DrawScope.drawEnterCorner(paint: KeyOrnamentPaint) {
     }
     val color = if (paint.isPressed) paint.accent else paint.accent.copy(alpha = 0.7f)
     drawPath(path, color, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+}
+
+/**
+ * The spacebar readout, right-set against the posts like an LCARS label. A modifier or caps lock is a
+ * flat lit block (cyan, coral) with the name knocked out in the structure colour; context is plain text.
+ */
+private fun DrawScope.drawSpaceStatus(
+    status: SpaceStatus,
+    paint: KeyOrnamentPaint,
+    structure: Color,
+    caps: Color,
+    measurer: TextMeasurer,
+) {
+    val w = size.width
+    val h = size.height
+    val style = TextStyle(
+        fontSize = (h * 0.24f).toSp(),
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.5.sp,
+    )
+    val layout = measurer.measure(status.label, style)
+    val right = w * 0.82f
+    val top = h * 0.27f - layout.size.height / 2f
+    val left = right - layout.size.width
+    val block = when (status.tone) {
+        SpaceStatus.Tone.MODIFIER -> paint.accent
+        SpaceStatus.Tone.CAPS -> caps
+        SpaceStatus.Tone.CONTEXT -> null
+    }
+    if (block != null) {
+        val pad = h * 0.08f
+        drawRect(block, Offset(left - pad * 2f, h * 0.10f), Size(right - left + pad * 3f, h * 0.34f))
+    }
+    drawText(layout, color = structure, topLeft = Offset(left, top))
 }

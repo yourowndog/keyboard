@@ -51,6 +51,7 @@ internal enum class SmartbarCommand(val data: TextKeyData, val labelRes: Int, va
     MENU(TextKeyData.TOGGLE_ACTIONS_OVERFLOW, R.string.smartbar__command__menu, 0.14f),
     EMOJI(TextKeyData.IME_UI_MODE_MEDIA, R.string.smartbar__command__emoji, 0.15f),
     MODE(TextKeyData.TOGGLE_KEYBOARD_PROFILE, R.string.smartbar__command__code, 0.15f),
+    CLIP(TextKeyData.IME_UI_MODE_CLIPBOARD, R.string.smartbar__command__clip, 0.12f),
     VOICE(TextKeyData.VOICE_INPUT, R.string.smartbar__command__voice, 0.14f);
 
     val code: Int get() = data.code
@@ -77,6 +78,9 @@ internal enum class SelectionCommand(val data: TextKeyData, val labelRes: Int) {
 internal fun showsSelectionCommands(isSelectionMode: Boolean, deleteSwipeLevel: Int): Boolean =
     isSelectionMode && deleteSwipeLevel == 0
 
+/** What holding EMOJI does: opens the clipboard, so clipboard history is reachable while typing too. */
+private val CLIPBOARD_ACTION = QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD)
+
 /** What holding MODE does: the language switch that LANG used to perform on tap. */
 private val LANGUAGE_SWITCH_ACTION = QuickAction.InsertKey(TextKeyData.LANGUAGE_SWITCH)
 
@@ -87,6 +91,8 @@ private const val CAP_WEIGHT = 0.075f
  * Weights are shares of the whole bar, so the free middle takes exactly what the commands leave.
  * Giving it weight 1 instead made Row normalise over ~1.7 and shrank every command to about 8% of
  * the bar, which wrapped MENU, EMOJI and VOICE onto two lines.
+ * CLIP is part of the sum: it shows while the strip is idle and gives its room to the candidates
+ * while typing, like MODE.
  */
 private val IDLE_GAP_WEIGHT = 1f - (
     SmartbarCommand.entries.sumOf { it.widthWeight.toDouble() }.toFloat() + 2 * RULE_WEIGHT + CAP_WEIGHT
@@ -145,10 +151,14 @@ internal fun RowScope.SmartbarCommandStrip(
                 label = stringRes(labelRes).uppercase(),
                 // MENU stays lit while its console panel is open.
                 active = command == SmartbarCommand.MENU && keyboardState.isActionsOverflowVisible,
-                onLongPress = if (command == SmartbarCommand.MODE) {
-                    { LANGUAGE_SWITCH_ACTION.let { it.onPointerDown(context); it.onPointerUp(context) } }
-                } else {
-                    null
+                onLongPress = when (command) {
+                    SmartbarCommand.MODE -> {
+                        { LANGUAGE_SWITCH_ACTION.let { it.onPointerDown(context); it.onPointerUp(context) } }
+                    }
+                    SmartbarCommand.EMOJI -> {
+                        { CLIPBOARD_ACTION.let { it.onPointerDown(context); it.onPointerUp(context) } }
+                    }
+                    else -> null
                 },
             )
         }
@@ -206,6 +216,7 @@ internal fun RowScope.SmartbarCommandStrip(
     } else {
         Command(SmartbarCommand.EMOJI)
         Command(SmartbarCommand.MODE)
+        Command(SmartbarCommand.CLIP)
         Spacer(modifier = Modifier.weight(IDLE_GAP_WEIGHT))
         Cap(beside = SmartbarCommand.VOICE)
         Rule(beside = SmartbarCommand.VOICE)

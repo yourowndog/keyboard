@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.popup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.ime.keyboard.Key
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,6 +41,8 @@ import org.florisboard.lib.snygg.ui.SnyggColumn
 import org.florisboard.lib.snygg.ui.SnyggIcon
 import org.florisboard.lib.snygg.ui.SnyggRow
 import org.florisboard.lib.snygg.ui.SnyggText
+
+private val PopupElementGap = 2.dp
 
 val GlobalStateNumPopupsShowing = MutableStateFlow(0)
 
@@ -95,6 +99,13 @@ fun PopupExtBox(
     elemHeight: Dp,
     activeElementIndex: Int,
 ): Unit = with(LocalDensity.current) {
+    // Counted like the preview, which it replaces on screen, so inline suggestions stay hidden under it.
+    DisposableEffect(Unit) {
+        GlobalStateNumPopupsShowing.update { it + 1 }
+        onDispose {
+            GlobalStateNumPopupsShowing.update { it - 1 }
+        }
+    }
     SnyggColumn(FlorisImeUi.KeyPopupBox.elementName, attributes, modifier = modifier) {
         for (row in elements.asReversed()) {
             SnyggRow(
@@ -113,7 +124,11 @@ fun PopupExtBox(
                         elementName = FlorisImeUi.KeyPopupElement.elementName,
                         attributes = attributes,
                         selector = selector,
-                        modifier = Modifier.size(elemWidth, elemHeight),
+                        // Each alternate is its own cell with a gap around it, like a key, so the
+                        // strip reads as separate targets rather than one smear of characters.
+                        modifier = Modifier
+                            .size(elemWidth, elemHeight)
+                            .padding(PopupElementGap),
                     ) {
                         element.label?.let { label ->
                             SnyggText(

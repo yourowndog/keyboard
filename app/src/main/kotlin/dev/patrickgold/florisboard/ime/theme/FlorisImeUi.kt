@@ -440,5 +440,7 @@ enum class FlorisImeUi(val elementName: String, val resId: Int?) {
         const val Role = "role"
         /** Where the key sits in its row: `start`, `end`, `both` or `none`. LCARS rows end in pill caps. */
         const val Edge = "edge"
+        /** Which popup a `key-popup-box` is: `preview` (the pill over a pressed key) or `strip` (the long-press alternates). */
+        const val Popup = "popup"
     }
 }

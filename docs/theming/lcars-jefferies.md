@@ -122,6 +122,23 @@ computed per row in `TextKeyboardLayout.rowEdges` and available on `key` and
 and then attribute name, so an `edge` rule beats a one-attribute `code` rule of
 the same selector; `key[code=10][edge=`end`]` keeps Enter's elbow.
 
+**Long-press alternates** are a strip of separate square cells on a black
+panel (`key-popup-box[popup=`strip`]`), each a full key cap tall with a 2dp gap,
+and the selected cell is coral. They stay on one row while they fit across the
+board (up to eight, `PopupGeometry.singleRowCount`); a second row stacked on the
+number row and plates read as overlapping keys. The preview pill
+(`popup=`preview``) is hidden while the strip shows.
+
+**Panels** (emoji, clipboard) slide in from the left as one block with a coral
+leading edge (`LcarsMotion`). The slide waits for the panel's first two frames:
+Compose times a transition from the frame it starts in, and the emoji panel's
+slow first frame used to swallow the whole slide.
+
+**The space bar is a status readout** (`spaceStatus` in `KeyOrnaments.kt`): a
+latched CTRL / ALT on a flat cyan block, CAPS on coral, otherwise the field kind
+when it matters (EMAIL, URL, SECURE, NUMBER), otherwise the app for the ones Sam
+uses most (TERMUX, SLACK, SAMSARA, MESSENGER, SMS, GMAIL, WEB, CLAUDE, CHATGPT).
+
 ### Stacked hint plates
 
 Letter keys in the character layout draw as a two-plate stack when the theme
@@ -257,6 +274,9 @@ not a theme setting, so pick it in Settings, Smartbar, Layout.
   rules; see `docs/keyboard/layout-pipeline.md`), VOICE starts voice input.
   Long-pressing the TEXT/CODE key switches language; long-pressing VOICE still
   opens voice history.
+- CLIP (`-213`, clipboard history) sits after TEXT/CODE while the strip is idle
+  and gives its room to suggestions while typing; holding EMOJI also opens the
+  clipboard, so it stays one gesture away mid-sentence.
 - While text is selected the middle shows the selection strip instead of
   suggestions: COPY, CUT, PASTE and ALL (`SelectionCommand` in
   `SmartbarCommandStrip.kt`), cyan like Ctrl's revealed plates and styled by

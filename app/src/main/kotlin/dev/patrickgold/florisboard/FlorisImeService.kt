@@ -736,11 +736,13 @@ class FlorisImeService : LifecycleInputMethodService() {
                                 contentKey = { LcarsMotion.panelKey(it) },
                                 label = "ime-panel",
                             ) { mode ->
-                                when (mode) {
-                                    ImeUiMode.TEXT, ImeUiMode.VOICE -> TextInputLayout()
-                                    ImeUiMode.MEDIA -> MediaInputLayout()
-                                    ImeUiMode.CLIPBOARD -> ClipboardInputLayout()
-                                    ImeUiMode.VOICE_HISTORY -> dev.patrickgold.florisboard.ime.voice.VoiceTranscriptionInputLayout()
+                                Box(modifier = with(LcarsMotion) { panelEdge(mode) }) {
+                                    when (mode) {
+                                        ImeUiMode.TEXT, ImeUiMode.VOICE -> TextInputLayout()
+                                        ImeUiMode.MEDIA -> MediaInputLayout()
+                                        ImeUiMode.CLIPBOARD -> ClipboardInputLayout()
+                                        ImeUiMode.VOICE_HISTORY -> dev.patrickgold.florisboard.ime.voice.VoiceTranscriptionInputLayout()
+                                    }
                                 }
                             }
                         }
