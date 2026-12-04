@@ -216,7 +216,9 @@
   "key[code=-1]": {
     "background": "var(--chrome)",
     "foreground": "var(--glyph)",
-    "font-size": "14sp"
+    "font-size": "11sp",
+    "text-max-lines": "1",
+    "text-overflow": "clip"
   },
   "key[code=-1]:pressed": {
     "background": "var(--mod)",
@@ -225,7 +227,18 @@
   "key[code=-400]": {
     "background": "var(--chrome)",
     "foreground": "var(--glyph)",
-    "font-size": "14sp"
+    "font-size": "11sp",
+    "text-max-lines": "1",
+    "text-overflow": "clip"
+  },
+  "key[code=-410]": {
+    "background": "var(--recess)",
+    "foreground": "var(--cyan-lit)",
+    "font-size": "24sp"
+  },
+  "key[code=-410]:pressed": {
+    "background": "var(--cyan)",
+    "foreground": "var(--plate-lit)"
   },
   "key[code=-400]:pressed": {
     "background": "var(--coral)",

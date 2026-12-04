@@ -92,9 +92,11 @@
   "key[code=-201,-202,-203,-204,-205,-206,-207]:pressed": { "background": "var(--cyan)", "foreground": "var(--glyph)" },
   "key[code=-14,-15,-131,-132,-4,-9]": { "background": "var(--chrome)", "foreground": "var(--glyph)", "font-size": "14sp" },
 
-  "key[code=-1]": { "background": "var(--chrome)", "foreground": "var(--glyph)", "font-size": "14sp" },
+  "key[code=-1]": { "background": "var(--chrome)", "foreground": "var(--glyph)", "font-size": "11sp", "text-max-lines": "1", "text-overflow": "clip" },
   "key[code=-1]:pressed": { "background": "var(--mod)", "foreground": "var(--glyph)" },
-  "key[code=-400]": { "background": "var(--chrome)", "foreground": "var(--glyph)", "font-size": "14sp" },
+  "key[code=-400]": { "background": "var(--chrome)", "foreground": "var(--glyph)", "font-size": "11sp", "text-max-lines": "1", "text-overflow": "clip" },
+  "key[code=-410]": { "background": "var(--recess)", "foreground": "var(--cyan-lit)", "font-size": "24sp" },
+  "key[code=-410]:pressed": { "background": "var(--cyan)", "foreground": "var(--plate-lit)" },
   "key[code=-400]:pressed": { "background": "var(--coral)", "foreground": "var(--glyph)" },
 
   "key[code=-26..-21]": { "background": "var(--chrome)", "foreground": "var(--glyph)" },
