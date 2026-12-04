@@ -258,7 +258,13 @@ class LayoutManager(context: Context) {
                     LayoutType.CHARACTERS_MOD
                 }
             }
-            LTN(layoutType, mainLayout.meta.modifier)
+            // The board shape swaps the Coding modifier for its own; symbol pages keep theirs.
+            val name = if (layoutType == LayoutType.CHARACTERS_MOD) {
+                BoardShapeLayouts.modifier(prefs.keyboard.boardShape.get(), mainLayout.meta.modifier)
+            } else {
+                mainLayout.meta.modifier
+            }
+            LTN(layoutType, name)
         } else {
             modifier
         }
@@ -516,13 +522,16 @@ class LayoutManager(context: Context) {
 
         when (keyboardMode) {
             KeyboardMode.CHARACTERS -> {
-                if (prefs.keyboard.activeProfilePrefs().numberRow.get()) {
+                val characters = layoutFor(keyboardMode, subtype.layoutMap.characters)
+                if (BoardShapeLayouts.usesTerminalNumberRow(prefs.keyboard.boardShape.get(), characters)) {
+                    extensions.add(LTN(LayoutType.NUMERIC_ROW, BoardShapeLayouts.terminalNumberRow))
+                } else if (prefs.keyboard.activeProfilePrefs().numberRow.get()) {
                     extensions.add(LTN(LayoutType.NUMERIC_ROW, subtype.layoutMap.numericRow))
                 }
                 if (prefs.keyboard.activeProfilePrefs().devRow.get()) {
                     extensions.add(LTN(LayoutType.NUMERIC_ROW, extCoreLayout("dev_row")))
                 }
-                main = LTN(LayoutType.CHARACTERS, layoutFor(keyboardMode, subtype.layoutMap.characters))
+                main = LTN(LayoutType.CHARACTERS, characters)
                 modifier = LTN(LayoutType.CHARACTERS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.EDITING -> {
@@ -550,9 +559,15 @@ class LayoutManager(context: Context) {
                 main = LTN(LayoutType.PHONE2, subtype.layoutMap.phone2)
             }
             KeyboardMode.SYMBOLS -> {
-                // No number row here: every symbol layout's first row is already the digits, and
-                // adding the number row on top drew 1 to 0 twice on one screen.
-                main = LTN(LayoutType.SYMBOLS, layoutFor(keyboardMode, subtype.layoutMap.symbols))
+                // The number row goes on top only for symbol pages without their own digits. The
+                // daily and Text pages lead with 1 to 0, and adding the row drew them twice.
+                val symbols = layoutFor(keyboardMode, subtype.layoutMap.symbols)
+                if (prefs.keyboard.activeProfilePrefs().numberRow.get() &&
+                    !ProfileLayouts.symbolsLeadWithDigits(symbols)
+                ) {
+                    extensions.add(LTN(LayoutType.NUMERIC_ROW, subtype.layoutMap.numericRow))
+                }
+                main = LTN(LayoutType.SYMBOLS, symbols)
                 modifier = LTN(LayoutType.SYMBOLS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.SYMBOLS2 -> {

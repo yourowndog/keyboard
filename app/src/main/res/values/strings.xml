@@ -475,6 +475,7 @@
     <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Shows a configurable utility key next to space bar</string>
     <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Utility key action</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Spacebar label</string>
+    <string name="pref__keyboard__board_shape__label" comment="Preference title">Board shape</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Capitalization behavior</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Font size multiplier</string>
     <string name="pref__keyboard__group_layout__label" comment="Preference group title">Layout</string>
@@ -1168,6 +1169,12 @@
     <string name="enum__snygg_level__developer__description" comment="Enum value description">All properties are shown, properties and rules are displayed as written in the stylesheet file itself.</string>
 
     <string name="enum__space_bar_mode__nothing" comment="Enum value label">No label</string>
+    <string name="enum__board_shape__classic" comment="Enum value label">Classic</string>
+    <string name="enum__board_shape__classic__description" comment="Enum value description">Two terminal rows under the space bar, arrows in an inverted T</string>
+    <string name="enum__board_shape__five_row_joystick" comment="Enum value label">Five rows + joystick</string>
+    <string name="enum__board_shape__five_row_joystick__description" comment="Enum value description">Esc and Ctrl on the number row, MOD by the space bar, drag the joystick to move the cursor, tap its left or right half for Home or End</string>
+    <string name="enum__board_shape__center_band" comment="Enum value label">Centered band</string>
+    <string name="enum__board_shape__center_band__description" comment="Enum value description">One terminal row under the space bar, arrows centered</string>
     <string name="enum__space_bar_mode__current_language" comment="Enum value label">Current language</string>
     <string name="enum__space_bar_mode__space_bar_key" comment="Enum value label">␣</string>
 

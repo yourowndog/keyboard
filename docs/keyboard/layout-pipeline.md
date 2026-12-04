@@ -106,6 +106,29 @@ plates carry everyday symbols rather than code operators: the shifted digits
 on `zxcvbnm`. The `symbols/western_wide` page is those rows at full size under a row of
 digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
+### Board shapes
+
+`prefs.keyboard.boardShape` (Settings > Keyboard > Board shape) picks how the daily board
+arranges its terminal keys. `BoardShapeLayouts` swaps only the `qwerty_wide_mod` modifier
+(and, for the five-row shape, the number row); the letters and plates never change, and
+the Text profile and other alphabets are untouched.
+
+| Shape | Modifier | Rows outside the letters |
+| --- | --- | --- |
+| `CLASSIC` | `qwerty_wide_mod` | number row (pref), `⇥ , space . ↵`, two utility rows |
+| `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ ⚛ 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
+| `CENTER_BAND` | `qwerty_wide_mod_band` | number row (pref), `⇥ , space . ↵`, one band `⎋ MOD ⚛ « ← ↑ ↓ → » paste Σ CTRL` |
+
+Sam's fixed points hold in every shape and are pinned by `BoardShapeTest`: Tab first on
+the space-bar row, equal width units either side of Space, and the arrow cluster centred.
+In the five-row shape Space is 3 units instead of 5, because MOD and the joystick take a
+unit each side.
+
+The joystick (`KeyCode.CURSOR_JOYSTICK`, `CursorJoystick`) types nothing. Dragging it moves
+the cursor one character per swipe unit sideways (the space-bar rate) and one line per
+three units vertically. A tap with no drag goes to the start of the line on its left half
+and the end of the line on its right half.
+
 ## Row families
 
 - `characters/`: main character rows.

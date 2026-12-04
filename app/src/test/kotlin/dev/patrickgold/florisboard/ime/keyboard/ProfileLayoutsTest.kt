@@ -60,6 +60,26 @@ class ProfileLayoutsTest {
     }
 
     @Test
+    fun `only symbol pages that lead with digits skip the number row`() {
+        for (id in listOf("western_wide", "western_text")) {
+            assertTrue(ProfileLayouts.symbolsLeadWithDigits(ecn(id)), id)
+            val first = JSON.parseToJsonElement(File(LAYOUT_ROOT, "symbols/$id.json").readText())
+                .jsonArray.first().jsonArray.map { it.jsonObject["label"]?.jsonPrimitive?.content }
+            assertEquals((1..9).map { "$it" } + "0", first, id)
+        }
+        for (id in listOf("western", "eastern", "persian")) {
+            assertTrue(!ProfileLayouts.symbolsLeadWithDigits(ecn(id)), id)
+        }
+    }
+
+    @Test
+    fun `holding a daily letter offers only its plate, no code symbols`() {
+        val mapping = File("src/main/assets/ime/keyboard/org.florisboard.localization/popupMappings/en_wide.json")
+        val all = JSON.parseToJsonElement(mapping.readText()).jsonObject["all"]!!.jsonObject
+        assertTrue(all.isEmpty(), "en_wide adds popups: ${all.keys}")
+    }
+
+    @Test
     fun `text leaves other alphabets alone`() {
         assertEquals(
             JCUKEN,

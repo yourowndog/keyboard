@@ -28,6 +28,7 @@ import dev.patrickgold.florisboard.ime.input.InputFeedbackActivationMode
 import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
+import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHistory
@@ -520,6 +521,25 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 label = stringRes(R.string.enum__snygg_level__developer),
                 description = stringRes(R.string.enum__snygg_level__developer__description),
                 showDescriptionOnlyIfSelected = true,
+            )
+        }
+    },
+    BoardShape::class to DEFAULT to {
+        listPrefEntries {
+            entry(
+                key = BoardShape.CLASSIC,
+                label = stringRes(R.string.enum__board_shape__classic),
+                description = stringRes(R.string.enum__board_shape__classic__description),
+            )
+            entry(
+                key = BoardShape.FIVE_ROW_JOYSTICK,
+                label = stringRes(R.string.enum__board_shape__five_row_joystick),
+                description = stringRes(R.string.enum__board_shape__five_row_joystick__description),
+            )
+            entry(
+                key = BoardShape.CENTER_BAND,
+                label = stringRes(R.string.enum__board_shape__center_band),
+                description = stringRes(R.string.enum__board_shape__center_band__description),
             )
         }
     },

@@ -511,7 +511,11 @@ class KeyboardManager(
                     profilePrefs.modRowsVisible.asFlow(),
                 )
             }
-            merge(prefs.keyboard.activeProfileId.asFlow(), *rowVisibilityFlows.toTypedArray())
+            merge(
+                prefs.keyboard.activeProfileId.asFlow(),
+                prefs.keyboard.boardShape.asFlow(),
+                *rowVisibilityFlows.toTypedArray(),
+            )
                 .collectIn(scope) {
                     updateActiveEvaluators {
                         // Every mode, not just Characters. `modRowsVisible` is read in `mergeLayouts`
@@ -1331,6 +1335,7 @@ class KeyboardManager(
             KeyCode.FORWARD_DELETE_WORD -> handleForwardDelete(OperationUnit.WORDS)
             KeyCode.IME_SHOW_UI -> FlorisImeService.showUi()
             KeyCode.IME_HIDE_UI -> FlorisImeService.hideUi()
+            KeyCode.CURSOR_JOYSTICK -> { /* Gestures only; handled in TextKeyboardLayout. */ }
             KeyCode.TMUX_PREFIX -> {
                 activeState.isTmuxPrefixActive =
                     editorInstance.sendDownUpKeyEvent(KeyEvent.KEYCODE_B, KeyEvent.META_CTRL_ON)
