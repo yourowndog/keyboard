@@ -37,6 +37,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -405,7 +406,7 @@ def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, in
     }
 
 
-def app_profiles(build: Path, min_words: int = 200) -> tuple[list[dict], list[tuple]]:
+def app_profiles(build: Path, known: set[str], min_words: int = 200) -> tuple[list[dict], list[tuple]]:
     """All-time per-app vocabulary for app-aware suggestions: what Sam says *here* more than elsewhere."""
     per_app: dict[str, Counter] = defaultdict(Counter)
     bigrams: dict[str, Counter] = defaultdict(Counter)
@@ -436,8 +437,8 @@ def app_profiles(build: Path, min_words: int = 200) -> tuple[list[dict], list[tu
         lifted = []
         rest = max(1, T - n)
         for w, k in c.items():
-            if k < 4 or len(w) < 2:
-                continue
+            if k < 4 or len(w) < 2 or (known and w not in known):
+                continue  # typos like "thst" are distinctive too, but never worth suggesting
             # Compare with every other app, so the biggest app is not measured against itself.
             lift = (k / n) / ((total[w] - k + 1) / rest)
             if lift >= 2.0:
@@ -548,7 +549,9 @@ def infer(out: Path, cmd: str) -> int:
     payload = prompt + "\n\n---\n\n# REPORT.md\n\n" + (out / "REPORT.md").read_text() + \
         "\n\n# harvest.json (window section)\n\n```json\n" + \
         json.dumps(json.loads((out / "harvest.json").read_text())["window"], indent=1)[:60000] + "\n```\n"
-    res = subprocess.run(cmd, shell=True, input=payload, capture_output=True, text=True, timeout=900)
+    # An empty working folder: the model gets the report on stdin and has no files to wander into.
+    with tempfile.TemporaryDirectory() as cwd:
+        res = subprocess.run(cmd, shell=True, input=payload, capture_output=True, text=True, timeout=900, cwd=cwd)
     if res.returncode != 0 or not res.stdout.strip():
         sys.stderr.write(f"infer command failed ({res.returncode}): {res.stderr[-2000:]}\n")
         return 1
@@ -596,7 +599,7 @@ def main() -> int:
             missing.append(d.isoformat())
         d += timedelta(days=1)
     h = health(root, build, missing)
-    profiles, vocab = app_profiles(build)
+    profiles, vocab = app_profiles(build, set(dictionary) | lexicon)
 
     out = args.out / until
     out.mkdir(parents=True, exist_ok=True)
