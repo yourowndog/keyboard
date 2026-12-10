@@ -51,6 +51,8 @@ REPO = HERE.parent.parent
 DICT_REL = "app/src/main/assets/ime/dict/unified_dictionary.tsv"
 WORD = re.compile(r"^[A-Za-z][A-Za-z']*$")
 STRIP = ".,!?;:\"()[]{}*_`~<>"
+# Routes where a word was typed key by key (or picked from the bar instead of being typed).
+TYPED_PRED_ROUTES = {"TYPED_THROUGH", "AUTO_APPLIED", "BAR_PICK"}
 DEPLOY_DIR = Path(os.environ.get("KEYLOG_DEPLOY_DIR", "/opt/keylog-archive"))
 VOICE_ROOT = Path(os.environ.get("VOICE_ARCHIVE_ROOT", str(Path.home() / "datasets/sam-voice")))
 DEPLOYED_FILES = ("keylog_store.py", "receiver.py", "schema.py", "privacy.py", "build_dataset.py",
@@ -340,6 +342,8 @@ def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, in
         if t != "WORD_SLOT":
             continue
         out = r.get("outcome") or {}
+        if out.get("route") not in TYPED_PRED_ROUTES:
+            continue  # voice, paste and glide words also carry predRank; this measures typing only
         a = short_app((r.get("ctx") or {}).get("app"))
         pred[a]["slots"] += 1
         if r.get("preds"):
@@ -615,7 +619,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     result = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "build": card["build_id"], "since": since, "until": until,
-              "window_since_next": (date.fromisoformat(until) + timedelta(days=1)).isoformat(),
+              # The last day may still be filling (builds run every 6 h), so the next harvest recomputes it.
+              "window_since_next": until,
               "previous_harvest": prev_name, "dictionary_words": len(dictionary), "lexicon_words": len(lexicon),
               "health": h, "window": window}
     (out / "harvest.json").write_text(json.dumps(result, indent=1))

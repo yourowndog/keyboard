@@ -369,6 +369,9 @@ class HarvestTests(unittest.TestCase):
         self.assertEqual(first["headline"]["typing_slots"], 38)
         self.assertEqual(first["reverted_pairs"], [])  # one revert is below the two-revert bar
         self.assertTrue((out / "2026-11-05" / "app_vocab.tsv").exists())
+        # The last day may still be filling, so the next harvest starts on it again.
+        self.assertEqual(json.loads((out / "2026-11-05" / "harvest.json").read_text())["window_since_next"],
+                         "2026-11-05")
 
 
 class SchemaTests(unittest.TestCase):

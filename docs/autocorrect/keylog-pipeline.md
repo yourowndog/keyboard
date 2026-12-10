@@ -186,8 +186,10 @@ python3 tools/keylog_archive/harvest.py --infer    # plus a model's reading of i
 ```
 
 It writes `~/harvests/<last day>/` (and points `~/harvests/latest` at it). The
-window runs from the day after the previous harvest to the build's last day;
-`--since` overrides it.
+window runs from the previous harvest's last day (recomputed, since it may
+still have been filling) to the build's last day; `--since` overrides it.
+Prediction numbers count only typed words (routes `TYPED_THROUGH`,
+`AUTO_APPLIED`, `BAR_PICK`), not dictated, pasted or glided ones.
 
 | file | contents |
 |---|---|
