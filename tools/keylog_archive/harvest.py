@@ -102,7 +102,12 @@ def run(cmd: list[str]) -> str | None:
 def load_wordlist(path: Path | None, text: str | None = None) -> dict[str, int]:
     """word -> frequency (1 when the file has no frequency column)."""
     out: dict[str, int] = {}
-    lines = text.splitlines() if text is not None else (path.open(encoding="utf-8") if path and path.is_file() else [])
+    if text is not None:
+        lines = text.splitlines()
+    elif path and path.is_file():
+        lines = path.read_text(encoding="utf-8").splitlines()
+    else:
+        lines = []
     for line in lines:
         parts = line.rstrip("\n").split("\t")
         w = parts[0].strip().lower()
