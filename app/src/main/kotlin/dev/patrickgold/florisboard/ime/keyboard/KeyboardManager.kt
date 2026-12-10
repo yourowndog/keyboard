@@ -75,6 +75,8 @@ import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
+import dev.patrickgold.florisboard.ime.text.key.KeyRole
+import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.ime.text.keyboard.ShiftDial
@@ -1282,6 +1284,10 @@ class KeyboardManager(
     }
 
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
+        when (KeyRole.forKey(data)) {
+            KeyRole.ALPHA, KeyRole.NUMBER, KeyRole.SYMBOL -> BoardMotion.onCharacterTyped()
+            else -> {}
+        }
         if (shouldClearTmuxPrefixVisualState(activeState.isTmuxPrefixActive, data.code)) {
             activeState.isTmuxPrefixActive = false
         }
@@ -1434,6 +1440,8 @@ class KeyboardManager(
                 activeState.keyboardMode = KeyboardMode.CHARACTERS
                 scope.launch {
                     prefs.keyboard.activeProfileId.set(prefs.keyboard.activeProfile().toggled().id)
+                    // The plates change over left to right, like a departure board.
+                    BoardMotion.startSweep(BoardMotion.Sweep.PROFILE)
                 }
             }
             KeyCode.TOGGLE_ACTIONS_OVERFLOW -> {
@@ -1533,6 +1541,7 @@ class KeyboardManager(
 
     override fun onInputKeyRepeat(data: KeyData) {
         FlorisImeService.inputFeedbackController()?.keyRepeatedAction(data)
+        if (data.code == KeyCode.DELETE || data.code == KeyCode.DELETE_WORD) BoardMotion.onDeleteRepeat()
         when (data.code) {
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,

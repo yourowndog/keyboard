@@ -213,8 +213,32 @@ resolved through Snygg, so the art re-themes and no hex lives in Kotlin.
 - **Enter:** an inner line with one oversized rounded corner, as in the
   reference. The label moves to the upper right.
 
-Ornaments are static; motion is a later phase. They never change bounds or
-touch behavior.
+Ornaments never change bounds or touch behavior. Their motion is described
+under Board motion below.
+
+### Board motion
+
+The mockup's motion, redone in the LCARS grammar: blocks switch between flat
+colours in a sweep, and nothing fades, grows, flips or bounces. Code is
+`ime/theme/lcars/BoardMotion.kt`. Every step uses the theme's own `:pressed`
+colours, so the theme decides what "lit" looks like. Settings → Look → Keys →
+**Board motion** turns all of it off, and so does Android's "Remove animations".
+
+- **Opening sweep:** when the keyboard window opens, keys appear and flash lit
+  in turn, row by row from the top left, finishing in about half a second.
+  Touch works throughout; only the paint waits.
+- **Text/Code changeover:** on the profile switch every hint plate goes blank,
+  flashes lit and shows its new symbol, left to right, like a departure board
+  (about a quarter of a second across a row).
+- **Delete grille:** the sixteen cells fill one per auto-repeat while delete is
+  held, in reading order, then drain one every 45 ms once the repeats stop. A
+  plain press lights the first cell.
+- **Typing rhythm:** the spacebar dot run lights from the left with typing
+  speed (quick bursts climb faster) and loses half a dot every 260 ms once
+  typing stops. A delete swipe or cursor slide takes the run over while it runs.
+
+The mockup's caps-lock glow, plate flap rotation and breathing dots are left
+out on purpose: they are glow, rotation and fades, which the grammar rules out.
 
 ### Colour grammar
 
@@ -304,4 +328,5 @@ not a theme setting, so pick it in Settings, Smartbar, Layout.
 
 Tracked in `ROADMAP.md`. In short: stacked hint plates (a new `key-plate`
 element plus row-height budgeting), an ornament layer for the artwork Snygg
-cannot express, the smartbar relayout, and motion.
+cannot express, the smartbar relayout, and motion. Board motion has landed
+(see above).

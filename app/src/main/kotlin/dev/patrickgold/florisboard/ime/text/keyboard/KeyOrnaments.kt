@@ -96,7 +96,18 @@ internal data class KeyOrnamentPaint(
     val cursorTravel: Int = 0,
     /** What the spacebar's readout says: a held modifier, the field type, or the app. Spacebar only. */
     val status: SpaceStatus? = null,
+    /** Grille cells lit by delete's auto-repeat, 0 to 16. Delete only. */
+    val grilleLit: Int = 0,
+    /** Typing rhythm, 0 to 8 dots of the run. Spacebar only. */
+    val rhythmDots: Float = 0f,
 )
+
+/** Grille cells lit: the repeat count, or the first cell while delete is simply held down. */
+internal fun grilleLitCells(grilleLit: Int, isPressed: Boolean): Int =
+    if (isPressed) grilleLit.coerceAtLeast(1) else grilleLit
+
+/** Dots the typing rhythm lights, rounded the way the run reads: half a dot or more counts. */
+internal fun rhythmLitDots(rhythm: Float): Int = (rhythm + 0.5f).toInt().coerceIn(0, SPACE_DOT_COUNT)
 
 /**
  * The spacebar's readout. The spacebar is the board's status display: it names the latched modifier
@@ -281,12 +292,15 @@ private fun DrawScope.drawDeleteGrille(paint: KeyOrnamentPaint) {
     val cell = min(grille.width / (cols * 2f), grille.height / (rows * 2.2f))
     val stepX = grille.width / cols
     val stepY = grille.height / rows
-    val cellColor = if (paint.isPressed) paint.accent else paint.accent.copy(alpha = 0.22f)
+    // The cells fill one per auto-repeat, reading order, so a long hold reads as a meter running up.
+    val lit = grilleLitCells(paint.grilleLit, paint.isPressed)
+    val dim = paint.accent.copy(alpha = 0.22f)
     for (r in 0 until rows) {
         for (c in 0 until cols) {
             val cx = grille.left + stepX * (c + 0.5f)
             val cy = grille.top + stepY * (r + 0.5f)
-            drawRect(cellColor, Offset(cx - cell / 2f, cy - cell / 2f), Size(cell, cell))
+            val color = if (r * cols + c < lit) paint.accent else dim
+            drawRect(color, Offset(cx - cell / 2f, cy - cell / 2f), Size(cell, cell))
         }
     }
 }
@@ -340,7 +354,13 @@ private fun DrawScope.drawSpaceDotRun(paint: KeyOrnamentPaint, measurer: TextMea
             continue
         }
         if (!isSwiping) {
-            drawCircle(paint.accent.copy(alpha = idleAlpha), r, center)
+            // Typing rhythm: quick bursts light more of the run from the left; idle, the run sits at rest.
+            val rhythmLit = rhythmLitDots(paint.rhythmDots)
+            when {
+                rhythmLit == 0 -> drawCircle(paint.accent.copy(alpha = idleAlpha), r, center)
+                i < rhythmLit -> drawCircle(paint.accent, r * 1.15f, center)
+                else -> drawCircle(paint.accent.copy(alpha = 0.3f), r, center)
+            }
             continue
         }
         // A delete swipe lights from the end nearest the text it eats: the right end for Delete (text

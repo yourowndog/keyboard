@@ -33,4 +33,19 @@ class KeyOrnamentsTest {
         assertEquals(SPACE_DOT_COUNT, deleteSwipeLitDots(SPACE_DOT_COUNT))
         assertEquals(SPACE_DOT_COUNT, deleteSwipeLitDots(40))
     }
+
+    @Test
+    fun grilleShowsOneCellWhileHeldAndTheRepeatCountAfter() {
+        kotlin.test.assertEquals(1, grilleLitCells(0, isPressed = true))
+        kotlin.test.assertEquals(5, grilleLitCells(5, isPressed = true))
+        kotlin.test.assertEquals(0, grilleLitCells(0, isPressed = false))
+        kotlin.test.assertEquals(3, grilleLitCells(3, isPressed = false))
+    }
+
+    @Test
+    fun rhythmDotsRoundHalfUpAndStayInTheRun() {
+        kotlin.test.assertEquals(0, rhythmLitDots(0.4f))
+        kotlin.test.assertEquals(1, rhythmLitDots(0.5f))
+        kotlin.test.assertEquals(SPACE_DOT_COUNT, rhythmLitDots(20f))
+    }
 }

@@ -196,6 +196,8 @@
     <string name="pref__theme__backdrop__hue_unsupported" comment="Summary of the backdrop hue slider when no image backdrop is selected">Pick an image or GIF backdrop to shift its colours.</string>
     <string name="pref__theme__backdrop__hue_original" comment="Value shown when the backdrop hue shift is zero">Original</string>
     <string name="pref__theme__backdrop__hue_reset" comment="Button that resets the backdrop hue shift to zero">Reset</string>
+    <string name="pref__theme__board_motion" comment="Label of the switch for the keyboard's own motion">Board motion</string>
+    <string name="pref__theme__board_motion_summary" comment="Summary of the board motion switch">Keys light up in a sweep when the keyboard opens, plates change over on the Text/Code switch, and the delete grille and spacebar dots react as you type.</string>
     <string name="pref__theme__backdrop__animate" comment="Label of the switch that plays animated backdrops">Animate backdrop</string>
     <string name="pref__theme__backdrop__animate_summary" comment="Summary of the animate backdrop switch">Play animated GIF and WebP backdrops. Off shows the first frame.</string>
     <string name="pref__theme__key_skin__group" comment="Title of the key skin group in Theme">Key skin</string>

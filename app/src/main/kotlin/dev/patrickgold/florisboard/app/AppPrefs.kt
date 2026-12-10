@@ -1090,6 +1090,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__backdrop_opacity",
             default = 60,
         )
+        /**
+         * Board motion: the sweep that lights the keys when the keyboard opens, the plates changing
+         * over on the Text/Code switch, the delete grille meter and the spacebar typing rhythm.
+         */
+        val boardMotion = boolean(
+            key = "theme__board_motion",
+            default = true,
+        )
         /** Play animated GIF/WebP backdrops instead of showing their first frame. */
         val backdropAnimate = boolean(
             key = "theme__backdrop_animate",
