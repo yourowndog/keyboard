@@ -2,7 +2,9 @@ You are reading a deterministic harvest report for OmniBoard, Sam's personal
 Android keyboard. The numbers below come from Sam's own typing logs on Titan.
 They are aggregates and word counts; there are no full sentences.
 
-Write INSIGHTS.md for Sam. He is not a statistician and wants plain language.
+Write INSIGHTS.md for Sam and print it to standard output: your whole answer is
+saved as the file. Do not use tools, read files or write files; everything you
+need is below. Sam is not a statistician and wants plain language.
 
 1. **Pipeline:** one line: is data flowing and fresh? Repeat any health flag
    that needs action, and say what to run.

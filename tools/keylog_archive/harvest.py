@@ -488,6 +488,11 @@ def render(h: dict, w: dict, profiles: list[dict], since: str, until: str, prev:
         shown = pct(v) if isinstance(v, float) and v <= 1 and ("rate" in k or "share" in k or k.startswith("pred")) else v
         L.append(f"| {k} | {shown}{delta(v, ph.get(k)) if isinstance(v, (int, float)) else ''} |")
 
+    L += ["", "Definitions: *typing slots* are words typed key by key with touch data. *fix rate* is the share of "
+          "slots Sam corrected by hand. *pred_slots_with_impressions* is the share of slots that had next-word "
+          "predictions on the bar before the first key; *pred_right_word_shown* is, of those, the share where the "
+          "word Sam then typed was among them; *pred_pick_when_right* is, of those, the share he tapped. "
+          "Per-1,000 rates are per 1,000 typed words."]
     L += ["", "## Apps (window)", "",
           "| app | words | typed | voice | paste | fix rate | autocorrect | reverted | right word predicted | picked when right |",
           "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
