@@ -100,6 +100,8 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
+import dev.patrickgold.florisboard.ime.theme.lcars.rememberSweepPhase
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTrailShape
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.FlorisRect
@@ -494,6 +496,14 @@ private fun TextKeyButton(
     val size = remember(key, desiredKey) {
         key.visibleBounds.size.toDpSize()
     }
+    // Board motion (BoardMotion): the opening sweep lights every key in turn, and the Text/Code
+    // switch changes the plates over left to right. Both are flat colour steps on the theme's own
+    // pressed colours.
+    val keyXDp = key.visibleBounds.left / density
+    val keyYDp = key.visibleBounds.top / density
+    val openPhase = rememberSweepPhase(BoardMotion.Sweep.OPEN, keyXDp, keyYDp)
+    val sweepAlpha = if (openPhase == BoardMotion.Phase.DARK) 0f else 1f
+    val isOpenLit = openPhase == BoardMotion.Phase.LIT
     // A key skin replaces the key surface with a texture for the key's slot. Character labels are
     // still drawn by us; special-key textures carry their own art (docs/theming/key-skins.md).
     val skinTexture = keySkin?.let { skin ->
@@ -521,10 +531,12 @@ private fun TextKeyButton(
     // A skinned key is one surface, so the LCARS plate split gives way to the corner hint.
     val isPlated = skinBackground == null && plateStyle.background().isSpecified && isPlateCandidate(key, evaluator)
     if (isPlated) {
+        val profilePhase = rememberSweepPhase(BoardMotion.Sweep.PROFILE, keyXDp, keyYDp)
         Column(
             modifier = Modifier
                 .requiredSize(size)
-                .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
+                .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() }
+                .alpha(sweepAlpha),
         ) {
             val isCtrlRevealed = evaluator.state.isCtrlPressed
             val plateLabel = if (isCtrlRevealed) CtrlReveal.plateLabel(key.computedData.code) else key.hintedLabel
@@ -544,7 +556,10 @@ private fun TextKeyButton(
             SnyggBox(
                 FlorisImeUi.KeyPlate.elementName,
                 attributes = attributes,
-                selector = if (isChattering) SnyggSelector.PRESSED else selector,
+                selector = when {
+                    isChattering || isOpenLit || profilePhase == BoardMotion.Phase.LIT -> SnyggSelector.PRESSED
+                    else -> selector
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(KEY_PLATE_WEIGHT)
@@ -552,7 +567,7 @@ private fun TextKeyButton(
                     .alpha(if (isCtrlRevealed && plateLabel == null) CtrlReveal.BLANK_PLATE_ALPHA else 1f),
                 supportsBackgroundImage = true,
             ) {
-                plateLabel?.let { hintedLabel ->
+                plateLabel?.takeIf { profilePhase != BoardMotion.Phase.DARK }?.let { hintedLabel ->
                     // LCARS sets a label at the right end of its block.
                     SnyggText(
                         modifier = Modifier
@@ -563,16 +578,17 @@ private fun TextKeyButton(
                     )
                 }
             }
+            val capSelector = if (isOpenLit) SnyggSelector.PRESSED else selector
             SnyggBox(
                 FlorisImeUi.Key.elementName,
                 attributes = attributes,
-                selector = selector,
+                selector = capSelector,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(KEY_CAP_WEIGHT),
                 supportsBackgroundImage = true,
             ) {
-                TextKeyContent(key, evaluator, attributes, selector, showCornerHint = false)
+                TextKeyContent(key, evaluator, attributes, capSelector, showCornerHint = false)
             }
         }
     } else {
@@ -586,7 +602,7 @@ private fun TextKeyButton(
         } else {
             attributes
         }
-        val surfaceSelector = if (isForwardDeleting) SnyggSelector.PRESSED else selector
+        val surfaceSelector = if (isForwardDeleting || isOpenLit) SnyggSelector.PRESSED else selector
         val ornamentStyle = rememberSnyggThemeQuery(FlorisImeUi.KeyOrnament.elementName, attributes, selector)
         val ornamentAccent = if (isForwardDeleting) {
             rememberSnyggThemeQuery(FlorisImeUi.Key.elementName, surfaceAttributes, surfaceSelector).foreground()
@@ -607,13 +623,36 @@ private fun TextKeyButton(
         }
         val isSpaceRun = activeOrnament == KeyOrnament.SPACE_DOT_RUN
         val deleteSwipeLevel = if (isSpaceRun) DeleteSwipeReadout.level else 0
+        // Delete's grille fills while delete repeats and drains once the repeats stop.
+        val isGrille = activeOrnament == KeyOrnament.DELETE_GRILLE
+        if (isGrille) {
+            val bump = BoardMotion.grilleBump
+            LaunchedEffect(bump) {
+                delay(BoardMotion.GRILLE_HOLD_MS)
+                while (BoardMotion.grilleLit > 0) {
+                    BoardMotion.drainGrilleStep()
+                    delay(BoardMotion.GRILLE_DRAIN_STEP_MS)
+                }
+            }
+        }
+        // The dot run lights with typing speed and empties a dot at a time once typing stops.
+        if (isSpaceRun) {
+            val bump = BoardMotion.rhythmBump
+            LaunchedEffect(bump) {
+                while (BoardMotion.rhythm > 0f) {
+                    delay(BoardMotion.RHYTHM_DECAY_STEP_MS)
+                    BoardMotion.decayRhythmStep()
+                }
+            }
+        }
         SnyggBox(
             FlorisImeUi.Key.elementName,
             attributes = surfaceAttributes,
             selector = surfaceSelector,
             modifier = Modifier
                 .requiredSize(size)
-                .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
+                .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() }
+                .alpha(sweepAlpha),
             supportsBackgroundImage = true,
             backgroundOverride = skinBackground,
         ) {
@@ -628,6 +667,8 @@ private fun TextKeyButton(
                         isCtrlLatched = evaluator.state.isCtrlPressed,
                         isAltLatched = evaluator.state.isAltPressed,
                         deleteSwipeLevel = deleteSwipeLevel,
+                        grilleLit = if (isGrille) BoardMotion.grilleLit else 0,
+                        rhythmDots = if (isSpaceRun) BoardMotion.rhythm else 0f,
                         deleteAccent = deleteAccent,
                         deleteSwipeForward = isSpaceRun && DeleteSwipeReadout.isForward,
                         cursorTravel = if (isSpaceRun) DeleteSwipeReadout.cursorTravel else 0,

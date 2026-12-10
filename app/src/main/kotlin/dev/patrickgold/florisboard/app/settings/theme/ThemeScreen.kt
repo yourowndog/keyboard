@@ -173,6 +173,12 @@ fun ThemeScreen() = FlorisScreen {
         KeySkinGroup()
 
         PreferenceGroup(title = stringRes(R.string.pref__look__group_keys)) {
+            SwitchPreference(
+                prefs.theme.boardMotion,
+                icon = Icons.Default.Animation,
+                title = stringRes(R.string.pref__theme__board_motion),
+                summary = stringRes(R.string.pref__theme__board_motion_summary),
+            )
             DialogSliderPreference(
                 primaryPref = prefs.keyboard.fontSizeMultiplierPortrait,
                 secondaryPref = prefs.keyboard.fontSizeMultiplierLandscape,

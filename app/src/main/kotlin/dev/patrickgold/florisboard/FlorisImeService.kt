@@ -454,6 +454,10 @@ class FlorisImeService : LifecycleInputMethodService() {
         }
         isWindowShown = true
         inputFeedbackController.updateSystemPrefsState()
+        dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion.let { motion ->
+            motion.enabled = prefs.theme.boardMotion.get()
+            motion.startSweep(dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion.Sweep.OPEN)
+        }
     }
 
     override fun onWindowHidden() {
