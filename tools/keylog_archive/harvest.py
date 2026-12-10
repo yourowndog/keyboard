@@ -93,7 +93,7 @@ def sha(path: Path) -> str | None:
 
 def run(cmd: list[str]) -> str | None:
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip() or None
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -101,7 +101,7 @@ def run(cmd: list[str]) -> str | None:
 def load_wordlist(path: Path | None, text: str | None = None) -> dict[str, int]:
     """word -> frequency (1 when the file has no frequency column)."""
     out: dict[str, int] = {}
-    lines = text.splitlines() if text is not None else (path.open(encoding="utf-8") if path and path.exists() else [])
+    lines = text.splitlines() if text is not None else (path.open(encoding="utf-8") if path and path.is_file() else [])
     for line in lines:
         parts = line.rstrip("\n").split("\t")
         w = parts[0].strip().lower()
@@ -116,7 +116,7 @@ def load_wordlist(path: Path | None, text: str | None = None) -> dict[str, int]:
 
 
 def load_dictionary(path: Path | None) -> dict[str, int]:
-    if path and path.exists():
+    if path and path.is_file():
         return load_wordlist(path)
     if (REPO / DICT_REL).exists():
         return load_wordlist(REPO / DICT_REL)
@@ -180,7 +180,7 @@ def health(root: Path, build: Path, window_days: list[str]) -> dict:
     with gzip.open(build / "typing_slots.jsonl.gz", "rt", encoding="utf-8") as fh:
         first = json.loads(fh.readline() or "{}")
     h["build_has_prediction_fields"] = "preds" in first
-    h["build_has_privacy_filter"] = "privacy" in json.loads((build / "DATASET.json").read_text()).get("counts", {})
+    h["build_has_privacy_filter"] = "privacy" in json.loads((build / "DATASET.json").read_text())
     if not h["build_has_prediction_fields"]:
         flag("the dataset build drops prediction impressions and the newer touch fields "
              "(builder predates PR #89/#91); this report reads them from raw events instead")
@@ -223,6 +223,7 @@ def split_join(token: str, common: set[str]) -> tuple[str, str] | None:
 def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, int], lexicon: set[str]) -> dict:
     known = set(dictionary) | lexicon
     common = {w for w, f in sorted(dictionary.items(), key=lambda kv: -kv[1])[:20000]} | lexicon
+    common |= {w.replace("'", "") for w in common if "'" in w}  # thats, dont: how Sam types them
 
     by_day: dict[str, Counter] = defaultdict(Counter)
     app_in: dict[str, Counter] = defaultdict(Counter)
@@ -260,12 +261,13 @@ def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, in
     for w in top_typed:
         by_len[len(w)].append(w)
     for tok, n in oov.most_common():
-        j = split_join(tok, common)
+        # A join typed on two different days is a word Sam means (tailscale, tinyfish), not a slip.
+        j = split_join(tok, common) if len(typed_days[tok]) < 2 else None
         if j:
             joins.append({"token": tok, "n": n, "split": f"{j[0]} {j[1]}"})
             continue
         pool = [w for L in range(len(tok) - 2, len(tok) + 3) for w in by_len.get(L, [])]
-        near = difflib.get_close_matches(tok, pool, n=1, cutoff=0.7) if len(tok) >= 4 else []
+        near = difflib.get_close_matches(tok, pool, n=1, cutoff=0.8) if len(tok) >= 5 else []
         if near and n < 3:
             garbles.append({"token": tok, "n": n, "likely": near[0]})
         elif n >= 3 and len(typed_days[tok]) >= 2:
@@ -281,10 +283,12 @@ def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, in
     layouts: Counter = Counter()
     struggle_words: Counter = Counter()
     literal_slots = Counter()
+    slot_days: set[str] = set()
     for r in rows(build / "typing_slots.jsonl.gz"):
         if not (since <= r["day"] <= until):
             continue
         a = short_app(r.get("app"))
+        slot_days.add(r["day"])
         q = r["quality"]
         q_app[a][q] += 1
         q_app[a]["_slots"] += 1
@@ -385,6 +389,7 @@ def analyze_window(build: Path, since: str, until: str, dictionary: dict[str, in
     return {
         "headline": headline,
         "words_per_day": [{"day": d, **by_day[d]} for d in sorted(by_day)],
+        "active_days": sorted(set(by_day) | slot_days),
         "apps": apps,
         "missed_spaces": joins[:40],
         "garbled_survivors": garbles[:40],
@@ -429,10 +434,12 @@ def app_profiles(build: Path, min_words: int = 200) -> tuple[list[dict], list[tu
         if n < min_words:
             continue
         lifted = []
+        rest = max(1, T - n)
         for w, k in c.items():
             if k < 4 or len(w) < 2:
                 continue
-            lift = (k / n) / (total[w] / T)
+            # Compare with every other app, so the biggest app is not measured against itself.
+            lift = (k / n) / ((total[w] - k + 1) / rest)
             if lift >= 2.0:
                 lifted.append((w, k, round(lift, 2)))
         lifted.sort(key=lambda x: -(x[2] ** 0.5) * min(x[1], 50))
@@ -576,13 +583,13 @@ def main() -> int:
         since = (date.fromisoformat(until) - timedelta(days=30)).isoformat()
 
     dictionary = load_dictionary(args.dict)
-    lexicon = set(load_wordlist(args.lexicon)) if args.lexicon and args.lexicon.exists() else set()
+    lexicon = set(load_wordlist(args.lexicon)) if args.lexicon and args.lexicon.is_file() else set()
     if not dictionary:
         sys.stderr.write("warning: no dictionary found; unknown-word sections will be noisy\n")
 
     t0 = time.time()
     window = analyze_window(build, since, until, dictionary, lexicon)
-    have = {d["day"] for d in window["words_per_day"]}
+    have = set(window["active_days"])
     d, missing = date.fromisoformat(since), []
     while d.isoformat() <= until:
         if d.isoformat() not in have:
