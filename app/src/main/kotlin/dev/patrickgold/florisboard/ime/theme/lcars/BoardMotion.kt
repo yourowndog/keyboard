@@ -113,7 +113,7 @@ internal object BoardMotion {
         private set
 
     fun onDeleteRepeat() {
-        if (!enabled) return
+        if (!enabled || !systemAnimationsOn()) return
         grilleLit = min(GRILLE_CELLS, grilleLit + 1)
         grilleBump++
     }
@@ -136,7 +136,7 @@ internal object BoardMotion {
     private var lastTypedAt = 0L
 
     fun onCharacterTyped(now: Long = SystemClock.uptimeMillis()) {
-        if (!enabled) return
+        if (!enabled || !systemAnimationsOn()) return
         rhythm = nextRhythm(rhythm, now - lastTypedAt)
         lastTypedAt = now
         rhythmBump++
