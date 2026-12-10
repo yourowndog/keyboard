@@ -175,6 +175,42 @@ App and field context (`ctx.app`, `inputType`, `inputVariation`, `flags`,
 distributions and top-N lists, no message text) for reports. Its first
 report is in the project's artifacts, not in the repository.
 
+### Harvest report (`harvest.py`)
+
+One command on Titan produces a whole harvest, with no session needed:
+
+```sh
+cd ~/keylog-pipeline/repo && git pull -q
+python3 tools/keylog_archive/harvest.py            # deterministic report
+python3 tools/keylog_archive/harvest.py --infer    # plus a model's reading of it
+```
+
+It writes `~/harvests/<last day>/` (and points `~/harvests/latest` at it). The
+window runs from the previous harvest's last day (recomputed, since it may
+still have been filling) to the build's last day; `--since` overrides it.
+Prediction numbers count only typed words (routes `TYPED_THROUGH`,
+`AUTO_APPLIED`, `BAR_PICK`), not dictated, pasted or glided ones.
+
+| file | contents |
+|---|---|
+| `REPORT.md` | pipeline health flags, headline numbers with change since the last harvest, per-app table, and the problem tables: corrections Sam keeps undoing, words he refuses to have corrected, lexicon candidates, missed spaces, garbled words that survived, struggle words, autocorrect in literal fields, per-app distinctive words |
+| `harvest.json` | every number in the report; the next harvest diffs against it |
+| `app_profiles.json`, `app_vocab.tsv` | all-time words Sam uses in an app at least twice as often as in all other apps: the input for app-aware suggestions |
+| `lexicon_candidates.tsv` | unknown words typed on two or more days, and words whose correction he reverted three or more times |
+| `summary.json` | `analyze.py`'s full summary |
+| `INSIGHTS.md` | only with `--infer` |
+
+Health checks: receiver and timers active, hours since the last upload and
+build, whether `/opt/keylog-archive` matches the checkout, whether the build
+has the prediction fields and the privacy filter, days with no keyboard data,
+and voice archive freshness. Prediction numbers are read from raw `WORD_SLOT`
+events, so they are right even when the deployed builder predates them.
+
+`--infer` pipes `harvest_prompt.md`, `REPORT.md` and the window section of
+`harvest.json` to `--infer-cmd` (default `claude -p`). That input is
+aggregates and word counts, never sentences, but it does leave Titan for the
+model's API. Everything else stays on Titan and nothing writes to the dataset.
+
 ## Privacy
 
 `HarvestPrivacy.blockReason` decides, once per field, whether anything is

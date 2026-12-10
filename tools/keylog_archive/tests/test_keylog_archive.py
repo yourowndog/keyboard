@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -16,6 +17,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 
 import build_dataset  # noqa: E402
+import harvest  # noqa: E402
 import privacy  # noqa: E402
 import import_file  # noqa: E402
 import receiver  # noqa: E402
@@ -323,6 +325,53 @@ class PrivacyBuildTests(unittest.TestCase):
         q = self.read(card, "quarantine.jsonl.gz")
         self.assertEqual(len(q), 2)
         self.assertNotIn("hunter2", json.dumps(q))
+
+
+class HarvestTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.store = KeylogStore(root / "archive")
+        self.store.ensure_dirs()
+        src = root / "usage_harvest.jsonl.gz"
+        src.write_bytes(gzip.compress(sample_file()))
+        import_file.import_file(src, self.store, 700, "test")
+        build_dataset.build(self.store)
+        self.dict = root / "dict.tsv"
+        self.dict.write_text("the\t100\nhello\t50\nwow\t40\nthats\t30\nreceive\t20\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_split_join_finds_missed_spaces_only(self):
+        common = {"wow", "thats", "more", "and", "i", "baby"}
+        self.assertEqual(harvest.split_join("wowthats", common), ("wow", "thats"))
+        self.assertEqual(harvest.split_join("babyi", common), ("baby", "i"))
+        self.assertIsNone(harvest.split_join("something", common | {"some", "thing"}))
+        self.assertIsNone(harvest.split_join("zzzzzz", common))
+
+    def test_report_is_deterministic_and_writes_only_its_folder(self):
+        out = Path(self.tmp.name) / "harvests"
+        argv = ["harvest.py", "--root", str(self.store.root), "--dict", str(self.dict), "--lexicon", "",
+                "--since", "2026-11-01", "--out", str(out)]
+        before = sorted(p.name for p in (self.store.derived / "current").iterdir())
+        with unittest.mock.patch.object(sys, "argv", argv):
+            self.assertEqual(harvest.main(), 0)
+            first = json.loads((out / "2026-11-05" / "harvest.json").read_text())["window"]
+            self.assertEqual(harvest.main(), 0)
+        second = json.loads((out / "2026-11-05" / "harvest.json").read_text())["window"]
+        self.assertEqual(first, second)
+        self.assertEqual(before, sorted(p.name for p in (self.store.derived / "current").iterdir()))
+        report = (out / "latest" / "REPORT.md").read_text()
+        self.assertIn("## Pipeline health", report)
+        self.assertIn("| autocorrect_revert_rate | 50.0% |", report)
+        self.assertNotIn("no keyboard data", report)  # days with only typing slots count as active
+        self.assertEqual(first["headline"]["typing_slots"], 38)
+        self.assertEqual(first["reverted_pairs"], [])  # one revert is below the two-revert bar
+        self.assertTrue((out / "2026-11-05" / "app_vocab.tsv").exists())
+        # The last day may still be filling, so the next harvest starts on it again.
+        self.assertEqual(json.loads((out / "2026-11-05" / "harvest.json").read_text())["window_since_next"],
+                         "2026-11-05")
 
 
 class SchemaTests(unittest.TestCase):

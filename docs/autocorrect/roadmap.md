@@ -506,3 +506,29 @@ is now a build-time asset from the harvest. Still open, by expected impact:
    keylog uploader or receiver was ever written; only voice ships to Titan.
 7. **Personal model.** Superseded 2026-11-13 by Phase 4 (personal decoder:
    touch model × language model), which Sam chose over a neural ranker.
+
+## 2026-12 harvest: next steps, ranked
+
+From `harvest.py` over 2026-11-14 to 2026-12-10 (44,758 words, 55% dictated,
+14,103 typed). Each item names the harvest table that tracks it.
+
+1. **Deploy the current builder to Titan.** `/opt/keylog-archive` is the
+   2026-11-12 code: builds drop `preds`, the touch-path key columns and `kb`,
+   and apply no privacy filter (464,769 rows would be excluded, 439k of them
+   terminal). Needs Sam's OK, since it changes training data.
+2. **Predictions are not a delivery path.** The next word was already on the
+   bar for 2,040 typed words; Sam tapped it 6 times. Predictions show a median
+   216 ms before the first key. Phase 4's LM earns its keep by steering the
+   decoder, not by the bar.
+3. **Missed-space split.** About 7 per 1,000 typed words are two words joined
+   (`moreand`, `babyi`, `wanti`); the second half is usually i, a, and or but.
+   Offer, and when confident apply, the split of an unknown token into two
+   common words. Then check the space bar's hit area against `kb`.
+4. **Lexicon and block list from `lexicon_candidates.tsv`.** `bto` undone 20
+   times, `idk` typed 36 times on 10 days, `av`→`AVG` undone 6 of 11.
+5. **App-aware confidence and vocabulary.** Undo rates near 20% in Slack and
+   the Claude app against 8-9% in messaging; `app_vocab.tsv` holds per-app
+   distinctive words as the seed for a build-time per-app boost and an app
+   token for the LM.
+6. **Touch model per layout.** 27 layout fingerprints in one month: fit taps
+   relative to key bounds, which needs item 1.
