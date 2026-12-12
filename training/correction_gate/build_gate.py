@@ -20,7 +20,7 @@ Examples (same definitions as the 2026-11 replay bench):
   SELF_FIX    whole word typed, backspaced, retyped        -> intended = retyped word
 """
 import argparse, collections, gzip, json, math, os, re, sys, time
-from multiprocessing import Pool
+import multiprocessing
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gate_features as G
@@ -413,7 +413,8 @@ def main():
                 IDX[dl].append(w)
     print('index built %.0fs' % (time.time() - t0), file=sys.stderr)
 
-    with Pool(a.jobs) as pool:
+    # fork, not forkserver: workers inherit the tables and index built above.
+    with multiprocessing.get_context("fork").Pool(a.jobs) as pool:
         feats = pool.map(featurize, ex, chunksize=200)
     print('featurized %.0fs' % (time.time() - t0), file=sys.stderr)
 
