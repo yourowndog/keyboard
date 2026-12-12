@@ -130,8 +130,14 @@ def keep_entry(text: str) -> bool:
     return True
 
 
+PLATE = re.compile(r"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9-]+$")
+
+
 def clean_entry(text: str) -> str:
-    return text.rstrip(" ,;:")
+    text = text.rstrip(" ,;:")
+    # Plates and unit codes are uppercase on the vehicle; Sam types them in lowercase.
+    # The letters are kept as typed otherwise: VVM2589 really starts with two Vs.
+    return text.upper() if PLATE.match(text) else text
 
 
 def build(events, today: date | None = None, min_days: int = DEFAULT_MIN_DAYS,

@@ -234,7 +234,7 @@ the anti-corrections.
 ## Field recall
 
 Some fields get the same whole entry every time: in Samsara Driver the vehicle
-and trailer fields (`Vvm2589`, `vgx1002`, `wwf3701`), the yard (`Denison`), the
+and trailer fields (`VVM2589`, `VGX1002`, `WWF3701`), the yard (`Denison`), the
 vehicle search (`124`, `199`) and the DVIR comment (`No cams`). Word suggestions
 cannot help there, so `FieldRecall` (`nlp/shared/FieldRecall.kt`) offers the
 whole entry as a chip. Like the lexicon it is a read-only build-time asset; the
@@ -254,6 +254,8 @@ phone learns nothing.
   Visits with several dictated words are skipped (they arrive unordered), and
   so are email/URL/password fields, secret-shaped hints, address-shaped text,
   8+ digit runs and single plain words under five letters.
+- A single token of letters and digits (a plate or unit code) is stored in
+  capitals: Sam types `vvm2589`, the vehicle reads `VVM2589`.
 - Only apps in `DEFAULT_APPS` get recall (Samsara Driver and Slack). The chips
   show the moment a field opens, and other apps' search boxes hold history that
   should not be offered on screen; add an app when Sam asks for it.
