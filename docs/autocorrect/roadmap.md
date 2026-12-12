@@ -532,7 +532,9 @@ From `harvest.py` over 2026-11-14 to 2026-12-10 (44,758 words, 55% dictated,
    (`idk` already did; the harvest only listed it because `harvest.py` misread
    the lexicon's line tags as words). Open: the rival test still overrides `l`
    (undone) entries, so other abbreviations Sam confirms go to the same list.
-5. **App-aware confidence and vocabulary.** Undo rates near 20% in Slack and
+5. **App-aware confidence and vocabulary.** *Started 2026-12-12 with field
+   recall* (live-pipeline.md, "Field recall"): whole repeated entries per app
+   field as one-tap chips, Samsara first. Undo rates near 20% in Slack and
    the Claude app against 8-9% in messaging; `app_vocab.tsv` holds per-app
    distinctive words as the seed for a build-time per-app boost and an app
    token for the LM.

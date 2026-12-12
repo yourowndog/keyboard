@@ -570,6 +570,39 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     /**
+     * Types a recall chip ([dev.patrickgold.florisboard.ime.nlp.RecallCandidate]): [entry]
+     * replaces the [replaceLength] characters typed toward it. The typed start is dropped from
+     * the pending word buffer, since it is being replaced, and the entry is logged as a bar pick.
+     * No space follows: most entries (plates, unit numbers) are a whole field.
+     */
+    fun commitRecall(entry: String, replaceLength: Int): Boolean {
+        if (entry.isEmpty()) return false
+        phantomSpace.setInactive()
+        autoSpace.setInactive()
+        lastCommitAppendedSpace = false
+        val (prevWord, prevPrevWord) = getContextWords("")
+        return replaceBeforeCursor(replaceLength, entry).also { committed ->
+            if (!committed) return@also
+            currentWordBuffer.setLength(0)
+            currentWordTrace.setLength(0)
+            val ctx = buildAppContext()
+            var runningPrev = prevWord
+            var runningPrevPrev = prevPrevWord
+            for (word in entry.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+                HarvestManager.addToSession(
+                    word,
+                    ctx,
+                    v4Route = HarvestRoute.BAR_PICK,
+                    prevWord = runningPrev,
+                    prevPrevWord = runningPrevPrev,
+                )
+                runningPrevPrev = runningPrev
+                runningPrev = word
+            }
+        }
+    }
+
+    /**
      * Commits [text] only if the editor session is still [expectedGeneration] (see
      * [currentSessionGeneration]). Returns false without touching the editor when the session has
      * changed since the caller captured the generation, or when the commit itself failed. When
