@@ -827,6 +827,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             count = if (content.selection.isSelectionMode) content.selection.length.coerceAtLeast(1) else 1,
             left = content.currentWordText.toString(),
         )
+        // A terminal's text cannot be read back, so the rich-editor undo below never matches
+        // there. Backspace right after a raw auto-correction restores what was typed instead.
+        if (unit == OperationUnit.CHARACTERS && !content.selection.isSelectionMode && rawTryRevertAutoCorrect()) {
+            return true
+        }
         if (unit == OperationUnit.CHARACTERS) {
             // Raw editors have no composing region, so our own buffers must track the deletion.
             rawHandleBackspace()
