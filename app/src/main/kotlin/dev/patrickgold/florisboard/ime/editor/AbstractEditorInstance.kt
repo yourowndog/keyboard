@@ -975,8 +975,10 @@ abstract class AbstractEditorInstance(context: Context) {
         val ic = currentInputConnection() ?: return false
         // Enter, Tab, arrows and Ctrl chords end or move within the terminal line, so what we
         // tracked as "the line so far" no longer matches it. Start over: the next word is treated
-        // as a command name again. Backspace keeps the buffers (rawHandleBackspace trims them).
-        if (activeInfo.isRawInputEditor && keyEventCode != KeyEvent.KEYCODE_DEL) rawResetBuffers()
+        // as a command name again. A plain backspace keeps the buffers (rawHandleBackspace trims
+        // them); Ctrl+Backspace deletes a whole word, so it resets them and any pending undo.
+        val plainBackspace = keyEventCode == KeyEvent.KEYCODE_DEL && metaState == meta()
+        if (activeInfo.isRawInputEditor && !plainBackspace) rawResetBuffers()
         ic.beginBatchEdit()
         val eventTime = SystemClock.uptimeMillis()
         if (metaState and KeyEvent.META_CTRL_ON != 0) {
