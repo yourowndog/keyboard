@@ -812,15 +812,16 @@ abstract class AbstractEditorInstance(context: Context) {
             rawResetBuffers()
             return ok
         }
-        val newContent = content.generateCopy(
-            selection = EditorRange.cursor(selection.start - length + text.length),
-            textBeforeSelection = buildString {
-                append(content.textBeforeSelection.dropLast(length))
-                append(text)
-            },
-            selectedText = "",
-        )
-        expectedContentQueue.push(newContent)
+        val newContent = runBlocking {
+            content.generateCopy(
+                selection = EditorRange.cursor(selection.start - length + text.length),
+                textBeforeSelection = buildString {
+                    append(content.textBeforeSelection.dropLast(length))
+                    append(text)
+                },
+                selectedText = "",
+            ).also { expectedContentQueue.push(it) }
+        }
         ic.beginBatchEdit()
         ic.finishComposingText()
         if (length > 0) ic.deleteSurroundingText(length, 0)
