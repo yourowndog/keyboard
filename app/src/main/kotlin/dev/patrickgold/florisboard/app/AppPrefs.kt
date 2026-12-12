@@ -219,13 +219,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         /**
          * Autocorrect inside raw input editors (terminals such as Termux, which report
-         * inputType=NULL). Defaults to true: these fields were a silent dead zone, and a
-         * preference that defaults off is indistinguishable from the feature not existing.
-         * Line-shape suppression in AbstractEditorInstance keeps shell commands untouched.
+         * inputType=NULL). Off: Sam asked on 2026-12-12 for no correction in Termux at all.
+         * A terminal line is a command or a CLI prompt, the keyboard cannot read it back, and
+         * a correction there is applied as invisible backspaces plus new text, which TUIs
+         * render as stray characters and flicker. Turning it on also turns on terminal
+         * suggestions; RawEditorCorrection still guards case and line shape if it is.
          */
         val rawEditorAutoCorrect = boolean(
             key = "correction__raw_editor_auto_correct",
-            default = true,
+            default = false,
         )
     }
 

@@ -278,7 +278,9 @@ syntax (`/ \ | & ; < > $ ` * ~ = % {} [] () ' "`), contains a flag or path
 token, contains a digit, or is still on its first word (the command name).
 Non-alphabetic tokens are never corrected.
 
-Gated by `prefs.correction.rawEditorAutoCorrect`, **default true** — a
+Gated by `prefs.correction.rawEditorAutoCorrect`. **Default false since
+2026-12-12** (Sam: no correction in Termux at all; see below). It was
+originally default true — a
 preference defaulting off is indistinguishable from the feature not existing,
 which is exactly how the punctuation-spacing regression hid for a build cycle.
 
@@ -297,6 +299,11 @@ raw correction that adds capitals or only changes case; backspace right after a
 raw correction restores the typed word; any key event other than Delete resets
 the raw buffers. Termux is excluded from the keylog, so this was diagnosed from
 logcat (`NeuralShadow` lines carry the engine's `current` candidate).
+Same day, Sam asked for no Termux correction at all: corrections there also
+showed up as stray characters and a flickering half-drawn word in CLI tools,
+since the swap is sent as backspaces plus new text. The pref now defaults
+off, which also stops terminal suggestions. Enter, Tab and every other key
+behave exactly as before in both states.
 
 **2.2 Field gating (D7, D8).** Hard-off deny-list by inputType; `autoCorrect` overrides
 `noSuggestions` everywhere else. **Done 2026-11-12 (PR #82)**, with the in-word
