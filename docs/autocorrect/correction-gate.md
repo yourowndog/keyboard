@@ -12,7 +12,10 @@ learned model to beat the shipped engine on every bench category
 
 **Authority today: none. It is watch-only.** It never changes a suggestion or a
 commit. On every suggestion pass it records what it would commit on the open
-harvest slot, under `shadow.gate`, next to what the engine commits. The flip to
+harvest slot, under `shadow.gate`, next to what the engine commits. The
+decision takes about 10 ms (median on icarion, mostly the full two-edit
+dictionary scan), so it runs on its own low-priority thread, scores only the
+newest keystroke, and never delays the suggestion bar. The flip to
 live is decided from that log (roadmap D15), not from the offline bench.
 
 ## What it looks at

@@ -72,6 +72,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private var neuralScorer: NeuralScorer? = null
     @Volatile private var correctionGate: CorrectionGate? = null
     private var correctionGateLoadAttempted = false
+    private val gateGeneration = java.util.concurrent.atomic.AtomicLong()
+    private val gateExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "CorrectionGate").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+    }
 
     /**
      * Rate limit for re-attempting the engine load from suggest() after a
@@ -623,43 +627,51 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         previousWord: String?,
         suggestions: List<SuggestionCandidate>,
     ) {
-        try {
-            val trace = ComposingTouchTrace.snapshotFor(typed) ?: return
-            val taps = typed.mapIndexed { i, ch ->
-                val sample = trace.getOrNull(i)
-                GateTap(ch.lowercaseChar(), sample?.dx?.toDouble(), sample?.dy?.toDouble())
+        val trace = ComposingTouchTrace.snapshotFor(typed) ?: return
+        val taps = typed.mapIndexed { i, ch ->
+            val sample = trace.getOrNull(i)
+            GateTap(ch.lowercaseChar(), sample?.dx?.toDouble(), sample?.dy?.toDouble())
+        }
+        val enginePick = suggestions.firstOrNull { it.isEligibleForAutoCommit }?.text?.toString() ?: typed
+        val app = dev.patrickgold.florisboard.ime.nlp.HarvestV4.currentPackageName()
+        // The decision costs ~10 ms (a full two-edit dictionary scan plus the touch channel),
+        // so it runs off the suggestion path. Only the newest keystroke's request is scored;
+        // HarvestV4.gate drops a verdict whose word has moved on.
+        val generation = gateGeneration.incrementAndGet()
+        gateExecutor.execute {
+            if (gateGeneration.get() != generation) return@execute
+            try {
+                val start = System.nanoTime()
+                val decision = gate.decide(
+                    typedRaw = typed,
+                    taps = taps,
+                    prevRaw = previousWord,
+                    app = app,
+                    enginePickRaw = enginePick,
+                    dictionaryWithinTwo = { word ->
+                        dev.patrickgold.florisboard.ime.nlp.shared.DictionaryRepository
+                            .findWithinTwoEdits(word, maxResults = Int.MAX_VALUE)
+                            .map { it.term }
+                    },
+                ) ?: return@execute
+                val micros = (System.nanoTime() - start) / 1000
+                dev.patrickgold.florisboard.ime.nlp.HarvestV4.gate(
+                    typed,
+                    linkedMapOf(
+                        "v" to gate.contract,
+                        "built" to gate.built,
+                        "typed" to typed.lowercase(),
+                        "pick" to decision.pick,
+                        "engine" to decision.engine,
+                        "agrees" to decision.agreesWithEngine,
+                        "cands" to decision.candidates,
+                        "margins" to decision.margins.map { Math.round(it * 1000) / 1000.0 },
+                        "us" to micros,
+                    ),
+                )
+            } catch (e: Exception) {
+                Log.w("CorrectionGate", "shadow decision failed for '$typed'", e)
             }
-            val enginePick = suggestions.firstOrNull { it.isEligibleForAutoCommit }?.text?.toString() ?: typed
-            val start = System.nanoTime()
-            val decision = gate.decide(
-                typedRaw = typed,
-                taps = taps,
-                prevRaw = previousWord,
-                app = dev.patrickgold.florisboard.ime.nlp.HarvestV4.currentPackageName(),
-                enginePickRaw = enginePick,
-                dictionaryWithinTwo = { word ->
-                    dev.patrickgold.florisboard.ime.nlp.shared.DictionaryRepository
-                        .findWithinTwoEdits(word, maxResults = Int.MAX_VALUE)
-                        .map { it.term }
-                },
-            ) ?: return
-            val micros = (System.nanoTime() - start) / 1000
-            dev.patrickgold.florisboard.ime.nlp.HarvestV4.gate(
-                typed,
-                linkedMapOf(
-                    "v" to gate.contract,
-                    "built" to gate.built,
-                    "typed" to typed.lowercase(),
-                    "pick" to decision.pick,
-                    "engine" to decision.engine,
-                    "agrees" to decision.agreesWithEngine,
-                    "cands" to decision.candidates,
-                    "margins" to decision.margins.map { Math.round(it * 1000) / 1000.0 },
-                    "us" to micros,
-                ),
-            )
-        } catch (e: Exception) {
-            Log.w("CorrectionGate", "shadow decision failed for '$typed'", e)
         }
     }
 
