@@ -10,6 +10,8 @@ Run it on Titan whenever you want a harvest. It reads the current dataset build
         summary.json            analyze.py's full aggregate summary
         app_profiles.json       per-app usage and distinctive words (app-aware suggestions)
         app_vocab.tsv           app, word, count, lift: candidate build-time asset
+        field_recall.tsv        whole entries per app field (plates, "No cams"): the
+                                build-time asset behind recall chips (field_recall.py)
         lexicon_candidates.tsv  words Sam types that the dictionary and lexicon lack
         INSIGHTS.md             only with --infer: a model's reading of REPORT.md
 
@@ -46,6 +48,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from keylog_store import default_root  # noqa: E402
+import field_recall  # noqa: E402
 
 REPO = HERE.parent.parent
 DICT_REL = "app/src/main/assets/ime/dict/unified_dictionary.tsv"
@@ -650,6 +653,9 @@ def main() -> int:
         for c in window["refused_words"]:
             fh.write(f"{c['typed']}\t{c['reverts']}\t\t\trefused-correction\n")
     (out / "REPORT.md").write_text(render(h, window, profiles, since, until, prev))
+    # Recall reads the whole build, not the window: a plate typed once a month still counts.
+    recall = field_recall.build(field_recall.rows(build / "events.jsonl.gz"))
+    field_recall.write_tsv(recall, out / "field_recall.tsv")
 
     # analyze.py's full summary rides along for dashboards (aggregates only).
     an = subprocess.run([sys.executable, str(HERE / "analyze.py"), "--build", str(build), "--out",

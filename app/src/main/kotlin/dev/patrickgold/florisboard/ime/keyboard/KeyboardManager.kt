@@ -68,6 +68,7 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.AddressChipCandidate
+import dev.patrickgold.florisboard.ime.nlp.RecallCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.HarvestRoute
 import dev.patrickgold.florisboard.ime.onehanded.OneHandedMode
@@ -772,6 +773,7 @@ class KeyboardManager(
         val committed = when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
             is AddressChipCandidate -> editorInstance.commitAddressChip(candidate.insert)
+            is RecallCandidate -> editorInstance.commitRecall(candidate.text.toString(), candidate.replaceLength)
             else -> editorInstance.commitCompletion(
                 candidate,
                 harvestRoute = harvestRoute,
