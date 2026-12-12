@@ -60,7 +60,7 @@ def rows(path: Path):
 
 
 def field_visits(events) -> dict[tuple, list[dict]]:
-    """Group v4 slots by (stream, session, app, field id, hint): one group per field visit."""
+    """Group v4 slots by (stream, session, input session, app, field id, hint): one group per field visit."""
     visits: dict[tuple, list[dict]] = defaultdict(list)
     for e in events:
         if e.get("type") != "WORD_SLOT":
@@ -74,7 +74,8 @@ def field_visits(events) -> dict[tuple, list[dict]]:
         hint = (ctx.get("hint") or "").strip()
         if hint and SECRET_HINT.search(hint):
             continue
-        key = (e.get("_stream"), e.get("sess"), app, ctx.get("fieldId"), hint)
+        # inputSession rotates on every attach to a field; sess only when the app changes.
+        key = (e.get("_stream"), e.get("sess"), ctx.get("inputSession"), app, ctx.get("fieldId"), hint)
         visits[key].append(e)
     return visits
 
@@ -83,9 +84,10 @@ def rebuild_text(slots: list[dict]) -> str | None:
     """What was typed into the field, from its slots in order.
 
     A slot's ``commitChar`` is what ended it: a space or punctuation joins the next
-    slot after it, and no commit char means the field dropped the composing text
-    mid-word (Samsara does this after the first letter), so the next slot continues
-    the same word: ``D`` + ``enison`` -> ``Denison``. Several dictated words share
+    slot after it. An abandoned slot with no commit char means the field dropped
+    the composing text mid-word (Samsara does this after the first letter), so the
+    next slot continues the same word: ``D`` + ``enison`` -> ``Denison``. Any other
+    slot without one (a glide, a bar pick, a recall chip) was followed by a space. Several dictated words share
     one timestamp and arrive unordered, so a visit with more than one voice slot is
     left out rather than guessed.
     """
@@ -102,6 +104,8 @@ def rebuild_text(slots: list[dict]) -> str | None:
         cc = o.get("commitChar")
         if cc:
             out.append(" " if cc.isspace() else cc + " ")
+        elif o.get("route") != "ABANDONED":
+            out.append(" ")
     text = SPACE.sub(" ", "".join(out)).strip()
     return text or None
 
@@ -133,7 +137,7 @@ def build(events, today: date | None = None, min_days: int = DEFAULT_MIN_DAYS,
     forms: dict[tuple, Counter] = defaultdict(Counter)
     days: dict[tuple, set] = defaultdict(set)
     last_day: dict[tuple, str] = {}
-    for (_, _, app, _, hint), slots in visits.items():
+    for (_, _, _, app, _, hint), slots in visits.items():
         text = rebuild_text(slots)
         if not text:
             continue

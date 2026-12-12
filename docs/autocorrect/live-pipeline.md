@@ -245,9 +245,11 @@ phone learns nothing.
   `field_recall.tsv`. Copy it to `private-assets/ime/personal/field_recall.tsv`
   before a build. Lines: `app<TAB>hint<TAB>entry<TAB>weight`; hint `*` holds an
   app's entries from all its fields.
-- The builder rebuilds each field visit from v4 `WORD_SLOT` events. A slot with
-  no commit char continues the same word, because Samsara drops the composing
-  text after the first letter (`D` + `enison`). An entry must come back on two
+- The builder rebuilds each field visit (session, input session, field id,
+  hint) from v4 `WORD_SLOT` events. An abandoned slot with no commit char
+  continues the same word, because Samsara drops the composing text after the
+  first letter (`D` + `enison`); other slots without one get a space. A recall
+  pick logs a space between the entry's words so it rebuilds unchanged. An entry must come back on two
   different days; weight is the number of days, halved every 60 days of age.
   Visits with several dictated words are skipped (they arrive unordered), and
   so are email/URL/password fields, secret-shaped hints, address-shaped text,

@@ -36,6 +36,16 @@ class RebuildTest(unittest.TestCase):
         self.assertEqual("No cams", field_recall.rebuild_text(
             visit("a", "2026-09-01", ("No", " "), ("cams", None), hint="Enter Comment *")))
 
+    def test_picked_words_without_commit_char_keep_their_space(self):
+        self.assertEqual("No cams", field_recall.rebuild_text(
+            visit("a", "2026-09-01", ("No", None), ("cams", None), route="BAR_PICK")))
+
+    def test_separate_attachments_are_separate_visits(self):
+        ev = visit("a", "2026-09-01", ("On site", None)) + visit("a", "2026-09-01", ("Copy that", None))
+        for i, e in enumerate(ev):
+            e["ctx"]["inputSession"] = i
+        self.assertEqual(2, len(field_recall.field_visits(ev)))
+
     def test_many_voice_slots_are_not_guessed(self):
         v = visit("a", "2026-09-01", ("Mud", None), ("flap", None), route="VOICE")
         self.assertIsNone(field_recall.rebuild_text(v))

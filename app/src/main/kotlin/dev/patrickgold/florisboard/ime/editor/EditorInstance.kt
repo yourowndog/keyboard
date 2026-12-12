@@ -588,13 +588,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             val ctx = buildAppContext()
             var runningPrev = prevWord
             var runningPrevPrev = prevPrevWord
-            for (word in entry.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+            val words = entry.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            for ((i, word) in words.withIndex()) {
                 HarvestManager.addToSession(
                     word,
                     ctx,
                     v4Route = HarvestRoute.BAR_PICK,
                     prevWord = runningPrev,
                     prevPrevWord = runningPrevPrev,
+                    // The space between an entry's words, so the harvest rebuilds "No cams".
+                    commitChar = if (i < words.lastIndex) " " else null,
                 )
                 runningPrevPrev = runningPrev
                 runningPrev = word
