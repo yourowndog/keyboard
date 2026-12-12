@@ -287,6 +287,17 @@ terminal behavior under `deleteSurroundingText`. Must be exercised in Termux
 before it is considered settled: ordinary prose corrects, command lines do not,
 and backspace-through-a-correction restores the original.
 
+**2026-12-12 (PR #116), from a live Termux incident.** Sam saw capitals appear
+mid-line while typing a CLI prompt: the engine auto-committed proper nouns and
+acronyms (`adb → ADB`, `cli → CLI`, `artemis → Artemis`). Backspace did not undo
+them (the rich-editor undo reads text the terminal never exposes), and Enter,
+sent as a key event, never reset the line buffer, so the first-word guard only
+protected the first line of a session. Now: `RawEditorCorrection` refuses any
+raw correction that adds capitals or only changes case; backspace right after a
+raw correction restores the typed word; any key event other than Delete resets
+the raw buffers. Termux is excluded from the keylog, so this was diagnosed from
+logcat (`NeuralShadow` lines carry the engine's `current` candidate).
+
 **2.2 Field gating (D7, D8).** Hard-off deny-list by inputType; `autoCorrect` overrides
 `noSuggestions` everywhere else. **Done 2026-11-12 (PR #82)**, with the in-word
 apostrophe fix to the Termux line-shape check.
