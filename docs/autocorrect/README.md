@@ -25,6 +25,8 @@ Read:
 - [Heuristic scoring](heuristic-scoring.md) for ranking signals and safe tuning.
 - [Neural scorer](neural-scorer.md) for the model contract and its exact runtime
   authority.
+- [Correction gate](correction-gate.md) for the boosted-tree keep-or-replace
+  model trained on Titan, currently watch-only.
 - [Phrase prediction](phrase-prediction.md) for the second smartbar row.
 - [Harvesting](harvesting.md) for feedback data and review boundaries.
 - [Keylog pipeline](keylog-pipeline.md) for the phone-to-Titan relay and the
