@@ -254,6 +254,9 @@ phone learns nothing.
   Visits with several dictated words are skipped (they arrive unordered), and
   so are email/URL/password fields, secret-shaped hints, address-shaped text,
   8+ digit runs and single plain words under five letters.
+- Only apps in `DEFAULT_APPS` get recall (Samsara Driver and Slack). The chips
+  show the moment a field opens, and other apps' search boxes hold history that
+  should not be offered on screen; add an app when Sam asks for it.
 - Fields are matched by package and hint text, not field id: React Native apps
   renumber fields on every screen.
 - `NlpManager.recallCandidates` puts up to three chips ahead of the word

@@ -79,6 +79,13 @@ class BuildTest(unittest.TestCase):
         for leaked in ("ss4966", "ok", "sam@example.com", "hunter22", "482913", "5551234567"):
             self.assertNotIn(leaked, flat)
 
+    def test_only_chosen_apps(self):
+        ev = []
+        for i, day in enumerate(["2026-09-01", "2026-09-02"]):
+            ev += visit(f"r{i}", day, ("private search", None), app="com.reddit.frontpage")
+        self.assertEqual([], field_recall.build(ev))
+        self.assertTrue(field_recall.build(ev, apps=None))
+
     def test_recent_days_weigh_more(self):
         old = visit("o1", "2026-01-01", ("old entry", None)) + visit("o2", "2026-01-02", ("old entry", None))
         new = visit("n1", "2026-09-01", ("new entry", None), field=2) + visit("n2", "2026-09-02", ("new entry", None), field=2)

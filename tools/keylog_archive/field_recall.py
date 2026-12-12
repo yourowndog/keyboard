@@ -43,6 +43,11 @@ LONG_DIGITS = re.compile(r"\d{8,}")
 ADDRESSY = re.compile(r"@|://|www\.", re.I)
 SPACE = re.compile(r"\s+")
 
+# Recall chips show the moment a field opens, so an app has to be one where Sam asked
+# for them. Search boxes elsewhere (a browser, Reddit) hold history nobody wants
+# offered on screen. Add an app here once Sam asks for it; --all-apps is for study.
+DEFAULT_APPS = frozenset({"com.samsara.driver", "com.Slack"})
+
 DEFAULT_MIN_DAYS = 2
 DEFAULT_PER_FIELD = 24
 DEFAULT_PER_APP = 24
@@ -59,7 +64,7 @@ def rows(path: Path):
                 continue
 
 
-def field_visits(events) -> dict[tuple, list[dict]]:
+def field_visits(events, apps=DEFAULT_APPS) -> dict[tuple, list[dict]]:
     """Group v4 slots by (stream, session, input session, app, field id, hint): one group per field visit."""
     visits: dict[tuple, list[dict]] = defaultdict(list)
     for e in events:
@@ -67,7 +72,7 @@ def field_visits(events) -> dict[tuple, list[dict]]:
             continue
         ctx = e.get("ctx") or {}
         app = ctx.get("app")
-        if not app:
+        if not app or (apps is not None and app not in apps):
             continue
         if (ctx.get("inputVariation") or "").lower() in LITERAL_VARIATIONS:
             continue
@@ -130,9 +135,10 @@ def clean_entry(text: str) -> str:
 
 
 def build(events, today: date | None = None, min_days: int = DEFAULT_MIN_DAYS,
-          per_field: int = DEFAULT_PER_FIELD, per_app: int = DEFAULT_PER_APP) -> list[tuple[str, str, str, float]]:
-    """Return (app, hint, entry, weight) rows, best first within each field."""
-    visits = field_visits(events)
+          per_field: int = DEFAULT_PER_FIELD, per_app: int = DEFAULT_PER_APP,
+          apps=DEFAULT_APPS) -> list[tuple[str, str, str, float]]:
+    """Return (app, hint, entry, weight) rows, best first within each field. ``apps=None`` means every app."""
+    visits = field_visits(events, apps)
     # (app, hint, lowered entry) -> forms, days, weight
     forms: dict[tuple, Counter] = defaultdict(Counter)
     days: dict[tuple, set] = defaultdict(set)
@@ -204,13 +210,12 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True, help="where to write field_recall.tsv")
     ap.add_argument("--min-days", type=int, default=DEFAULT_MIN_DAYS)
     ap.add_argument("--app", action="append", default=None,
-                    help="only these packages (repeatable); default: every app in the build")
+                    help="only these packages (repeatable); default: " + ", ".join(sorted(DEFAULT_APPS)))
+    ap.add_argument("--all-apps", action="store_true", help="every app in the build (for study, not for shipping)")
     args = ap.parse_args()
     events = rows(args.build / "events.jsonl.gz")
-    if args.app:
-        wanted = set(args.app)
-        events = (e for e in events if ((e.get("ctx") or {}).get("app")) in wanted)
-    out = build(events, min_days=args.min_days)
+    apps = None if args.all_apps else (frozenset(args.app) if args.app else DEFAULT_APPS)
+    out = build(events, min_days=args.min_days, apps=apps)
     write_tsv(out, args.out)
     apps = Counter(r[0] for r in out if r[1] != "*")
     print(f"wrote {len(out)} rows to {args.out}")
