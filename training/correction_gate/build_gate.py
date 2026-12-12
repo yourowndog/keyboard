@@ -71,7 +71,7 @@ def read_counts(path):
             if r.get('input') == 'PASTE':
                 continue
             rows.append((r.get('sess') or '', r['ts'], r['day'], r['split'], norm(r.get('word'))))
-    rows.sort()
+    rows.sort(key=lambda r: (r[0], r[1]))
     uni = collections.defaultdict(collections.Counter)
     bi = collections.defaultdict(collections.Counter)
     split_of = {}
