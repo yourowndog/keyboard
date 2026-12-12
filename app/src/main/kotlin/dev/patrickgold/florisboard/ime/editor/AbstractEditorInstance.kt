@@ -305,6 +305,7 @@ abstract class AbstractEditorInstance(context: Context) {
     protected fun rawResetBuffers() {
         rawWord.setLength(0)
         rawLine.setLength(0)
+        rawRevert = null
     }
 
     /**
@@ -318,30 +319,40 @@ abstract class AbstractEditorInstance(context: Context) {
     /** Overridden by [EditorInstance] to consult the user preference. Off by default. */
     protected open fun rawAutoCorrectEnabled(): Boolean = false
 
-    private val rawShellChars = "/\\|&;<>$`*~=%{}[]()'\"".toSet()
+    private fun rawLineIsCorrectable(): Boolean = RawEditorCorrection.lineIsCorrectable(rawLine.toString())
 
-    /** An apostrophe between letters is prose (`it's`, `don't`), not shell quoting. */
-    private val inWordApostrophe = Regex("""(?<=\p{L})['’](?=\p{L})""")
+    private fun rawWordIsCorrectable(): Boolean = RawEditorCorrection.wordIsCorrectable(rawWord.toString())
 
     /**
-     * True only when the current line is ordinary prose. Any hint of shell syntax, a leading
-     * flag or path, or a line still on its first word disqualifies it.
+     * The last raw auto-correction, kept until anything else reaches the terminal, so the next
+     * backspace can take it back. The terminal's text cannot be read, so the rich-editor undo
+     * (which checks the text before the cursor) never fires there.
      */
-    private fun rawLineIsCorrectable(): Boolean {
-        val line = rawLine.toString().replace(inWordApostrophe, "")
-        if (line.isBlank()) return false
-        // Still typing the first word of the line: that is the command name.
-        if (line.trimStart().none { it == ' ' }) return false
-        if (line.any { it in rawShellChars }) return false
-        if (Regex("""(^|\s)-{1,2}\S""").containsMatchIn(line)) return false
-        if (Regex("""(^|\s)\.{1,2}\S""").containsMatchIn(line)) return false
-        if (Regex("""\d""").containsMatchIn(line)) return false
-        return true
-    }
+    private data class RawRevert(val corrected: String, val original: String, val separator: String)
+    private var rawRevert: RawRevert? = null
 
-    private fun rawWordIsCorrectable(): Boolean {
-        val word = rawWord.toString()
-        return word.length >= 2 && word.all { it.isLetter() }
+    /**
+     * Undo the raw auto-correction that was just committed: delete "corrected + separator" and
+     * put back "typed + separator". Returns false when there is nothing to undo, so the caller
+     * deletes one character as usual.
+     */
+    protected fun rawTryRevertAutoCorrect(): Boolean {
+        if (!activeInfo.isRawInputEditor) return false
+        val revert = rawRevert ?: return false
+        rawRevert = null
+        val ic = currentInputConnection() ?: return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(revert.corrected.length + revert.separator.length, 0)
+        val ok = ic.commitText(revert.original + revert.separator, 1)
+        ic.endBatchEdit()
+        if (ok) {
+            val keep = max(0, rawLine.length - revert.corrected.length - revert.separator.length)
+            rawLine.setLength(keep)
+            rawLine.append(revert.original).append(revert.separator)
+            rawWord.setLength(0)
+            autoCorrectUndoState = null
+        }
+        return ok
     }
 
     /** Feed the suggestion pipeline from our own buffers, since there is no composing region. */
@@ -368,6 +379,7 @@ abstract class AbstractEditorInstance(context: Context) {
         if (!rawAutoCorrectEnabled()) {
             return ic.commitText(text, 1)
         }
+        rawRevert = null
         val isWordSeparator = text.length == 1 && (text == " " || text == "\n" || ".,;:!?".contains(text))
         if (!isWordSeparator) {
             val committed = ic.commitText(text, 1)
@@ -385,6 +397,7 @@ abstract class AbstractEditorInstance(context: Context) {
         val typed = rawWord.toString()
         val corrected = if (rawWordIsCorrectable() && rawLineIsCorrectable()) {
             nlpManager.getAutoCommitCandidate()?.text?.toString()
+                ?.takeIf { RawEditorCorrection.acceptsCorrection(typed, it) }
         } else {
             null
         }
@@ -398,6 +411,7 @@ abstract class AbstractEditorInstance(context: Context) {
                     )
                     rawLine.setLength(max(0, rawLine.length - typed.length))
                     rawLine.append(corrected)
+                    if (text != "\n") rawRevert = RawRevert(corrected, typed, text)
                 }
             }
         } else {
@@ -415,6 +429,7 @@ abstract class AbstractEditorInstance(context: Context) {
     /** Keep the raw buffers in step with a backspace. Called from [EditorInstance.deleteBackwards]. */
     protected fun rawHandleBackspace() {
         if (!activeInfo.isRawInputEditor) return
+        rawRevert = null
         if (rawWord.isNotEmpty()) rawWord.setLength(rawWord.length - 1)
         if (rawLine.isNotEmpty()) rawLine.setLength(rawLine.length - 1)
         rawSuggest()
@@ -958,6 +973,12 @@ abstract class AbstractEditorInstance(context: Context) {
     fun sendDownUpKeyEvent(keyEventCode: Int, metaState: Int = meta(), count: Int = 1): Boolean {
         if (count < 1) return false
         val ic = currentInputConnection() ?: return false
+        // Enter, Tab, arrows and Ctrl chords end or move within the terminal line, so what we
+        // tracked as "the line so far" no longer matches it. Start over: the next word is treated
+        // as a command name again. A plain backspace keeps the buffers (rawHandleBackspace trims
+        // them); Ctrl+Backspace deletes a whole word, so it resets them and any pending undo.
+        val plainBackspace = keyEventCode == KeyEvent.KEYCODE_DEL && metaState == meta()
+        if (activeInfo.isRawInputEditor && !plainBackspace) rawResetBuffers()
         ic.beginBatchEdit()
         val eventTime = SystemClock.uptimeMillis()
         if (metaState and KeyEvent.META_CTRL_ON != 0) {
