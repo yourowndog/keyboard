@@ -23,6 +23,9 @@ import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.nlp.NeuralScorer
+import dev.patrickgold.florisboard.ime.nlp.gate.CorrectionGate
+import dev.patrickgold.florisboard.ime.nlp.gate.CorrectionGateAsset
+import dev.patrickgold.florisboard.ime.nlp.gate.GateTap
 import dev.patrickgold.florisboard.ime.nlp.SuggestionRequest
 import dev.patrickgold.florisboard.ime.nlp.SpellingProvider
 import dev.patrickgold.florisboard.ime.nlp.SmolLMClient
@@ -67,6 +70,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
 
     private var ngramEngine: dev.patrickgold.florisboard.ime.nlp.NgramSuggestionEngine? = null
     private var neuralScorer: NeuralScorer? = null
+    @Volatile private var correctionGate: CorrectionGate? = null
+    private var correctionGateLoadAttempted = false
 
     /**
      * Rate limit for re-attempting the engine load from suggest() after a
@@ -144,6 +149,13 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 dev.patrickgold.florisboard.lib.devtools.flogError { "Failed to load NgramEngine: ${e.message}" }
             }
             dev.patrickgold.florisboard.ime.nlp.MemProfiler.log("provider:ngram_load_done")
+        }
+
+        if (!correctionGateLoadAttempted &&
+            dev.patrickgold.florisboard.ime.nlp.shared.DictionaryRepository.isLoaded
+        ) {
+            correctionGateLoadAttempted = true
+            correctionGate = CorrectionGateAsset.load(appContext)
         }
 
         if (neuralScorer == null) {
@@ -451,6 +463,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                         policyBlockers = topPolicyBlockers,
                     )
                 }
+                if (!isPrivateSession) {
+                    correctionGate?.let { gate ->
+                        logGateShadow(gate, currentWordRaw, previousWord, suggestions)
+                    }
+                }
                 // iOS/Gboard style: Always show typed word as first suggestion
                 // When user picks this, it signals they want this exact word (INSISTED)
                 val typedWordCandidate = WordSuggestionCandidate(
@@ -591,6 +608,57 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 lnFreq = engine.unigramLogFreq[term] ?: 0.0,
                 bigramCount = if (prevWord == null) 0 else bigramTable?.getFrequency(prevWord, term) ?: 0,
             )
+        }
+    }
+
+    /**
+     * Watch-only: ask the correction gate what it would commit for this word and record it on
+     * the harvest slot next to what the engine will commit. Never changes a suggestion or a
+     * commit. Live data then decides whether the gate replaces the engine's decision
+     * (docs/autocorrect/correction-gate.md).
+     */
+    private fun logGateShadow(
+        gate: CorrectionGate,
+        typed: String,
+        previousWord: String?,
+        suggestions: List<SuggestionCandidate>,
+    ) {
+        try {
+            val trace = ComposingTouchTrace.snapshotFor(typed) ?: return
+            val taps = typed.mapIndexed { i, ch ->
+                val sample = trace.getOrNull(i)
+                GateTap(ch.lowercaseChar(), sample?.dx?.toDouble(), sample?.dy?.toDouble())
+            }
+            val enginePick = suggestions.firstOrNull { it.isEligibleForAutoCommit }?.text?.toString() ?: typed
+            val start = System.nanoTime()
+            val decision = gate.decide(
+                typedRaw = typed,
+                taps = taps,
+                prevRaw = previousWord,
+                app = dev.patrickgold.florisboard.ime.nlp.HarvestV4.currentPackageName(),
+                enginePickRaw = enginePick,
+                dictionaryWithinTwo = { word ->
+                    dev.patrickgold.florisboard.ime.nlp.shared.DictionaryRepository
+                        .findWithinTwoEdits(word, maxResults = Int.MAX_VALUE)
+                        .map { it.term }
+                },
+            ) ?: return
+            val micros = (System.nanoTime() - start) / 1000
+            dev.patrickgold.florisboard.ime.nlp.HarvestV4.gate(
+                linkedMapOf(
+                    "v" to gate.contract,
+                    "built" to gate.built,
+                    "typed" to typed.lowercase(),
+                    "pick" to decision.pick,
+                    "engine" to decision.engine,
+                    "agrees" to decision.agreesWithEngine,
+                    "cands" to decision.candidates,
+                    "margins" to decision.margins.map { Math.round(it * 1000) / 1000.0 },
+                    "us" to micros,
+                ),
+            )
+        } catch (e: Exception) {
+            Log.w("CorrectionGate", "shadow decision failed for '$typed'", e)
         }
     }
 

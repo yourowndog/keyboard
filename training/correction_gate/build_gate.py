@@ -125,7 +125,7 @@ def read_examples(path, known):
                 continue
             buf, attempts = replay(s['keys'])
             prev = (s.get('prev') or [None])[-1]
-            prev = prev.lower().strip('.,!?;:"') if prev else None
+            prev = (prev.lower().strip('.,!?;:"') or None) if prev else None
             sig = s.get('signals') or {}
             base = dict(prev=prev, day=s['day'], split=s['split'], app=s.get('app'), ts=s['ts'])
             typed = ''.join(t[0] for t in buf)
@@ -316,10 +316,32 @@ def export_trees(booster):
     return trees
 
 
-def base_margin(booster):
-    cfg = json.loads(booster.save_config())
-    p = float(cfg['learner']['learner_model_param']['base_score'])
-    return math.log(p / (1 - p)) if 0 < p < 1 else 0.0
+def tree_sum(trees, x):
+    """Evaluate exported trees the way the phone does (float32 compare)."""
+    import numpy as np
+    s = 0.0
+    for nodes in trees:
+        n = 0
+        while nodes[n][0] >= 0:
+            f, thr, yes, no, miss, _ = nodes[n]
+            v = x[f]
+            n = miss if v != v else (yes if np.float32(v) < np.float32(thr) else no)
+        s += nodes[n][5]
+    return s
+
+
+def base_margin(booster, trees, X):
+    """XGBoost's base score as a margin, recovered from the booster itself, and a check that the
+    exported trees reproduce its margins (the export is what ships)."""
+    import numpy as np
+    import xgboost as xgb
+    X = X[:2000]
+    want = booster.predict(xgb.DMatrix(X), output_margin=True)
+    got = np.array([tree_sum(trees, x) for x in X])
+    base = float(np.median(want - got))
+    err = float(np.max(np.abs(want - got - base)))
+    assert err < 1e-3, 'exported trees disagree with XGBoost by %g' % err
+    return base, err
 
 
 def build_tables(dic, day_uni, day_bi, days, bias, apps):
@@ -476,10 +498,13 @@ def main():
     ship = build_tables(dic, day_uni, day_bi, all_days, fit_bias(ex), apps)
     outdir = os.path.join(a.out, 'gate')
     os.makedirs(outdir, exist_ok=True)
+    trees = export_trees(booster)
+    bm, bm_err = base_margin(booster, trees, Xtr)
+    report['export_max_err'] = bm_err
     gate = dict(contract=G.CONTRACT_VERSION, features=list(G.FEATURES), params=ship.P,
                 apps=ship.APPS, bias={c: list(v) for c, v in sorted(ship.BIAS.items())},
                 two=sorted(G.TWO), decoder_top=G.DECODER_TOP, literal_bias=chosen,
-                base_margin=base_margin(booster), trees=export_trees(booster),
+                base_margin=bm, trees=trees,
                 built=report['built'], dataset=report['dataset'])
     json.dump(gate, open(os.path.join(outdir, 'gate.json'), 'w'), separators=(',', ':'))
     with open(os.path.join(outdir, 'unigrams.tsv'), 'w') as f:
