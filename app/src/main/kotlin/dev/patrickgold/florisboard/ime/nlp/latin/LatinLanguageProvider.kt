@@ -645,6 +645,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             ) ?: return
             val micros = (System.nanoTime() - start) / 1000
             dev.patrickgold.florisboard.ime.nlp.HarvestV4.gate(
+                typed,
                 linkedMapOf(
                     "v" to gate.contract,
                     "built" to gate.built,

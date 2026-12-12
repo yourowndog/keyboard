@@ -74,6 +74,34 @@ class HarvestV4StateTest {
     }
 
     @Test
+    fun `gate verdict attaches only to the open slot it was computed for`() {
+        val rows = mutableListOf<Map<String, Any?>>()
+        val state = HarvestV4State(
+            emit = { _, _, _, fields -> rows += fields.toMap() },
+            clockMs = { 5_000L },
+            timestamp = { "t$it" },
+        )
+        state.attach(context(), restarting = false, sessionId = "sess")
+        state.gate("x", mapOf("pick" to "x"))   // no open slot: dropped, opens nothing
+        state.typed("teh")
+        state.gate("teh", mapOf("pick" to "the"))
+        state.gate("te", mapOf("pick" to "te"))  // stale prefix finishing late: dropped
+        state.commit("the", HarvestRoute.AUTO_APPLIED, autoFrom = "teh")
+        state.gate("teh", mapOf("pick" to "late"))  // after commit: dropped
+        state.typed("cat")
+        state.commit("cat", HarvestRoute.TYPED_THROUGH)
+        state.finish()
+
+        assertEquals(2, rows.size)
+        @Suppress("UNCHECKED_CAST")
+        val first = rows[0].getValue("shadow") as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val second = rows[1].getValue("shadow") as Map<String, Any?>
+        assertEquals(mapOf("pick" to "the"), first["gate"])
+        assertNull(second["gate"])
+    }
+
+    @Test
     fun `bar pick records rank and reachability`() {
         val rows = mutableListOf<Map<String, Any?>>()
         val state = HarvestV4State(
