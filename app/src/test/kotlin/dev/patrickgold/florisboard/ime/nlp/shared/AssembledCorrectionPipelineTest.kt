@@ -129,6 +129,18 @@ class AssembledCorrectionPipelineTest {
     }
 
     @Test
+    fun samsOwnAbbreviationsNeverAutoReplace() {
+        // Harvest 2026-12: AV -> AVG and BTO were undone again and again, typed in caps lock.
+        for (typed in listOf("AV", "av", "BTO", "bto", "MCP", "mcp")) {
+            assertTrue(PersonalPreferences.isProtectedFromAutocorrect(typed), "'$typed' is protected")
+            val outcome = runPipeline(typed)
+            if (outcome.top != null && !outcome.top.equals(typed, ignoreCase = true)) {
+                assertFalse(outcome.topCommits, "'$typed' must never be auto-replaced (top='${outcome.top}')")
+            }
+        }
+    }
+
+    @Test
     fun shortcutAssemblyUsesRealAssetsAndPersonalVetoes() {
         val packagedProtectedForms = packagedAsset("ime/dict/protected_forms.txt")
             .readLines()

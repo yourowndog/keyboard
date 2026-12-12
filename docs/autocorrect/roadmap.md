@@ -526,6 +526,12 @@ From `harvest.py` over 2026-11-14 to 2026-12-10 (44,758 words, 55% dictated,
    common words. Then check the space bar's hit area against `kb`.
 4. **Lexicon and block list from `lexicon_candidates.tsv`.** `bto` undone 20
    times, `idk` typed 36 times on 10 days, `av`→`AVG` undone 6 of 11.
+   *Done 2026-12-12 for `av`, `bto`, `mcp`:* the lexicon already held all three,
+   but Sam types them in caps lock and the rival test classes them as typos of
+   `as`, `to` and `map`, so they now sit in `ProtectedVocabulary.BUILT_IN_FORMS`
+   (`idk` already did; the harvest only listed it because `harvest.py` misread
+   the lexicon's line tags as words). Open: the rival test still overrides `l`
+   (undone) entries, so other abbreviations Sam confirms go to the same list.
 5. **App-aware confidence and vocabulary.** Undo rates near 20% in Slack and
    the Claude app against 8-9% in messaging; `app_vocab.tsv` holds per-app
    distinctive words as the seed for a build-time per-app boost and an app

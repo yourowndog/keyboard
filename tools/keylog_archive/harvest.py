@@ -123,6 +123,20 @@ def load_wordlist(path: Path | None, text: str | None = None) -> dict[str, int]:
     return out
 
 
+def load_lexicon(path: Path | None) -> set[str]:
+    """Words in a personal lexicon asset (`c word count` and `l word` lines)."""
+    if not path or not path.is_file():
+        return set()
+    out = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2 and parts[0] in ("c", "l"):
+            w = parts[1].strip().lower()
+            if w:
+                out.add(w)
+    return out
+
+
 def load_dictionary(path: Path | None) -> dict[str, int]:
     if path and path.is_file():
         return load_wordlist(path)
@@ -600,7 +614,7 @@ def main() -> int:
         since = (date.fromisoformat(until) - timedelta(days=30)).isoformat()
 
     dictionary = load_dictionary(args.dict)
-    lexicon = set(load_wordlist(args.lexicon)) if args.lexicon and args.lexicon.is_file() else set()
+    lexicon = load_lexicon(args.lexicon)
     if not dictionary:
         sys.stderr.write("warning: no dictionary found; unknown-word sections will be noisy\n")
 
