@@ -343,6 +343,13 @@ class HarvestTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_lexicon_reads_word_lines_not_line_tags(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "lexicon.tsv"
+            p.write_text("c\tidk\t164\nl\tbto\nr\tbto\tto\n", encoding="utf-8")
+            self.assertEqual(harvest.load_lexicon(p), {"idk", "bto"})
+        self.assertEqual(harvest.load_lexicon(None), set())
+
     def test_split_join_finds_missed_spaces_only(self):
         common = {"wow", "thats", "more", "and", "i", "baby"}
         self.assertEqual(harvest.split_join("wowthats", common), ("wow", "thats"))
