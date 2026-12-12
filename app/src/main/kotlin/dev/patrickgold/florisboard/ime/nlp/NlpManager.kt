@@ -328,6 +328,7 @@ class NlpManager(context: Context) {
             if (result.suggestionsApplied) scope.launch { assembleCandidates() }
             return
         }
+        val recall = recallCandidates(content)
         scope.launch {
             val emojiSuggestions = when {
                 prefs.emoji.suggestionEnabled.get() -> {
@@ -415,6 +416,7 @@ class NlpManager(context: Context) {
                 val result = suggestionFence.commitSuggest(
                     seq = reqSeq,
                     candidates = buildList {
+                        addAll(recall)
                         addAll(emojiSuggestions)
                         addAll(suggestions)
                     },
@@ -431,6 +433,24 @@ class NlpManager(context: Context) {
                 }
             }
         }
+    }
+
+    /**
+     * Whole entries this person keeps typing into the focused app field (see
+     * [dev.patrickgold.florisboard.ime.nlp.shared.FieldRecall]), shown ahead of the word
+     * suggestions. Three in an empty field, where they are the whole point; two once typing has
+     * started, so the typed word and its corrections keep their place on the strip.
+     */
+    private fun recallCandidates(content: EditorContent): List<RecallCandidate> {
+        if (keyboardManager.activeState.isIncognitoMode) return emptyList()
+        if (content.selection.isSelectionMode) return emptyList()
+        val info = editorInstance.activeInfo
+        if (info.imeOptions.flagNoPersonalizedLearning) return emptyList()
+        val before = content.textBeforeSelection
+        val limit = if (before.isBlank()) 3 else 2
+        return dev.patrickgold.florisboard.ime.nlp.shared.FieldRecall
+            .lookup(info.packageName, info.base.hintText?.toString(), before, limit)
+            .map { RecallCandidate(text = it.entry, replaceLength = it.replaceLength) }
     }
 
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {

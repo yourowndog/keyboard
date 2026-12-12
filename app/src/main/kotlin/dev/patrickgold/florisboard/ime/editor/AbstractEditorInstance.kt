@@ -792,6 +792,44 @@ abstract class AbstractEditorInstance(context: Context) {
         }
     }
 
+    /**
+     * Replaces the [length] characters before the cursor with [text] in one batch edit, leaving
+     * the cursor after it. Used by recall chips, which turn a typed start ("vv") into the whole
+     * entry ("Vvm2589"). Refuses a selection, or a length that reaches past the known text.
+     */
+    fun replaceBeforeCursor(length: Int, text: String): Boolean {
+        val ic = currentInputConnection() ?: return false
+        val content = activeContent
+        val selection = content.selection
+        if (!selection.isValid || selection.isSelectionMode) return false
+        if (length < 0 || length > content.textBeforeSelection.length) return false
+        if (activeInfo.isRawInputEditor) {
+            ic.beginBatchEdit()
+            ic.finishComposingText()
+            if (length > 0) ic.deleteSurroundingText(length, 0)
+            val ok = ic.commitText(text, 1)
+            ic.endBatchEdit()
+            rawResetBuffers()
+            return ok
+        }
+        val newContent = content.generateCopy(
+            selection = EditorRange.cursor(selection.start - length + text.length),
+            textBeforeSelection = buildString {
+                append(content.textBeforeSelection.dropLast(length))
+                append(text)
+            },
+            selectedText = "",
+        )
+        expectedContentQueue.push(newContent)
+        ic.beginBatchEdit()
+        ic.finishComposingText()
+        if (length > 0) ic.deleteSurroundingText(length, 0)
+        val committed = ic.commitText(text, 1)
+        if (committed) ic.setComposingRegion(newContent.composing)
+        ic.endBatchEdit()
+        return committed
+    }
+
     fun refreshComposing() {
         val content = activeContent
         val ic = currentInputConnection()

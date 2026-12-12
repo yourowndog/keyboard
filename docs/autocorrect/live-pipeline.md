@@ -231,6 +231,36 @@ the anti-corrections.
   2026-11 harvest 722 of 978 undone corrections were real typos restored by a
   backspace while fixing something else.
 
+## Field recall
+
+Some fields get the same whole entry every time: in Samsara Driver the vehicle
+and trailer fields (`Vvm2589`, `vgx1002`, `wwf3701`), the yard (`Denison`), the
+vehicle search (`124`, `199`) and the DVIR comment (`No cams`). Word suggestions
+cannot help there, so `FieldRecall` (`nlp/shared/FieldRecall.kt`) offers the
+whole entry as a chip. Like the lexicon it is a read-only build-time asset; the
+phone learns nothing.
+
+- `tools/keylog_archive/field_recall.py --build <dataset build> --out ...`
+  writes the TSV, and `harvest.py` writes it into every harvest folder as
+  `field_recall.tsv`. Copy it to `private-assets/ime/personal/field_recall.tsv`
+  before a build. Lines: `app<TAB>hint<TAB>entry<TAB>weight`; hint `*` holds an
+  app's entries from all its fields.
+- The builder rebuilds each field visit from v4 `WORD_SLOT` events. A slot with
+  no commit char continues the same word, because Samsara drops the composing
+  text after the first letter (`D` + `enison`). An entry must come back on two
+  different days; weight is the number of days, halved every 60 days of age.
+  Visits with several dictated words are skipped (they arrive unordered), and
+  so are email/URL/password fields, secret-shaped hints, address-shaped text,
+  8+ digit runs and single plain words under five letters.
+- Fields are matched by package and hint text, not field id: React Native apps
+  renumber fields on every screen.
+- `NlpManager.recallCandidates` puts up to three chips ahead of the word
+  suggestions in an empty field, two once typing has started. A chip matches
+  the text typed since the field start or the last sentence end, ignoring case,
+  and replaces it (`vv` becomes `Vvm2589`) with no trailing space. Nothing is
+  offered in incognito, `noPersonalizedLearning` fields, literal fields or with
+  a selection. Long-pressing a chip does nothing (it is not a dictionary word).
+
 ## Phrase prediction
 
 When composing text is blank, `NlpManager` separately creates phrase candidates:

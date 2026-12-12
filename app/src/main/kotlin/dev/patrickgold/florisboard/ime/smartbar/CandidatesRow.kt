@@ -121,7 +121,10 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                     )
                 },
                 onLongPress = {
-                    if (candidate.isEligibleForUserRemoval) {
+                    if (candidate is dev.patrickgold.florisboard.ime.nlp.RecallCandidate) {
+                        // A recall entry (a plate, "No cams") is not a word to add to the dictionary.
+                        false
+                    } else if (candidate.isEligibleForUserRemoval) {
                         nlpManager.removeSuggestion(subtypeManager.activeSubtype, candidate)
                     } else {
                         // If it's not eligible for removal (e.g. a dictionary word or raw input),

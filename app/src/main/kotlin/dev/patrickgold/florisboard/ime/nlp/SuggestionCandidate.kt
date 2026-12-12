@@ -197,3 +197,20 @@ data class AddressChipCandidate(
     override val icon: ImageVector? = null
     override val sourceProvider: SuggestionProvider? = null
 }
+
+/**
+ * A strip chip that types a whole entry the person keeps typing into this app field (a plate, a
+ * unit number, "No cams"), replacing the [replaceLength] characters already typed toward it. See
+ * [dev.patrickgold.florisboard.ime.nlp.shared.FieldRecall].
+ */
+data class RecallCandidate(
+    override val text: CharSequence,
+    val replaceLength: Int,
+) : SuggestionCandidate {
+    override val secondaryText: CharSequence? = null
+    override val confidence: Double = 1.0
+    override val isEligibleForAutoCommit: Boolean = false
+    override val isEligibleForUserRemoval: Boolean = false
+    override val icon: ImageVector? = null
+    override val sourceProvider: SuggestionProvider? = null
+}
