@@ -43,6 +43,11 @@ LONG_DIGITS = re.compile(r"\d{8,}")
 ADDRESSY = re.compile(r"@|://|www\.", re.I)
 SPACE = re.compile(r"\s+")
 
+# Recall chips show the moment a field opens, so an app has to be one where Sam asked
+# for them. Search boxes elsewhere (a browser, Reddit) hold history nobody wants
+# offered on screen. Add an app here once Sam asks for it; --all-apps is for study.
+DEFAULT_APPS = frozenset({"com.samsara.driver", "com.Slack"})
+
 DEFAULT_MIN_DAYS = 2
 DEFAULT_PER_FIELD = 24
 DEFAULT_PER_APP = 24
@@ -59,22 +64,23 @@ def rows(path: Path):
                 continue
 
 
-def field_visits(events) -> dict[tuple, list[dict]]:
-    """Group v4 slots by (stream, session, app, field id, hint): one group per field visit."""
+def field_visits(events, apps=DEFAULT_APPS) -> dict[tuple, list[dict]]:
+    """Group v4 slots by (stream, session, input session, app, field id, hint): one group per field visit."""
     visits: dict[tuple, list[dict]] = defaultdict(list)
     for e in events:
         if e.get("type") != "WORD_SLOT":
             continue
         ctx = e.get("ctx") or {}
         app = ctx.get("app")
-        if not app:
+        if not app or (apps is not None and app not in apps):
             continue
         if (ctx.get("inputVariation") or "").lower() in LITERAL_VARIATIONS:
             continue
         hint = (ctx.get("hint") or "").strip()
         if hint and SECRET_HINT.search(hint):
             continue
-        key = (e.get("_stream"), e.get("sess"), app, ctx.get("fieldId"), hint)
+        # inputSession rotates on every attach to a field; sess only when the app changes.
+        key = (e.get("_stream"), e.get("sess"), ctx.get("inputSession"), app, ctx.get("fieldId"), hint)
         visits[key].append(e)
     return visits
 
@@ -83,9 +89,10 @@ def rebuild_text(slots: list[dict]) -> str | None:
     """What was typed into the field, from its slots in order.
 
     A slot's ``commitChar`` is what ended it: a space or punctuation joins the next
-    slot after it, and no commit char means the field dropped the composing text
-    mid-word (Samsara does this after the first letter), so the next slot continues
-    the same word: ``D`` + ``enison`` -> ``Denison``. Several dictated words share
+    slot after it. An abandoned slot with no commit char means the field dropped
+    the composing text mid-word (Samsara does this after the first letter), so the
+    next slot continues the same word: ``D`` + ``enison`` -> ``Denison``. Any other
+    slot without one (a glide, a bar pick, a recall chip) was followed by a space. Several dictated words share
     one timestamp and arrive unordered, so a visit with more than one voice slot is
     left out rather than guessed.
     """
@@ -102,6 +109,8 @@ def rebuild_text(slots: list[dict]) -> str | None:
         cc = o.get("commitChar")
         if cc:
             out.append(" " if cc.isspace() else cc + " ")
+        elif o.get("route") != "ABANDONED":
+            out.append(" ")
     text = SPACE.sub(" ", "".join(out)).strip()
     return text or None
 
@@ -126,14 +135,15 @@ def clean_entry(text: str) -> str:
 
 
 def build(events, today: date | None = None, min_days: int = DEFAULT_MIN_DAYS,
-          per_field: int = DEFAULT_PER_FIELD, per_app: int = DEFAULT_PER_APP) -> list[tuple[str, str, str, float]]:
-    """Return (app, hint, entry, weight) rows, best first within each field."""
-    visits = field_visits(events)
+          per_field: int = DEFAULT_PER_FIELD, per_app: int = DEFAULT_PER_APP,
+          apps=DEFAULT_APPS) -> list[tuple[str, str, str, float]]:
+    """Return (app, hint, entry, weight) rows, best first within each field. ``apps=None`` means every app."""
+    visits = field_visits(events, apps)
     # (app, hint, lowered entry) -> forms, days, weight
     forms: dict[tuple, Counter] = defaultdict(Counter)
     days: dict[tuple, set] = defaultdict(set)
     last_day: dict[tuple, str] = {}
-    for (_, _, app, _, hint), slots in visits.items():
+    for (_, _, _, app, _, hint), slots in visits.items():
         text = rebuild_text(slots)
         if not text:
             continue
@@ -200,13 +210,12 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True, help="where to write field_recall.tsv")
     ap.add_argument("--min-days", type=int, default=DEFAULT_MIN_DAYS)
     ap.add_argument("--app", action="append", default=None,
-                    help="only these packages (repeatable); default: every app in the build")
+                    help="only these packages (repeatable); default: " + ", ".join(sorted(DEFAULT_APPS)))
+    ap.add_argument("--all-apps", action="store_true", help="every app in the build (for study, not for shipping)")
     args = ap.parse_args()
     events = rows(args.build / "events.jsonl.gz")
-    if args.app:
-        wanted = set(args.app)
-        events = (e for e in events if ((e.get("ctx") or {}).get("app")) in wanted)
-    out = build(events, min_days=args.min_days)
+    apps = None if args.all_apps else (frozenset(args.app) if args.app else DEFAULT_APPS)
+    out = build(events, min_days=args.min_days, apps=apps)
     write_tsv(out, args.out)
     apps = Counter(r[0] for r in out if r[1] != "*")
     print(f"wrote {len(out)} rows to {args.out}")

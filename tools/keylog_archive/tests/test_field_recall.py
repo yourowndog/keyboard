@@ -36,6 +36,16 @@ class RebuildTest(unittest.TestCase):
         self.assertEqual("No cams", field_recall.rebuild_text(
             visit("a", "2026-09-01", ("No", " "), ("cams", None), hint="Enter Comment *")))
 
+    def test_picked_words_without_commit_char_keep_their_space(self):
+        self.assertEqual("No cams", field_recall.rebuild_text(
+            visit("a", "2026-09-01", ("No", None), ("cams", None), route="BAR_PICK")))
+
+    def test_separate_attachments_are_separate_visits(self):
+        ev = visit("a", "2026-09-01", ("On site", None)) + visit("a", "2026-09-01", ("Copy that", None))
+        for i, e in enumerate(ev):
+            e["ctx"]["inputSession"] = i
+        self.assertEqual(2, len(field_recall.field_visits(ev)))
+
     def test_many_voice_slots_are_not_guessed(self):
         v = visit("a", "2026-09-01", ("Mud", None), ("flap", None), route="VOICE")
         self.assertIsNone(field_recall.rebuild_text(v))
@@ -68,6 +78,13 @@ class BuildTest(unittest.TestCase):
         flat = {e for _, _, e, _ in rows}
         for leaked in ("ss4966", "ok", "sam@example.com", "hunter22", "482913", "5551234567"):
             self.assertNotIn(leaked, flat)
+
+    def test_only_chosen_apps(self):
+        ev = []
+        for i, day in enumerate(["2026-09-01", "2026-09-02"]):
+            ev += visit(f"r{i}", day, ("private search", None), app="com.reddit.frontpage")
+        self.assertEqual([], field_recall.build(ev))
+        self.assertTrue(field_recall.build(ev, apps=None))
 
     def test_recent_days_weigh_more(self):
         old = visit("o1", "2026-01-01", ("old entry", None)) + visit("o2", "2026-01-02", ("old entry", None))
