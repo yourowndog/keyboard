@@ -46,6 +46,12 @@ class RebuildTest(unittest.TestCase):
             e["ctx"]["inputSession"] = i
         self.assertEqual(2, len(field_recall.field_visits(ev)))
 
+    def test_plates_are_uppercased(self):
+        self.assertEqual("VVM2589", field_recall.clean_entry("Vvm2589"))
+        self.assertEqual("124", field_recall.clean_entry("124"))
+        self.assertEqual("No cams", field_recall.clean_entry("No cams"))
+        self.assertEqual("10-4", field_recall.clean_entry("10-4"))
+
     def test_many_voice_slots_are_not_guessed(self):
         v = visit("a", "2026-09-01", ("Mud", None), ("flap", None), route="VOICE")
         self.assertIsNone(field_recall.rebuild_text(v))
@@ -72,9 +78,9 @@ class BuildTest(unittest.TestCase):
     def test_build(self):
         rows = field_recall.build(self.events(), today=date(2026, 10, 1))
         by_field = {(a, h): [e for a2, h2, e, _ in rows if (a2, h2) == (a, h)] for a, h, _, _ in rows}
-        self.assertEqual(["Denison", "Vvm2589"], by_field[(SAMSARA, "")])
+        self.assertEqual(["Denison", "VVM2589"], by_field[(SAMSARA, "")])
         self.assertEqual(["No cams"], by_field[(SAMSARA, "Enter Comment *")])
-        self.assertEqual(["Denison", "No cams", "Vvm2589"], by_field[(SAMSARA, "*")])
+        self.assertEqual(["Denison", "No cams", "VVM2589"], by_field[(SAMSARA, "*")])
         flat = {e for _, _, e, _ in rows}
         for leaked in ("ss4966", "ok", "sam@example.com", "hunter22", "482913", "5551234567"):
             self.assertNotIn(leaked, flat)
