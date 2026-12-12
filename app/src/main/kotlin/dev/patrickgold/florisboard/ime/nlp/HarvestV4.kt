@@ -276,14 +276,19 @@ internal class HarvestV4State(
     }
 
     /**
-     * The correction gate's watch-only verdict for the word being typed (latest keystroke wins).
-     * Kept under shadow.gate so the slot carries it next to the outcome.
+     * The correction gate's watch-only verdict for [typed], kept under shadow.gate so the slot
+     * carries it next to the outcome. Suggestion passes run concurrently and can finish after the
+     * word moved on, so a verdict attaches only to the open, uncommitted slot whose text is still
+     * exactly [typed]: a stale prefix or a finished word's verdict is dropped, never written onto
+     * the next word.
      */
     @Synchronized
-    fun gate(record: Map<String, Any?>) {
+    fun gate(typed: String, record: Map<String, Any?>) {
         val app = context ?: return
         if (app.isHarvestBlocked) return
-        val slot = current ?: openSlot()
+        val slot = current ?: return
+        if (slot.outcome != null) return
+        if (!slot.logicalText.toString().equals(typed, ignoreCase = true)) return
         slot.shadow = LinkedHashMap(slot.shadow).apply { put("gate", record) }
     }
 
@@ -642,7 +647,7 @@ object HarvestV4 {
         neuralMargin, wouldFire, agrees, policyBlockers,
     )
 
-    fun gate(record: Map<String, Any?>) = state.gate(record)
+    fun gate(typed: String, record: Map<String, Any?>) = state.gate(typed, record)
     fun currentPackageName(): String? = state.currentPackageName()
 
     fun commit(
