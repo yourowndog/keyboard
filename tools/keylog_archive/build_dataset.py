@@ -183,6 +183,8 @@ def typing_example(obj: dict, uid: str, day: str, split: str, ts_utc: str | None
         "predRank": out.get("predRank"),
         "signals": obj["signals"],
         "quality": label_quality(obj),
+        # Correction gate's watch-only verdict at the last keystroke (null before it shipped).
+        "gate": (obj.get("shadow") or {}).get("gate"),
     }
 
 

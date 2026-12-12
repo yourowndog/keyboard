@@ -387,6 +387,12 @@ Training framework: PyTorch → ONNX, as `training/` already does. JAX would
 train fast on Titan but still has to be exported for the phone, so it buys
 nothing at inference.
 
+*2026-12-12:* the boosted-tree correction gate over the decoder's candidates
+(touch channel + personal bigram LM, no LSTM) ships watch-only; see
+`correction-gate.md`. It beat the engine port on held-out days (known words
+changed 0.5% to 0.0%, auto-corrections that stuck 79.1% to 84.5%, unknown
+words left alone 31.6% to 75.4%). Going live waits on its shadow log.
+
 The existing ONNX gate (`neural-scorer.md`) stays as it is until step 5
 replaces it; its `agrees` semantics defect (12,441 events) is moot once the
 decoder owns the decision.

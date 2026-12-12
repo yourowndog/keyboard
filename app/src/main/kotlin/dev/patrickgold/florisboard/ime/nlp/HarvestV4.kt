@@ -261,6 +261,7 @@ internal class HarvestV4State(
         val app = context ?: return
         if (app.isHarvestBlocked) return
         val slot = current ?: openSlot()
+        val gate = slot.shadow["gate"]
         slot.shadow = linkedMapOf(
             "heuristicTop" to heuristicTop,
             "heuristicRanked" to heuristicRanked,
@@ -271,7 +272,23 @@ internal class HarvestV4State(
             "agrees" to agrees,
             "policyBlockers" to policyBlockers,
         )
+        if (gate != null) slot.shadow = LinkedHashMap(slot.shadow).apply { put("gate", gate) }
     }
+
+    /**
+     * The correction gate's watch-only verdict for the word being typed (latest keystroke wins).
+     * Kept under shadow.gate so the slot carries it next to the outcome.
+     */
+    @Synchronized
+    fun gate(record: Map<String, Any?>) {
+        val app = context ?: return
+        if (app.isHarvestBlocked) return
+        val slot = current ?: openSlot()
+        slot.shadow = LinkedHashMap(slot.shadow).apply { put("gate", record) }
+    }
+
+    @Synchronized
+    fun currentPackageName(): String? = context?.packageName
 
     @Synchronized
     fun commit(
@@ -624,6 +641,9 @@ object HarvestV4 {
         heuristicTop, heuristicRanked, neuralTop, neuralRanked,
         neuralMargin, wouldFire, agrees, policyBlockers,
     )
+
+    fun gate(record: Map<String, Any?>) = state.gate(record)
+    fun currentPackageName(): String? = state.currentPackageName()
 
     fun commit(
         final: String,
