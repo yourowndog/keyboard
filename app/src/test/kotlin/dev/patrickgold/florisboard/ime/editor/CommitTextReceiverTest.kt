@@ -35,4 +35,19 @@ class CommitTextReceiverTest {
         assertEquals(CommitTextOutcome.ERROR, decideCommitText(null, hasField = true) { true })
         assertEquals(CommitTextOutcome.ERROR, decideCommitText("x", hasField = true) { throw IllegalStateException() })
     }
+
+    @Test
+    fun `voice toggle and status outcomes`() {
+        assertEquals(VoiceToggleOutcome(1, "recording"), decideVoice(true, true, { "recording" }, { error("no") }))
+        assertEquals(VoiceToggleOutcome(1, "idle"), decideVoice(false, false, { error("no") }, { "idle" }))
+        assertEquals(VoiceToggleOutcome(2, "no_field"), decideVoice(true, false, { error("no") }, { "idle" }))
+        assertEquals(VoiceToggleOutcome(3, "error"), decideVoice(true, true, { error("boom") }, { "idle" }))
+    }
+
+    @Test
+    fun `voice state names follow the mic key flags`() {
+        assertEquals("recording", dev.patrickgold.florisboard.ime.keyboard.voiceStateName(true, false))
+        assertEquals("transcribing", dev.patrickgold.florisboard.ime.keyboard.voiceStateName(false, true))
+        assertEquals("idle", dev.patrickgold.florisboard.ime.keyboard.voiceStateName(false, false))
+    }
 }

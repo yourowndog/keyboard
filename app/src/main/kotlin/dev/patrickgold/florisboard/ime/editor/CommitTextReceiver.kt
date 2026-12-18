@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.editorInstance
+import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.ime.nlp.HarvestRoute
 
 /** Outcome of an external commit request, reported back as the ordered-broadcast result. */
@@ -44,6 +45,28 @@ internal fun decideCommitText(text: String?, hasField: Boolean, commit: (String)
     }
 }
 
+/** Result of a watch voice request: [resultCode] 1 ok, 2 no_field, 3 error; [data] is the voice state or reason. */
+data class VoiceToggleOutcome(val resultCode: Int, val data: String)
+
+/**
+ * Pure core of the VOICE_TOGGLE / VOICE_STATUS actions. [toggle] runs the mic-key path and returns
+ * the state afterwards; [status] reads the state only. A toggle needs a live input connection
+ * (the IME must be running with a focused field); a status read does not.
+ */
+internal fun decideVoice(
+    toggling: Boolean,
+    hasField: Boolean,
+    toggle: () -> String,
+    status: () -> String,
+): VoiceToggleOutcome {
+    if (toggling && !hasField) return VoiceToggleOutcome(2, "no_field")
+    return try {
+        VoiceToggleOutcome(1, if (toggling) toggle() else status())
+    } catch (_: Exception) {
+        VoiceToggleOutcome(3, "error")
+    }
+}
+
 /**
  * Commits already-transcribed text into the focused field, for the watch dictation route.
  *
@@ -59,9 +82,15 @@ class CommitTextReceiver : BroadcastReceiver() {
         const val PERMISSION = "com.brokentooth.omniboard.permission.COMMIT_TEXT"
         const val EXTRA_TEXT = "text"
         const val EXTRA_ID = "id"
+        const val ACTION_VOICE_TOGGLE = "com.brokentooth.omniboard.action.VOICE_TOGGLE"
+        const val ACTION_VOICE_STATUS = "com.brokentooth.omniboard.action.VOICE_STATUS"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_VOICE_TOGGLE || intent.action == ACTION_VOICE_STATUS) {
+            onVoice(context, intent.action == ACTION_VOICE_TOGGLE)
+            return
+        }
         if (intent.action != ACTION) return
         val outcome = try {
             val editor = context.editorInstance().value
@@ -75,5 +104,21 @@ class CommitTextReceiver : BroadcastReceiver() {
             CommitTextOutcome.ERROR
         }
         if (isOrderedBroadcast) setResult(outcome.resultCode, outcome.reason, null)
+    }
+
+    /** Runs on the main thread, where the keyboard manager and its voice state live. */
+    private fun onVoice(context: Context, toggling: Boolean) {
+        val outcome = try {
+            val km = context.keyboardManager().value
+            decideVoice(
+                toggling = toggling,
+                hasField = FlorisImeService.currentInputConnection() != null,
+                toggle = { km.toggleVoiceFromExternal() },
+                status = { km.voiceStateName() },
+            )
+        } catch (_: Exception) {
+            VoiceToggleOutcome(3, "error")
+        }
+        if (isOrderedBroadcast) setResult(outcome.resultCode, outcome.data, null)
     }
 }

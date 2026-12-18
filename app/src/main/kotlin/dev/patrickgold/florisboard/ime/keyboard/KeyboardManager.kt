@@ -397,6 +397,41 @@ class KeyboardManager(
         }
     }
 
+    /**
+     * The mic key's behaviour: idle starts a capture, recording stops it and starts transcription,
+     * transcribing is left alone, and an idle voice screen is dismissed. Shared by the key and by
+     * [toggleVoiceFromExternal] so both take exactly one path. Main thread only.
+     */
+    fun toggleVoiceInput() {
+        requestAudioPermission()
+        if (activeState.imeUiMode == ImeUiMode.VOICE) {
+            if (activeState.isRecording) {
+                stopVoiceCapture(appContext)
+            } else if (!activeState.isTranscribing) {
+                activeState.imeUiMode = ImeUiMode.TEXT
+            }
+        } else {
+            activeState.imeUiMode = ImeUiMode.VOICE
+            startVoiceCapture(appContext)
+        }
+    }
+
+    /** Current voice state as seen by the mic key: "recording", "transcribing" or "idle". */
+    fun voiceStateName(): String = voiceStateName(activeState.isRecording, activeState.isTranscribing)
+
+    /**
+     * Watch-initiated toggle. Same code path as the mic key; the only difference is that an idle
+     * voice screen left open is closed first so one press always starts a recording. Returns the
+     * state after the toggle. Main thread only.
+     */
+    fun toggleVoiceFromExternal(): String {
+        if (activeState.imeUiMode == ImeUiMode.VOICE && !activeState.isRecording && !activeState.isTranscribing) {
+            activeState.imeUiMode = ImeUiMode.TEXT
+        }
+        toggleVoiceInput()
+        return voiceStateName()
+    }
+
     private fun startVoiceCapture(context: Context) {
         voiceSessionCoordinator.startVoiceCapture()
     }
@@ -1394,19 +1429,7 @@ class KeyboardManager(
             KeyCode.IME_UI_MODE_TEXT -> activeState.imeUiMode = ImeUiMode.TEXT
             KeyCode.IME_UI_MODE_MEDIA -> activeState.imeUiMode = ImeUiMode.MEDIA
             KeyCode.IME_UI_MODE_CLIPBOARD -> activeState.imeUiMode = ImeUiMode.CLIPBOARD
-            KeyCode.VOICE_INPUT -> {
-                requestAudioPermission()
-                if (activeState.imeUiMode == ImeUiMode.VOICE) {
-                    if (activeState.isRecording) {
-                        stopVoiceCapture(appContext)
-                    } else if (!activeState.isTranscribing) {
-                        activeState.imeUiMode = ImeUiMode.TEXT
-                    }
-                } else {
-                    activeState.imeUiMode = ImeUiMode.VOICE
-                    startVoiceCapture(appContext)
-                }
-            }
+            KeyCode.VOICE_INPUT -> toggleVoiceInput()
             KeyCode.KANA_SWITCHER -> handleKanaSwitch()
             KeyCode.KANA_HIRA -> handleKanaHira()
             KeyCode.KANA_KATA -> handleKanaKata()
@@ -1756,4 +1779,11 @@ class KeyboardManager(
             )
         }
     }
+}
+
+/** Pure mapping of the keyboard's voice flags to the state name reported to the watch. */
+internal fun voiceStateName(isRecording: Boolean, isTranscribing: Boolean): String = when {
+    isRecording -> "recording"
+    isTranscribing -> "transcribing"
+    else -> "idle"
 }

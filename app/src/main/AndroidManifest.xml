@@ -81,6 +81,8 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="com.brokentooth.omniboard.action.COMMIT_TEXT"/>
+                <action android:name="com.brokentooth.omniboard.action.VOICE_TOGGLE"/>
+                <action android:name="com.brokentooth.omniboard.action.VOICE_STATUS"/>
             </intent-filter>
         </receiver>
 
