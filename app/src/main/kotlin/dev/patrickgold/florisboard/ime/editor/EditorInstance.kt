@@ -539,6 +539,20 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * session as typed first; otherwise the emoji would be logged ahead of it, or the words on
      * either side of the emoji would run together in the session and the key trace.
      */
+    /**
+     * Types a smart bar emoji prediction. The word being typed stays exactly as typed (no
+     * autocorrect, it was the word the emoji matched) and the emoji follows it after a space:
+     * "pizza" + tap = "pizza 🍕". After a finished word the emoji goes at the cursor.
+     */
+    fun commitEmojiPrediction(emoji: String): Boolean {
+        if (emoji.isEmpty() || activeInfo.isRawInputEditor) return false
+        val content = activeContent
+        val midWord = content.composing.isValid && content.composingText.isNotEmpty()
+        val before = content.textBeforeSelection
+        val needsSpace = midWord || (before.isNotEmpty() && !before.last().isWhitespace())
+        return commitEmoji(if (needsSpace) "$SPACE$emoji" else emoji)
+    }
+
     fun commitEmoji(text: String): Boolean {
         if (currentWordBuffer.isNotEmpty()) {
             val (prevWord, prevPrevWord) = getContextWords(currentWordBuffer.toString())

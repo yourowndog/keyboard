@@ -183,6 +183,25 @@ data class EmojiSuggestionCandidate(
 }
 
 /**
+ * An emoji offered for the word just typed ("pizza" -> 🍕), see
+ * [dev.patrickgold.florisboard.ime.media.emoji.EmojiIndex.predict]. Tapping it keeps the word as
+ * typed and puts the emoji after it; it never replaces the word or counts as a correction.
+ */
+data class EmojiPredictionCandidate(
+    val emoji: Emoji,
+    val forWord: String,
+) : SuggestionCandidate {
+    override val text: CharSequence = emoji.value
+    override val secondaryText: CharSequence? = null
+    override val confidence: Double = 0.0
+    override val isEligibleForAutoCommit: Boolean = false
+    override val isEligibleForUserRemoval: Boolean = false
+    override val icon: ImageVector? = null
+    override val sourceProvider: SuggestionProvider? = null
+    override val word: String get() = emoji.value
+}
+
+/**
  * A strip chip that types a fixed piece of an email address or URL (`@gmail.com`, `.io`) at the
  * cursor instead of replacing the current word. See [dev.patrickgold.florisboard.ime.editor.FieldPolicy].
  */

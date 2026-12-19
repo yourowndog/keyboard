@@ -29,6 +29,8 @@ Read:
   icon, chord, or dispatch behavior.
 - [Geometry and hitboxes](geometry-hitboxes.md) before changing widths, heights,
   spacing, row gaps, visual padding, or touch behavior.
+- [Emoji screen and emoji predictions](emoji.md) before changing the emoji
+  panel, emoji search, or the emoji offered on the smart bar.
 
 The theming guide will live under `docs/theming/`. Snygg controls presentation;
 it does not replace keyboard geometry.

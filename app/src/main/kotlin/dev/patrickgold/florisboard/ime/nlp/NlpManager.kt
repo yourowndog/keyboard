@@ -159,6 +159,8 @@ class NlpManager(context: Context) {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val clipboardSuggestionProvider = ClipboardSuggestionProvider(context)
     private val emojiSuggestionProvider = EmojiSuggestionProvider(context)
+    private val emojiIndexContext: Context = context.applicationContext ?: context
+    @Volatile private var emojiIndex: dev.patrickgold.florisboard.ime.media.emoji.LoadedEmojiIndex? = null
     private val providers = guardedByLock {
         mapOf(
             LatinLanguageProvider.ProviderId to ProviderInstanceWrapper(LatinLanguageProvider(context)),
@@ -252,6 +254,7 @@ class NlpManager(context: Context) {
     fun preload(subtype: Subtype) {
         scope.launch {
             emojiSuggestionProvider.preload(subtype)
+            emojiIndex = dev.patrickgold.florisboard.ime.media.emoji.LoadedEmojiIndex.get(emojiIndexContext, subtype.primaryLocale)
             providers.withLock { providers ->
                 subtype.nlpProviders.forEach { _, providerId ->
                     providers[providerId]?.let { provider ->
@@ -419,6 +422,10 @@ class NlpManager(context: Context) {
                         addAll(recall)
                         addAll(emojiSuggestions)
                         addAll(suggestions)
+                    }.let { list ->
+                        val prediction = if (emojiSuggestions.isEmpty()) emojiPrediction(content) else null
+                        if (prediction == null) list
+                        else EmojiPredictionPolicy.insert(list, prediction, leading = recall.size)
                     },
                     editorGeneration = editorGeneration,
                     sourceComposing = sourceComposing,
@@ -433,6 +440,21 @@ class NlpManager(context: Context) {
                 }
             }
         }
+    }
+
+    /**
+     * The emoji for the word being typed or just finished, if it has one ("pizza" -> 🍕). Off in
+     * terminals (they take no candidates) and when either emoji switch is off.
+     */
+    private fun emojiPrediction(content: EditorContent): EmojiPredictionCandidate? {
+        if (!prefs.emoji.suggestionEnabled.get() || !prefs.emoji.predictionEnabled.get()) return null
+        if (editorInstance.activeInfo.isRawInputEditor) return null
+        if (content.selection.isSelectionMode) return null
+        val loaded = emojiIndex ?: return null
+        val word = EmojiPredictionPolicy.wordFor(content.composingText, content.textBeforeSelection) ?: return null
+        val emoji = loaded.index.predict(word, limit = 1).firstOrNull() ?: return null
+        val toned = loaded.setFor(emoji).base(prefs.emoji.preferredSkinTone.get())
+        return EmojiPredictionCandidate(emoji = toned, forWord = word)
     }
 
     /**

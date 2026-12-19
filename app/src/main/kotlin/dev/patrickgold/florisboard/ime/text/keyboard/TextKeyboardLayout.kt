@@ -1181,7 +1181,8 @@ private class TextKeyboardLayoutController(
             } else {
                 null
             }
-            when {
+            // Letters typed into emoji search never reach the app, so they are not typing.
+            if (!dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.isActive) when {
                 keyName == "BKSP" -> ComposingTouchTrace.onBackspace()
                 keyName == "BKSP_WORD" -> ComposingTouchTrace.reset()
                 character != null && character.length == 1 && character[0].isLetter() ->
@@ -1189,7 +1190,7 @@ private class TextKeyboardLayoutController(
                 character == "'" -> ComposingTouchTrace.onLetter('\'', null, null)
                 character != null -> ComposingTouchTrace.reset()
             }
-            HarvestManager.recordTouch(
+            if (!dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.isActive) HarvestManager.recordTouch(
                 HarvestTouch(
                     character = character,
                     key = keyName,

@@ -382,6 +382,8 @@ class FlorisImeService : LifecycleInputMethodService() {
         super.onStartInputView(info, restarting)
         // A swipe deletion from another field must not come back here on Delete's swipe up.
         if (!restarting) dev.patrickgold.florisboard.ime.text.keyboard.DeleteSwipeUndo.clear()
+        // Emoji search typing belongs to the field it was opened in.
+        if (!restarting) dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.stop()
         if (info == null) return
         val editorInfo = FlorisEditorInfo.wrap(info)
         activeState.batchEdit {
@@ -484,6 +486,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         }
         isWindowShown = false
         dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.isWindowShown = false
+        dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.stop()
         activeState.batchEdit {
             if (!keyboardManager.hasActiveVoiceSession()) {
                 activeState.imeUiMode = ImeUiMode.TEXT

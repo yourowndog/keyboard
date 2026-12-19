@@ -331,9 +331,11 @@ fun Smartbar() {
     val smartbarEnabled by prefs.smartbar.enabled.observeAsState()
     val extendedActionsPlacement by prefs.smartbar.extendedActionsPlacement.observeAsState()
     val phraseRowEnabled by prefs.smartbar.phraseRowEnabled.observeAsState()
+    val emojiSearchQuery by dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.query.collectAsState()
 
     AnimatedVisibility(
-        visible = smartbarEnabled,
+        // Emoji search needs its field even when the smart bar is switched off.
+        visible = smartbarEnabled || emojiSearchQuery != null,
         enter = VerticalEnterTransition,
         exit = VerticalExitTransition,
     ) {
@@ -351,6 +353,15 @@ fun Smartbar() {
                     .height(totalHeight),
             ) {
                 WhisperBar(modifier = Modifier.fillMaxSize())
+            }
+        } else if (emojiSearchQuery != null) {
+            SnyggBox(
+                elementName = FlorisImeUi.Smartbar.elementName,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (phraseRowEnabled) FlorisImeSizing.smartbarHeight * 2 else FlorisImeSizing.smartbarHeight),
+            ) {
+                dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchBar(twoRows = phraseRowEnabled)
             }
         } else {
             when (extendedActionsPlacement) {
