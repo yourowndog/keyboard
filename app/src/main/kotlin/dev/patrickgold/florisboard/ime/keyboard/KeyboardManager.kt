@@ -1329,6 +1329,7 @@ class KeyboardManager(
     }
 
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
+        dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.onActivity()
         when (KeyRole.forKey(data)) {
             KeyRole.ALPHA, KeyRole.NUMBER, KeyRole.SYMBOL -> BoardMotion.onCharacterTyped()
             else -> {}

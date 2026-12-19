@@ -240,6 +240,27 @@ colours, so the theme decides what "lit" looks like. Settings → Look → Keys 
 The mockup's caps-lock glow, plate flap rotation and breathing dots are left
 out on purpose: they are glow, rotation and fades, which the grammar rules out.
 
+### Board light
+
+Sam asked on 2026-12-19 for the board to feel alive: a shimmer when it loads
+and an occasional subtle pulse. Light is the one place the board uses soft
+edges, and it is painted onto each key's own pixels only (the key is composited
+offscreen and the light drawn `SrcAtop`), so gaps and the backdrop never light.
+Code is `ime/theme/lcars/BoardLight.kt`; one frame clock drives every key and
+it stops when no light is on the board.
+
+- **Shimmer:** about 0.4 s after the window opens (once the opening sweep has
+  revealed the keys) a soft white band (launcher ink-bright, 42% at its centre,
+  128 dp wide) glints across the board from the left, slanted down to the
+  right, in 0.9 s. Follows the **Board motion** switch.
+- **Idle pulse:** when nothing has been typed for 6 s, a faint cyan ring
+  (launcher cyan, at most 26%) spreads from the spacebar to the board's edges
+  in 1.7 s and fades as it goes. The first comes about 9 s after opening, then
+  every 18 to 32 s while idle; any keystroke pushes it back. Settings → Look →
+  Keys → **Idle pulse**.
+
+Both honour Android's "Remove animations".
+
 ### Colour grammar
 
 Each accent colour means one job, and no other key uses it, so special keys can

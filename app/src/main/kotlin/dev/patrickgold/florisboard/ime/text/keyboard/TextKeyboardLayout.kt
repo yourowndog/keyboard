@@ -100,7 +100,9 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
+import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.rememberSweepPhase
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTrailShape
 import dev.patrickgold.florisboard.keyboardManager
@@ -426,12 +428,20 @@ fun TextKeyboardLayout(
         // Previews (theme editor thumbnails) keep the theme's own keys.
         val keySkin = if (isPreview) null else rememberActiveKeySkin()
         val rowEdges = remember(keyboard) { rowEdges(keyboard) }
+        // Board light (BoardLight): the opening glint and the idle pulse. One clock for every key.
+        if (!isPreview) {
+            BoardLight.boardWidthPx = keyboardWidth
+            BoardLight.boardHeightPx = keyboardHeight
+            BoardLight.density = density
+            LaunchedEffect(Unit) { BoardLight.drive() }
+        }
         for (textKey in keyboard.keys()) {
             TextKeyButton(
                 textKey, evaluator, desiredKey,
                 debugShowTouchBoundaries,
                 keySkin,
                 rowEdge = rowEdges[textKey] ?: ROW_EDGE_NONE,
+                isLightable = !isPreview,
             )
         }
 
@@ -455,6 +465,7 @@ private fun TextKeyButton(
     debugShowTouchBoundaries: Boolean,
     keySkin: KeySkin?,
     rowEdge: String,
+    isLightable: Boolean,
 ) = with(LocalDensity.current) {
     val prefs by FlorisPreferenceStore
     val activeProfileId by prefs.keyboard.activeProfileId.observeAsState()
@@ -504,6 +515,11 @@ private fun TextKeyButton(
     val openPhase = rememberSweepPhase(BoardMotion.Sweep.OPEN, keyXDp, keyYDp)
     val sweepAlpha = if (openPhase == BoardMotion.Phase.DARK) 0f else 1f
     val isOpenLit = openPhase == BoardMotion.Phase.LIT
+    val lightModifier = if (isLightable) {
+        Modifier.boardLight { key.visibleBounds.topLeft }
+    } else {
+        Modifier
+    }
     // A key skin replaces the key surface with a texture for the key's slot. Character labels are
     // still drawn by us; special-key textures carry their own art (docs/theming/key-skins.md).
     val skinTexture = keySkin?.let { skin ->
@@ -536,7 +552,8 @@ private fun TextKeyButton(
             modifier = Modifier
                 .requiredSize(size)
                 .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() }
-                .alpha(sweepAlpha),
+                .alpha(sweepAlpha)
+                .then(lightModifier),
         ) {
             val isCtrlRevealed = evaluator.state.isCtrlPressed
             val plateLabel = if (isCtrlRevealed) CtrlReveal.plateLabel(key.computedData.code) else key.hintedLabel
@@ -652,7 +669,8 @@ private fun TextKeyButton(
             modifier = Modifier
                 .requiredSize(size)
                 .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() }
-                .alpha(sweepAlpha),
+                .alpha(sweepAlpha)
+                .then(lightModifier),
             supportsBackgroundImage = true,
             backgroundOverride = skinBackground,
         ) {

@@ -1108,6 +1108,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "theme__board_motion",
             default = true,
         )
+        /** Now and then, while the board sits idle, a faint cyan ring spreads from the spacebar. */
+        val idlePulse = boolean(
+            key = "theme__idle_pulse",
+            default = true,
+        )
         /** Play animated GIF/WebP backdrops instead of showing their first frame. */
         val backdropAnimate = boolean(
             key = "theme__backdrop_animate",

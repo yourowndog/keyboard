@@ -179,6 +179,12 @@ fun ThemeScreen() = FlorisScreen {
                 title = stringRes(R.string.pref__theme__board_motion),
                 summary = stringRes(R.string.pref__theme__board_motion_summary),
             )
+            SwitchPreference(
+                prefs.theme.idlePulse,
+                icon = Icons.Default.Animation,
+                title = stringRes(R.string.pref__theme__idle_pulse),
+                summary = stringRes(R.string.pref__theme__idle_pulse_summary),
+            )
             DialogSliderPreference(
                 primaryPref = prefs.keyboard.fontSizeMultiplierPortrait,
                 secondaryPref = prefs.keyboard.fontSizeMultiplierLandscape,
