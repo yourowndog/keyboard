@@ -131,6 +131,23 @@ Successful takes enter the existing Titan archive queue. Phone audio is
 retained until Titan returns the matching checksum and the existing 24-hour
 grace period expires; Voice Inbox does not manually delete recordings.
 
+## Watch dictation receiver
+
+`ime/editor/CommitTextReceiver.kt` lets the Wrist Bridge app drive voice from a
+watch. It is an exported broadcast receiver guarded by the signature permission
+`com.brokentooth.omniboard.permission.COMMIT_TEXT`, so only an app signed with
+the same key can call it. Debug builds are signed with the build host's debug
+key, so Wrist Bridge and OmniBoard must be signed with the same one.
+
+| Action | Does | Result (ordered broadcast) |
+|---|---|---|
+| `com.brokentooth.omniboard.action.COMMIT_TEXT` | commits the `text` extra into the focused field through `commitTextIfSessionMatches` (route `VOICE`) | 1 `ok`, 2 `no_field`, 3 `error` |
+| `com.brokentooth.omniboard.action.VOICE_TOGGLE` | runs the mic key's path (`KeyboardManager.toggleVoiceFromExternal`) | 1 plus the voice state after the toggle; 2 with no focused field |
+| `com.brokentooth.omniboard.action.VOICE_STATUS` | reads the voice state only | 1 plus the voice state |
+
+The commit is rejected if the field session changes between receipt and commit.
+The voice state machine is not touched by `COMMIT_TEXT`.
+
 ## ONNX autocorrect scorer
 
 The packaged `autocorrect_v1.int8.onnx` model runs in-process through ONNX

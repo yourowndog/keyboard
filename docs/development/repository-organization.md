@@ -50,3 +50,24 @@ Do not solve clutter by creating a generic archive directory. Before removing a
 file, preserve any still-true lesson in the relevant canonical document, then
 delete the superseded source. The pre-reorganization commit archive recorded in
 the project handoff remains the recovery point for this migration.
+
+## Branches
+
+`main` is the only line of development and the line the phone builds from.
+`dev` and `device-validation` are historical; nothing builds from them.
+
+Every other branch on GitHub must have a reason to exist: an open pull
+request, or active work that has not reached one yet. Work is retired by
+merging it, or by tagging its tip `archive/<branch-name>` so the commits stay
+reachable after the branch itself goes. Agents tag but never delete branches;
+deleting is Sam's call.
+
+Pull requests are squash-merged, so a merged PR's branch usually still shows
+commits "not in main". Check the PR's merge state, not `git log main..branch`,
+before calling a branch unfinished.
+
+Work done on a fleet host (sisyphus worktrees, sleeper's checkout) is not
+landed until it is on GitHub. Any APK installed on icarion must be built from a
+commit that is on `main` or on an open pull request, so the phone never runs
+code that exists on only one machine. The version name (`0.5.0-debug+<sha>`)
+names that commit.
