@@ -70,10 +70,16 @@ internal object HintRowPairing {
      * row of the role it needs. Callers still decide whether the user asked for it.
      *
      * [symbolHints] are the pairs the punctuation hints use, in target order.
+     *
+     * [shiftHint] is the pair whose keys replace the symbol hints of the top letter row while Shift
+     * is on: the symbol layer's digit row, put on `qwertyuiop` when the bottom-aligned [symbolHints]
+     * gave that row punctuation instead. It is null when the top letter row already takes its hints
+     * from the digit row (the Text profile), so Shift leaves those plates alone.
      */
     data class Pairing(
         val numberHint: RowPair?,
         val symbolHints: List<RowPair>,
+        val shiftHint: RowPair? = null,
     )
 
     fun of(
@@ -111,7 +117,13 @@ internal object HintRowPairing {
             }
         }
 
-        return Pairing(numberHint = numberHint, symbolHints = symbolHints)
+        // Shift swaps the top row's plates to digits. The Coding board has no number row, so the
+        // digits that bottom-alignment dropped come back on Shift instead of taking a row of their own.
+        val shiftHint = numberHint?.takeIf { digits ->
+            symbolHints.none { it.target == digits.target && it.source == digits.source }
+        }
+
+        return Pairing(numberHint = numberHint, symbolHints = symbolHints, shiftHint = shiftHint)
     }
 
     private fun List<SemanticRowRole>.indicesOf(role: SemanticRowRole): List<Int> =

@@ -100,7 +100,8 @@ keeps its top row off the plates. Text shows `1-0`, `@#$&*-+()`, `!"':;/?`, as
 in the mockup.
 
 Coding is the daily board (Sam uses it for texting and Termux alike, 2026-12-03).
-Its number row is on by default, so the digits sit above the letters once, and the
+It has no number row (retired 2026-12-19 at Sam's request): tapping Shift swaps the
+`qwertyuiop` plates to `1234567890`, and a long press then types the digit. Unshifted, the
 plates carry everyday symbols rather than code operators: the shifted digits
 `!@#$%^&*()` on `qwertyuiop`, `'":;-+=_~` on `asdfghjkl`, and `?/\|<>` plus the backtick
 on `zxcvbnm`. The `symbols/western_wide` page is those rows at full size under a row of
@@ -115,9 +116,9 @@ the Text profile and other alphabets are untouched.
 
 | Shape | Modifier | Rows outside the letters |
 | --- | --- | --- |
-| `CLASSIC` | `qwerty_wide_mod` | number row (pref), `⇥ , space . ↵`, two utility rows |
+| `CLASSIC` | `qwerty_wide_mod` | `⇥ , space . ↵`, two utility rows |
 | `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ ⚛ 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
-| `CENTER_BAND` | `qwerty_wide_mod_band` | number row (pref), `⇥ , space . ↵`, one band `⎋ MOD ⚛ « ← ↑ ↓ → » paste Σ CTRL` |
+| `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD ⚛ « ← ↑ ↓ → » paste | CTRL` |
 
 Sam's fixed points hold in every shape and are pinned by `BoardShapeTest`: Tab first on
 the space-bar row, equal width units either side of Space, and the arrow cluster centred.
@@ -165,6 +166,12 @@ For character mode, enabled number and developer rows are loaded as extension
 layouts before the main layout. They are not part of the character JSON itself.
 The symbols page does not add the number row: its own first row is the digits.
 
+The number row is retired on both profiles (2026-12-19). Its Σ toggle key (-305) is gone
+from the `qwerty_wide` modifiers (a `|` key with `\` and `&` popups holds its slot so the
+arrow cluster stays centred), the settings switch is gone, `TOGGLE_NUMBER_ROW` does nothing,
+and `FlorisPreferenceModel.migrate` resets a stored `keyboard__<profile>__number_row`. The
+five-row shape's terminal row is separate and still shows, since it carries Esc and Ctrl.
+
 ## Hints
 
 After row assembly, the symbols keyboard is computed and aligned with character
@@ -172,6 +179,11 @@ rows:
 
 - Numeric hints may come from the first symbol row.
 - Symbol hints are aligned from the bottom using the difference in row counts.
+- Shift hints (`HintRowPairing.Pairing.shiftHint`): when bottom alignment leaves the
+  symbol layer's digit row off the top letters (Coding), those digits become each top
+  letter's `computedShiftHint`. While Shift is pressed or caps-locked (not auto-capitalised),
+  `TextKey` uses it in place of the symbol hint, so the plate shows the digit and a long
+  press types it.
 - `addRowHints()` only assigns hints to keys marked `isHintable` (spliced
   modifier keys keep `isHintable = false` so symbol hints never pollute mod rows).
 - Popup mappings and inline popup declarations are merged later when each

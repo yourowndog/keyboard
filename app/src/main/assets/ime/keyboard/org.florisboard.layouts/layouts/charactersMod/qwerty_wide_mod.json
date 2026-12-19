@@ -15,7 +15,7 @@
     { "$": "navigation", "code": -28, "label": "»" },
     { "$": "text_key", "code": 45, "label": "-", "popup": { "main": { "$": "text_key", "code": 95, "label": "_" }, "relevant": [{ "$": "text_key", "code": 126, "label": "~" }, { "$": "text_key", "code": 34, "label": "\"" }] } },
     { "$": "text_key", "code": 39, "label": "'", "popup": { "main": { "$": "text_key", "code": 34, "label": "\"" } } },
-    { "$": "text_key", "code": -305, "label": "Σ" }
+    { "$": "text_key", "code": 124, "label": "|", "popup": { "main": { "$": "text_key", "code": 92, "label": "\\" }, "relevant": [{ "$": "text_key", "code": 38, "label": "&" }] } }
   ],
   [
     { "$": "text_key", "code": -400, "label": "MOD" },

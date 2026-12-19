@@ -325,8 +325,8 @@ class HintRowPairingTest {
     }
 
     /**
-     * The daily board's symbol layer leads with a digit row the letters don't use: the number row
-     * already shows the digits. Bottom alignment skips it, so `qwertyuiop` takes `!@#$%^&*()`.
+     * The daily board's symbol layer leads with a digit row the plates don't show unshifted. Bottom
+     * alignment skips it, so `qwertyuiop` takes `!@#$%^&*()`; Shift swaps in the digits (below).
      */
     @Test
     fun `the daily board's digit row stays off the letters`() {
@@ -339,6 +339,38 @@ class HintRowPairingTest {
             ),
             HintRowPairing.of(codingCharacters(), codingSymbols()).symbolHints,
         )
+    }
+
+    /**
+     * With no number row, Shift brings the digits the bottom alignment dropped back onto
+     * `qwertyuiop`: the top letter row's plates swap from `!@#$%^&*()` to `1234567890`.
+     */
+    @Test
+    fun `shift puts the daily board's digit row on the top letters`() {
+        assertEquals(
+            HintRowPairing.RowPair(target = 0, source = 0),
+            HintRowPairing.of(codingCharacters(), codingSymbols()).shiftHint,
+        )
+    }
+
+    /** When the top letters already take the digit row (the Text profile), Shift has nothing to swap. */
+    @Test
+    fun `shift leaves plates alone when they already show the digits`() {
+        val characters = listOf(
+            SemanticRowRole.ALPHA,
+            SemanticRowRole.ALPHA,
+            SemanticRowRole.ALPHA,
+            SemanticRowRole.PRIMARY_ACTION,
+        )
+        val symbols = listOf(
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.SYMBOL,
+            SemanticRowRole.PRIMARY_ACTION,
+        )
+        val pairing = HintRowPairing.of(characters, symbols)
+        assertTrue(HintRowPairing.RowPair(target = 0, source = 0) in pairing.symbolHints)
+        assertNull(pairing.shiftHint)
     }
 
     /**

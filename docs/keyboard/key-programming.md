@@ -30,7 +30,7 @@ Current OmniBoard-specific examples include:
 | Escape | -15 |
 | Tab | -14 |
 | Voice input | -233 |
-| Toggle number row | -305 |
+| Toggle number row (retired, does nothing) | -305 |
 | Toggle developer row | -306 |
 | AI generate | -307 |
 | Tmux prefix | -400 |
