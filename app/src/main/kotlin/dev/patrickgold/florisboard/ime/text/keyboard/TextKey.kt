@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.text.keyboard
 
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.keyboard.AbstractKeyData
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.Key
@@ -43,6 +44,8 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
     val computedPopups: MutablePopupSet<KeyData> = MutablePopupSet()
     var computedSymbolHint: KeyData? = null
     var computedNumberHint: KeyData? = null
+    /** The hint that stands in for [computedSymbolHint] while Shift is on: a digit on `qwertyuiop`. */
+    var computedShiftHint: KeyData? = null
     var computedHintData: KeyData = TextKeyData.UNSPECIFIED
 
     // This should exclusively be set and used by the TextKeyboardLayout
@@ -150,7 +153,12 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
         extendedPopups: PopupMapping?,
         extendedPopupsDefault: PopupMapping?
     ) {
-        val symbolHint = computedSymbolHint
+        // Shift turns the top row's plates from punctuation into digits, and a long press then types
+        // the digit. Only a Shift the person pressed counts: auto-capitalisation at the start of a
+        // sentence would otherwise flash digits over the letters every time.
+        val isShiftedByHand = evaluator.state.inputShiftState == InputShiftState.SHIFTED_MANUAL ||
+            evaluator.state.inputShiftState == InputShiftState.CAPS_LOCK
+        val symbolHint = computedShiftHint?.takeIf { isShiftedByHand } ?: computedSymbolHint
         if (symbolHint != null) {
             val evaluatedSymbolHint = symbolHint.compute(evaluator)
             if (symbolHint.code != keyCode) {

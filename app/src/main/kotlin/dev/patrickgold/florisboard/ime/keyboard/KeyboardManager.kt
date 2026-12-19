@@ -1453,9 +1453,9 @@ class KeyboardManager(
             KeyCode.TOGGLE_SMARTBAR_VISIBILITY -> scope.launch {
                 prefs.smartbar.enabled.let { it.set(!it.get()) }
             }
-            KeyCode.TOGGLE_NUMBER_ROW -> scope.launch {
-                prefs.keyboard.activeProfilePrefs().numberRow.let { it.set(!it.get()) }
-            }
+            // The number row is retired (Shift puts the digits on the plates), so its toggle does
+            // nothing rather than bring back a row that the next launch would reset away.
+            KeyCode.TOGGLE_NUMBER_ROW -> Unit
             KeyCode.TOGGLE_DEV_ROW -> scope.launch {
                 prefs.keyboard.activeProfilePrefs().devRow.let { it.set(!it.get()) }
             }

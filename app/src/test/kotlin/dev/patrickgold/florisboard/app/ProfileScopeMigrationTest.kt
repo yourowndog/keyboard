@@ -250,12 +250,27 @@ class ProfileScopeMigrationTest {
         // after one pass the old key is gone from disk and the rule can never match again. Feeding
         // an already-migrated key back in must therefore be a no-op.
         for ((oldKey, newKey) in STAGE_04_PROFILE_SCOPED_KEYS) {
+            // The number row is retired; its scoped key is reset on the next pass instead (below).
+            if (oldKey == "keyboard__number_row") continue
             val once = migrate(oldKey, "42")
             assertEquals(newKey, once.key)
 
             val twice = migrate(once.key, once.rawValue)
             assertEquals(newKey, twice.key, "re-running the migration must not move '$newKey' again")
             assertEquals("42", twice.rawValue, "re-running the migration must not alter the value")
+        }
+    }
+
+    @Test
+    fun `a stored number row is reset now that Shift puts the digits on the plates`() {
+        assertEquals("keyboard__${KeyboardProfile.CODING.id}__number_row", migrate("keyboard__number_row", "true").key)
+        for (profile in KeyboardProfile.entries) {
+            val entry = migrate("keyboard__${profile.id}__number_row", "true")
+            val action = PreferenceMigrationEntry::class.java.declaredFields
+                .first { it.type == actionClass }
+                .apply { isAccessible = true }
+                .get(entry) as Enum<*>
+            assertEquals("RESET", action.name, "'${profile.id}' number row must be reset")
         }
     }
 

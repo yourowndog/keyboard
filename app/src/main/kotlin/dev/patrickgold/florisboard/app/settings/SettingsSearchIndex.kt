@@ -64,8 +64,6 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.pref__keyboard__long_press_delay__label, R.string.settings__sound_touch__title,
             Routes.Settings.InputFeedback, listOf("hold", "delay", "long press")),
         // Layout
-        SettingsSearchEntry(R.string.pref__keyboard__number_row__label, R.string.settings__layout__title,
-            Routes.Settings.Keyboard, listOf("numbers", "digits", "rows")),
         SettingsSearchEntry(R.string.pref__keyboard__space_bar_mode__label, R.string.settings__layout__title,
             Routes.Settings.Keyboard, listOf("space")),
         SettingsSearchEntry(R.string.settings__keyboard_geometry__title, R.string.settings__layout__title,

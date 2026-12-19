@@ -597,12 +597,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
              */
             private val isText = profileId == KeyboardProfile.TEXT.id
             /**
-             * Coding is the daily board: its letter plates carry the shifted digits (`!` under 1,
-             * `@` under 2, and so on), so they only read right with the digits showing above them.
+             * Retired 2026-12-19: Sam asked for no number row on either profile. Shift puts the
+             * digits on the top row's plates instead (`HintRowPairing.Pairing.shiftHint`), so the
+             * letters keep the room. Nothing in the app sets this any more, and a stored `true` is
+             * reset by `migrate`. Still declared because the profile-scope migration and the layout
+             * pack conditions name it.
              */
             val numberRow = boolean(
                 key = "keyboard__${profileId}__number_row",
-                default = !isText,
+                default = false,
             )
             val devRow = boolean(
                 key = "keyboard__${profileId}__dev_row",
@@ -1210,6 +1213,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             }
             "suggestion__clipboard_content_timeout" -> {
                 entry.transform(key = "clipboard__suggestion_timeout")
+            }
+
+            // The number row was retired for Shift-to-digits plates. Its Σ toggle key and settings
+            // switch are gone, so a stored `true` would leave a row nobody can switch off.
+            "keyboard__${KeyboardProfile.CODING.id}__number_row",
+            "keyboard__${KeyboardProfile.TEXT.id}__number_row" -> {
+                entry.reset()
             }
 
             //Migrate one hand mode prefs keep until: 0.7 dev cycle
