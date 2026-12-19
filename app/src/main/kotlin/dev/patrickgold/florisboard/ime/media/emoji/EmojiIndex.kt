@@ -51,12 +51,12 @@ class EmojiIndex(emojis: List<Emoji>) {
         }
 
     /** Whole-word lookup: word -> entries, best first. Built once, used on every keystroke. */
-    private val byWord: Map<String, List<Entry>> = buildMap<String, MutableList<Pair<Int, Entry>>> {
+    private val byWord: Map<String, List<Entry>> = HashMap<String, MutableList<Pair<Int, Entry>>>().also { map ->
         for (entry in entries) {
             val seen = HashSet<String>()
             fun add(word: String, score: Int) {
                 if (word.isEmpty() || !seen.add(word)) return
-                getOrPut(word) { mutableListOf() }.add(score to entry)
+                map.getOrPut(word) { mutableListOf() }.add(score to entry)
             }
             // The emoji *is* the word (🍕 "pizza", 🔥 "fire") beats the word being one of its tags.
             if (entry.nameWords.size == 1) add(entry.name, 3)

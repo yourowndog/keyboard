@@ -159,6 +159,7 @@ class NlpManager(context: Context) {
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val clipboardSuggestionProvider = ClipboardSuggestionProvider(context)
     private val emojiSuggestionProvider = EmojiSuggestionProvider(context)
+    private val emojiIndexContext: Context = context.applicationContext ?: context
     @Volatile private var emojiIndex: dev.patrickgold.florisboard.ime.media.emoji.LoadedEmojiIndex? = null
     private val providers = guardedByLock {
         mapOf(
@@ -253,7 +254,7 @@ class NlpManager(context: Context) {
     fun preload(subtype: Subtype) {
         scope.launch {
             emojiSuggestionProvider.preload(subtype)
-            emojiIndex = dev.patrickgold.florisboard.ime.media.emoji.LoadedEmojiIndex.get(context, subtype.primaryLocale)
+            emojiIndex = dev.patrickgold.florisboard.ime.media.emoji.LoadedEmojiIndex.get(emojiIndexContext, subtype.primaryLocale)
             providers.withLock { providers ->
                 subtype.nlpProviders.forEach { _, providerId ->
                     providers[providerId]?.let { provider ->
