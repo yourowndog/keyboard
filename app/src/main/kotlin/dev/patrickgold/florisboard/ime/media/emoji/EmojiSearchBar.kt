@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
@@ -150,8 +151,13 @@ fun EmojiSearchBar(twoRows: Boolean, modifier: Modifier = Modifier) {
             }
             return
         }
+        // A list keeps its first visible item by key, so each new query would open scrolled to
+        // wherever the old best match moved; always start from the new best match.
+        val rowState = rememberLazyListState()
+        LaunchedEffect(results) { rowState.scrollToItem(0) }
         LazyRow(
             modifier = modifier,
+            state = rowState,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items(results, key = { it.value }) { emoji ->
