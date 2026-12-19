@@ -459,6 +459,12 @@ class FlorisImeService : LifecycleInputMethodService() {
             motion.enabled = prefs.theme.boardMotion.get()
             motion.startSweep(dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion.Sweep.OPEN)
         }
+        dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.let { light ->
+            light.shimmerEnabled = prefs.theme.boardMotion.get()
+            light.pulseEnabled = prefs.theme.idlePulse.get()
+            light.isWindowShown = true
+            light.startShimmer()
+        }
     }
 
     override fun onWindowHidden() {
@@ -477,6 +483,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             flogInfo(LogTopic.IMS_EVENTS)
         }
         isWindowShown = false
+        dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.isWindowShown = false
         activeState.batchEdit {
             if (!keyboardManager.hasActiveVoiceSession()) {
                 activeState.imeUiMode = ImeUiMode.TEXT
