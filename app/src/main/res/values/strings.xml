@@ -28,6 +28,8 @@
     <string name="prefs__media__emoji_suggestion__title" comment="Preference group title">Emoji suggestions</string>
     <string name="prefs__media__emoji_suggestion_enabled" comment="Preference title">Enable emoji suggestions</string>
     <string name="prefs__media__emoji_suggestion_enabled__summary" comment="Preference summary">Provide emoji suggestions while you type</string>
+    <string name="prefs__media__emoji_prediction_enabled">Emoji for typed words</string>
+    <string name="prefs__media__emoji_prediction_enabled__summary">Offers one emoji on the smart bar for a whole word you type, like pizza → 🍕</string>
     <string name="prefs__media__emoji_suggestion_type" comment="Preference title">Trigger type</string>
     <string name="prefs__media__emoji_suggestion_update_history" comment="Preference title">Update emoji history</string>
     <string name="prefs__media__emoji_suggestion_update_history__summary" comment="Preference summary">Accepting suggested emojis adds them to the emoji history</string>

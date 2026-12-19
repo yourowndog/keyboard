@@ -65,9 +65,12 @@ import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.input.InputEventDispatcher
 import dev.patrickgold.florisboard.ime.input.InputKeyEventReceiver
 import dev.patrickgold.florisboard.ime.input.InputShiftState
+import dev.patrickgold.florisboard.ime.media.emoji.EmojiHistoryHelper
+import dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.AddressChipCandidate
+import dev.patrickgold.florisboard.ime.nlp.EmojiPredictionCandidate
 import dev.patrickgold.florisboard.ime.nlp.RecallCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.HarvestRoute
@@ -774,6 +777,11 @@ class KeyboardManager(
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
             is AddressChipCandidate -> editorInstance.commitAddressChip(candidate.insert)
             is RecallCandidate -> editorInstance.commitRecall(candidate.text.toString(), candidate.replaceLength)
+            is EmojiPredictionCandidate -> editorInstance.commitEmojiPrediction(candidate.emoji.value).also {
+                if (it && prefs.emoji.historyEnabled.get()) {
+                    scope.launch { EmojiHistoryHelper.markEmojiUsed(prefs, candidate.emoji) }
+                }
+            }
             else -> editorInstance.commitCompletion(
                 candidate,
                 harvestRoute = harvestRoute,
@@ -1293,6 +1301,9 @@ class KeyboardManager(
         if (shouldClearTmuxPrefixVisualState(activeState.isTmuxPrefixActive, data.code)) {
             activeState.isTmuxPrefixActive = false
         }
+        if (handleEmojiSearchKey(data)) {
+            return@batchEdit
+        }
         if (sendCtrlChordIfNeeded(data)) {
             updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
             return@batchEdit
@@ -1392,7 +1403,10 @@ class KeyboardManager(
                 }
             }
             KeyCode.IME_UI_MODE_TEXT -> activeState.imeUiMode = ImeUiMode.TEXT
-            KeyCode.IME_UI_MODE_MEDIA -> activeState.imeUiMode = ImeUiMode.MEDIA
+            KeyCode.IME_UI_MODE_MEDIA -> {
+                EmojiSearchState.stop()
+                activeState.imeUiMode = ImeUiMode.MEDIA
+            }
             KeyCode.IME_UI_MODE_CLIPBOARD -> activeState.imeUiMode = ImeUiMode.CLIPBOARD
             KeyCode.VOICE_INPUT -> {
                 requestAudioPermission()
@@ -1517,6 +1531,38 @@ class KeyboardManager(
             }
         }
         updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
+    }
+
+    /**
+     * While emoji search is open (see [EmojiSearchState]) the letter board types into the search
+     * query, not the app. Letters, digits, space and Delete are taken; Enter goes back to the
+     * emoji screen. Every other key (Shift, 123, the emoji key) behaves as usual.
+     */
+    private fun handleEmojiSearchKey(data: KeyData): Boolean {
+        if (!EmojiSearchState.isActive || activeState.imeUiMode != ImeUiMode.TEXT) return false
+        when (data.code) {
+            KeyCode.DELETE -> EmojiSearchState.backspace()
+            KeyCode.DELETE_WORD -> EmojiSearchState.clear()
+            KeyCode.SPACE, KeyCode.CJK_SPACE -> EmojiSearchState.append(" ")
+            KeyCode.ENTER, KeyCode.NEWLINE -> {
+                EmojiSearchState.stop()
+                activeState.imeUiMode = ImeUiMode.MEDIA
+            }
+            else -> {
+                if (data.type != KeyType.CHARACTER && data.type != KeyType.NUMERIC) return false
+                if (data.code <= 0 && data.code != KeyCode.MULTIPLE_CODE_POINTS) return false
+                val text = data.asString(isForDisplay = false)
+                if (text.isEmpty()) return false
+                EmojiSearchState.append(text)
+                if (activeState.inputShiftState != InputShiftState.CAPS_LOCK &&
+                    !inputEventDispatcher.isPressed(KeyCode.SHIFT)
+                ) {
+                    activeState.inputShiftState = InputShiftState.UNSHIFTED
+                }
+            }
+        }
+        updateModifierChordState { ModifierChordPolicy.afterKeyUp(it, data.code) }
+        return true
     }
 
     /** A multi-character key that is not a letter cluster: the coding symbol layer's operators. */

@@ -128,6 +128,12 @@ fun MediaScreen() = FlorisScreen {
                 title = stringRes(R.string.prefs__media__emoji_suggestion_enabled),
                 summary = stringRes(R.string.prefs__media__emoji_suggestion_enabled__summary),
             )
+            SwitchPreference(
+                prefs.emoji.predictionEnabled,
+                title = stringRes(R.string.prefs__media__emoji_prediction_enabled),
+                summary = stringRes(R.string.prefs__media__emoji_prediction_enabled__summary),
+                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+            )
             ListPreference(
                 prefs.emoji.suggestionType,
                 title = stringRes(R.string.prefs__media__emoji_suggestion_type),
