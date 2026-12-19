@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,37 +83,35 @@ fun MediaInputLayout(
                 .fillMaxWidth()
                 .height(FlorisImeSizing.imeUiHeight()),
         ) {
+            // The bottom row is ABC, the category jumps, then Delete (Gboard order).
             EmojiPaletteView(
                 modifier = Modifier.weight(1f),
                 fullEmojiMappings = emojiLayoutDataMap,
+                bottomRowHeight = FlorisImeSizing.keyboardRowBaseHeight * 0.8f,
+                bottomLeading = {
+                    KeyboardLikeButton(
+                        elementName = FlorisImeUi.MediaBottomRowButton.elementName,
+                        inputEventDispatcher = keyboardManager.inputEventDispatcher,
+                        keyData = TextKeyData.IME_UI_MODE_TEXT,
+                        modifier = Modifier.fillMaxHeight().widthIn(min = 56.dp),
+                    ) {
+                        Text(
+                            text = "ABC",
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                },
+                bottomTrailing = {
+                    KeyboardLikeButton(
+                        elementName = FlorisImeUi.MediaBottomRowButton.elementName,
+                        inputEventDispatcher = keyboardManager.inputEventDispatcher,
+                        keyData = TextKeyData.DELETE,
+                        modifier = Modifier.fillMaxHeight().widthIn(min = 56.dp),
+                    ) {
+                        Icon(imageVector = Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
+                    }
+                },
             )
-            SnyggRow(
-                elementName = FlorisImeUi.MediaBottomRow.elementName,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(FlorisImeSizing.keyboardRowBaseHeight * 0.8f),
-            ) {
-                KeyboardLikeButton(
-                    elementName = FlorisImeUi.MediaBottomRowButton.elementName,
-                    inputEventDispatcher = keyboardManager.inputEventDispatcher,
-                    keyData = TextKeyData.IME_UI_MODE_TEXT,
-                    modifier = Modifier.fillMaxHeight(),
-                ) {
-                    Text(
-                        text = "ABC",
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                KeyboardLikeButton(
-                    elementName = FlorisImeUi.MediaBottomRowButton.elementName,
-                    inputEventDispatcher = keyboardManager.inputEventDispatcher,
-                    keyData = TextKeyData.DELETE,
-                    modifier = Modifier.fillMaxHeight(),
-                ) {
-                    Icon(imageVector = Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
-                }
-            }
         }
     }
 }

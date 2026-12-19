@@ -338,6 +338,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "emoji__suggestion_candidate_max_count",
             default = 5,
         )
+        /** One emoji on the smart bar for a whole typed word ("pizza" -> 🍕). OmniBoard. */
+        val predictionEnabled = boolean(
+            key = "emoji__prediction_enabled",
+            default = true,
+        )
     }
 
     val gestures = Gestures()
