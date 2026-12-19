@@ -240,6 +240,11 @@ fun EmojiPaletteView(
     }
 
     val gridState = rememberLazyGridState()
+    // Suggestions load a moment after the panel opens. The grid keeps its first visible item
+    // by key, so without this the new Suggested block would land above the top, out of sight.
+    LaunchedEffect(suggested) {
+        if (suggested.isNotEmpty()) gridState.scrollToItem(0)
+    }
     val currentSection by remember(headerIndices) {
         derivedStateOf {
             val first = gridState.firstVisibleItemIndex

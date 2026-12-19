@@ -42,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -91,7 +93,7 @@ fun MediaInputLayout(
                         elementName = FlorisImeUi.MediaBottomRowButton.elementName,
                         inputEventDispatcher = keyboardManager.inputEventDispatcher,
                         keyData = TextKeyData.IME_UI_MODE_TEXT,
-                        modifier = Modifier.fillMaxHeight(),
+                        modifier = Modifier.fillMaxHeight().widthIn(min = 56.dp),
                     ) {
                         Text(
                             text = "ABC",
@@ -104,7 +106,7 @@ fun MediaInputLayout(
                         elementName = FlorisImeUi.MediaBottomRowButton.elementName,
                         inputEventDispatcher = keyboardManager.inputEventDispatcher,
                         keyData = TextKeyData.DELETE,
-                        modifier = Modifier.fillMaxHeight(),
+                        modifier = Modifier.fillMaxHeight().widthIn(min = 56.dp),
                     ) {
                         Icon(imageVector = Icons.AutoMirrored.Outlined.Backspace, contentDescription = null)
                     }
