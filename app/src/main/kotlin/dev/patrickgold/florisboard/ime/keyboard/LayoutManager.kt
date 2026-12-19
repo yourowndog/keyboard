@@ -395,6 +395,9 @@ class LayoutManager(context: Context) {
                     KeyType.CHARACTER,
                 )
             }
+            pairing.shiftHint?.let { pair ->
+                addShiftRowHints(computedArrangement[pair.target], symbolsArrangement[pair.source])
+            }
         }
 
         val array = Array(computedArrangement.size) { computedArrangement[it] }
@@ -604,6 +607,20 @@ class LayoutManager(context: Context) {
  * symbols, and a column-aligned hint from the symbols layer (e.g. `_` on period) would pollute
  * their popups. Do not remove it when changing how key flags are modelled.
  */
+/**
+ * Gives each hintable key of [main] the key below it in [hint] as the hint it shows while Shift is on
+ * (see [HintRowPairing.Pairing.shiftHint]). Digit keys on the symbol layer are ordinary characters,
+ * so no type filter applies beyond that.
+ */
+internal fun addShiftRowHints(main: Array<TextKey>, hint: Array<TextKey>) {
+    for ((k, key) in main.withIndex()) {
+        if (!key.isHintable) continue
+        val hintKey = hint.getOrNull(k)?.data?.compute(DefaultComputingEvaluator) ?: continue
+        if (hintKey.type != KeyType.CHARACTER && hintKey.type != KeyType.NUMERIC) continue
+        key.computedShiftHint = hintKey
+    }
+}
+
 internal fun addRowHints(main: Array<TextKey>, hint: Array<TextKey>, hintType: KeyType) {
     for ((k, key) in main.withIndex()) {
         // Only assign hints to hintable keys. Spliced modifier keys are already visible symbols.
