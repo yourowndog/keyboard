@@ -123,7 +123,7 @@ class EmojiIndex(emojis: List<Emoji>) {
     fun predict(word: String, limit: Int = 2): List<Emoji> {
         val w = word.lowercase().trim { !it.isLetterOrDigit() }
         if (w.isEmpty() || !w.all { it.isLetter() }) return emptyList()
-        val chosen = ChatWords[w]?.let { byValue[it] }
+        val chosen = (ChatWords[w] ?: singular(w)?.let { ChatWords[it] })?.let { byValue[it] }
         if (w.length < MinPredictLength || w in StopWords) return listOfNotNull(chosen?.emoji)
         val hits = byWord[w]
             ?: singular(w)?.let { byWord[it] }
