@@ -22,6 +22,7 @@
     "--mod": "#5AC7E0",
     "--mod-lit": "#2BB7D0",
     "--glyph": "#06080C",
+    "--red": "#FF3B2F",
     "--glyph-up": "#C7CCD8",
     "--glyph-dim": "#5E6573",
     "--panel": "#0B0D13",
@@ -208,14 +209,23 @@
     "background": "var(--cyan)",
     "foreground": "var(--glyph)"
   },
-  "key[code=-14,-15,-131,-132,-4,-9]": {
+  "key[code=-14,-131,-132,-4,-9]": {
     "background": "var(--chrome)",
     "foreground": "var(--glyph)",
     "font-size": "14sp"
   },
-  "key[code=-1]": {
-    "background": "var(--chrome)",
+  "key[code=-15]": {
+    "background": "var(--red)",
     "foreground": "var(--glyph)",
+    "font-size": "14sp"
+  },
+  "key[code=-15]:pressed": {
+    "background": "var(--plate-lit)",
+    "foreground": "var(--glyph)"
+  },
+  "key[code=-1]": {
+    "background": "var(--recess)",
+    "foreground": "var(--cyan-lit)",
     "font-size": "11sp",
     "text-max-lines": "1",
     "text-overflow": "clip"
@@ -225,8 +235,10 @@
     "foreground": "var(--glyph)"
   },
   "key[code=-400]": {
-    "background": "var(--chrome)",
-    "foreground": "var(--glyph)",
+    "background": "var(--recess)",
+    "foreground": "var(--coral)",
+    "border-width": "1dp",
+    "border-color": "var(--coral)",
     "font-size": "11sp",
     "text-max-lines": "1",
     "text-overflow": "clip"

@@ -52,7 +52,10 @@ class BackdropIdTest {
     @Test
     fun builtinIdsAreStable() {
         // Written to preferences and backups: renaming one silently drops users back to None.
-        assertEquals(listOf("grid", "starfield", "scanlines"), BuiltinBackdrop.entries.map { it.id })
+        assertEquals(
+            listOf("grid", "starfield", "scanlines", "sensor_sweep", "data_columns", "drifting_stars", "typing_wake"),
+            BuiltinBackdrop.entries.map { it.id },
+        )
     }
 
     @Test

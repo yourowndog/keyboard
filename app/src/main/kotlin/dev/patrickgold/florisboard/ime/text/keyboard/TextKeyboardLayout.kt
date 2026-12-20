@@ -620,6 +620,15 @@ private fun TextKeyButton(
             attributes
         }
         val surfaceSelector = if (isForwardDeleting || isOpenLit) SnyggSelector.PRESSED else selector
+        // The colour this key ripples in when tapped (BoardLight), from its resting style.
+        if (isLightable) {
+            val restingStyle = rememberSnyggThemeQuery(FlorisImeUi.Key.elementName, attributes, SnyggSelector.NONE)
+            val accent = BoardLight.rippleAccent(restingStyle.background(), restingStyle.foreground())
+            SideEffect {
+                if (accent != null && skinBackground == null) BoardLight.keyAccents[key] = accent
+                else BoardLight.keyAccents.remove(key)
+            }
+        }
         val ornamentStyle = rememberSnyggThemeQuery(FlorisImeUi.KeyOrnament.elementName, attributes, selector)
         val ornamentAccent = if (isForwardDeleting) {
             rememberSnyggThemeQuery(FlorisImeUi.Key.elementName, surfaceAttributes, surfaceSelector).foreground()
@@ -1055,6 +1064,12 @@ private class TextKeyboardLayoutController(
                 popupUiController.show(key)
             }
             inputFeedbackController?.keyPress(key.computedData)
+            BoardLight.onKeyDown(
+                key = key,
+                x = event.getX(pointer.index),
+                y = event.getY(pointer.index),
+                isSpace = key.computedData.code == KeyCode.SPACE || key.computedData.code == KeyCode.CJK_SPACE,
+            )
             key.isPressed = true
             if (pointer.initialKey == null) {
                 pointer.initialKey = key

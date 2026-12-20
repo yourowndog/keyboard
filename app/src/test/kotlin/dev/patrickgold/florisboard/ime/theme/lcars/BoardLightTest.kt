@@ -16,6 +16,7 @@
 
 package dev.patrickgold.florisboard.ime.theme.lcars
 
+import androidx.compose.ui.graphics.Color
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -59,16 +60,29 @@ class BoardLightTest {
     @Test
     fun `pulse ring spreads out and fades to nothing`() {
         val max = 900f
-        val (r0, a0) = assertNotNull(BoardLight.pulseRing(0, max))
+        val (r0, a0) = assertNotNull(BoardLight.ringAt(0, BoardLight.PULSE_MS, max, BoardLight.PULSE_ALPHA))
         assertEquals(0f, r0)
         assertEquals(0f, a0)
-        val (rMid, aMid) = assertNotNull(BoardLight.pulseRing(BoardLight.PULSE_MS / 3, max))
+        val (rMid, aMid) = assertNotNull(BoardLight.ringAt(BoardLight.PULSE_MS / 3, BoardLight.PULSE_MS, max, BoardLight.PULSE_ALPHA))
         assertTrue(rMid in 0f..max)
         assertTrue(aMid in 0.01f..BoardLight.PULSE_ALPHA)
-        val (rEnd, aEnd) = assertNotNull(BoardLight.pulseRing(BoardLight.PULSE_MS, max))
+        val (rEnd, aEnd) = assertNotNull(BoardLight.ringAt(BoardLight.PULSE_MS, BoardLight.PULSE_MS, max, BoardLight.PULSE_ALPHA))
         assertEquals(max, rEnd, 0.01f)
         assertEquals(0f, aEnd, 1e-4f)
-        assertNull(BoardLight.pulseRing(BoardLight.PULSE_MS + 1, max))
+        assertNull(BoardLight.ringAt(BoardLight.PULSE_MS + 1, BoardLight.PULSE_MS, max, BoardLight.PULSE_ALPHA))
+    }
+
+    @Test
+    fun `coloured bodies ripple in the body colour, coloured glyphs in the glyph colour, grey keys not at all`() {
+        val coral = Color(0xFFFF6A4D)
+        val cyan = Color(0xFF5AC7E0)
+        val slate = Color(0xFF5E6573)
+        val dark = Color(0xFF2B313A)
+        val ink = Color(0xFF06080C)
+        assertEquals(coral, BoardLight.rippleAccent(coral, ink))
+        assertEquals(cyan, BoardLight.rippleAccent(dark, cyan))
+        assertNull(BoardLight.rippleAccent(slate, ink))
+        assertNull(BoardLight.rippleAccent(Color.Unspecified, Color.Unspecified))
     }
 
     @Test

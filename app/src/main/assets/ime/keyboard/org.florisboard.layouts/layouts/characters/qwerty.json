@@ -23,7 +23,7 @@
     { "$": "auto_text_key", "code": 106, "label": "j" },
     { "$": "auto_text_key", "code": 107, "label": "k" },
     { "$": "auto_text_key", "code": 108, "label": "l" },
-    { "code": -202, "label": "⚛", "type": "system_gui" }
+    { "code": -202, "label": "#+=", "type": "system_gui" }
   ],
   [
     { "$": "text_key", "code": 47, "label": "/" },

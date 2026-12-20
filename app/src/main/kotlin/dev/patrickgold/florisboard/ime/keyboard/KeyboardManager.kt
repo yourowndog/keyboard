@@ -1613,7 +1613,11 @@ class KeyboardManager(
 
     override fun onInputKeyRepeat(data: KeyData) {
         FlorisImeService.inputFeedbackController()?.keyRepeatedAction(data)
-        if (data.code == KeyCode.DELETE || data.code == KeyCode.DELETE_WORD) BoardMotion.onDeleteRepeat()
+        if (data.code == KeyCode.DELETE || data.code == KeyCode.DELETE_WORD) {
+            BoardMotion.onDeleteRepeat()
+            // A light tick from the finger on every repeat, in step with the haptic tick above.
+            dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.onRepeatTick()
+        }
         when (data.code) {
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,

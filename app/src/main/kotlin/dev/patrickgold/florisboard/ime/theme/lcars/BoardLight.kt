@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.ime.theme.lcars
 import android.animation.ValueAnimator
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.hypot
@@ -45,16 +47,22 @@ import kotlin.random.Random
  *
  * - **Shimmer**: when the keyboard opens, once the [BoardMotion.Sweep.OPEN] reveal has lit the keys,
  *   a soft white band glints across the board from the left, slanted like light off glass.
- * - **Pulse**: while the board sits idle, now and then a faint cyan ring spreads from the spacebar
- *   out to the edges, like a sensor ping. Never while typing.
+ * - **Idle pulse**: while the board sits idle, now and then a faint cyan ring spreads from the
+ *   spacebar out to the edges, like a sensor ping. Never while typing.
+ * - **Tap ripple**: a tap on a coloured key (Enter, Delete, Esc, MOD, CTRL, the view keys; not the
+ *   letters and not space) sends a ring of that key's colour out from the finger.
+ * - **Repeat tick**: while Delete auto-repeats, each repeat (the same moment as its haptic tick)
+ *   sends a small quick ring from the finger.
  *
  * Light is painted onto each key's own pixels only ([boardLight] composites the key offscreen and
  * draws with [BlendMode.SrcAtop]), so the gaps between keys and the backdrop stay untouched. One
  * frame clock drives every key: keys read [clockMs] in the draw phase only, so a frame redraws the
  * keys without recomposing them, and nothing ticks when no light is on the board.
+ *
+ * Everything here runs on the main thread (touch handling, key repeat, drawing and [drive]).
  */
 internal object BoardLight {
-    /** From the board motion preference. Off, the shimmer never runs. */
+    /** From the board motion preference. Off, the shimmer, tap ripples and repeat ticks never run. */
     var shimmerEnabled = true
 
     /** From the idle pulse preference. */
@@ -68,16 +76,47 @@ internal object BoardLight {
         private set
     var shimmerStartedAt by mutableLongStateOf(NONE)
         private set
-    var pulseStartedAt by mutableLongStateOf(NONE)
-        private set
+
+    /** One expanding ring of light, in board px. */
+    class Ring(
+        val x: Float,
+        val y: Float,
+        val color: Color,
+        val startedAt: Long,
+        val durationMs: Long,
+        val maxRadiusPx: Float,
+        val peakAlpha: Float,
+        val bandPx: Float,
+    ) {
+        fun isOn(now: Long) = now - startedAt in 0..durationMs
+    }
+
+    private val ringList = ArrayList<Ring>()
+    val rings: List<Ring> get() = ringList
 
     /** Board size in px, from the layout, for the pulse origin and travel. */
     var boardWidthPx = 0f
     var boardHeightPx = 0f
     var density = 1f
 
+    /**
+     * Ripple colour of each key that has one, registered by the key as it composes. Weak, so the keys
+     * of a keyboard that was rebuilt do not linger.
+     */
+    val keyAccents = java.util.WeakHashMap<Any, Color>()
+
+    /** Recent key presses anywhere on the board (for the Typing wake backdrop). */
+    class Tap(val x: Float, val y: Float, val at: Long)
+    private val tapList = ArrayDeque<Tap>()
+    val taps: List<Tap> get() = tapList
+    var tapSerial by mutableIntStateOf(0)
+        private set
+
     private var lastActivityAt = 0L
     private var nextPulseAt = 0L
+    private var lastDownX = 0f
+    private var lastDownY = 0f
+    private var lastDownColor: Color? = null
     private val kick = Channel<Unit>(Channel.CONFLATED)
 
     fun startShimmer(now: Long = SystemClock.uptimeMillis()) {
@@ -94,39 +133,71 @@ internal object BoardLight {
         if (nextPulseAt - now < PULSE_IDLE_MS) nextPulseAt = now + PULSE_IDLE_MS
     }
 
+    /**
+     * A finger came down on [key] at ([x], [y]) in board px. [isSpace] keys never ripple; other keys
+     * ripple only if they registered an accent in [keyAccents].
+     */
+    fun onKeyDown(key: Any, x: Float, y: Float, isSpace: Boolean, now: Long = SystemClock.uptimeMillis()) {
+        onActivity(now)
+        if (tapList.size >= MAX_TAPS) tapList.removeFirst()
+        tapList.addLast(Tap(x, y, now))
+        tapSerial++
+        val accent = if (isSpace) null else keyAccents[key]
+        lastDownX = x
+        lastDownY = y
+        lastDownColor = accent
+        if (accent == null || !shimmerEnabled || !systemAnimationsOn()) return
+        addRing(Ring(x, y, accent, now, TAP_MS, TAP_RADIUS_DP * density, TAP_ALPHA, TAP_BAND_DP * density))
+    }
+
+    /** One auto-repeat of the key last pressed (Delete): a quick small ring, in step with its haptic tick. */
+    fun onRepeatTick(now: Long = SystemClock.uptimeMillis()) {
+        onActivity(now)
+        val color = lastDownColor ?: return
+        if (!shimmerEnabled || !systemAnimationsOn()) return
+        addRing(Ring(lastDownX, lastDownY, color, now, TICK_MS, TICK_RADIUS_DP * density, TICK_ALPHA, TICK_BAND_DP * density))
+    }
+
+    private fun addRing(ring: Ring) {
+        if (ringList.size >= MAX_RINGS) ringList.removeAt(0)
+        ringList.add(ring)
+        kick.trySend(Unit)
+    }
+
     private fun scheduleNextPulse(now: Long, first: Boolean = false) {
         val gap = if (first) PULSE_FIRST_MS else PULSE_MIN_GAP_MS + Random.nextLong(PULSE_JITTER_MS)
         nextPulseAt = now + gap
     }
 
     fun isLit(now: Long): Boolean =
-        shimmerElapsed(now) in 0..SHIMMER_MS || pulseElapsed(now) in 0..PULSE_MS
+        shimmerElapsed(now) in 0..SHIMMER_MS || ringList.any { it.isOn(now) }
 
     private fun shimmerElapsed(now: Long) = if (shimmerStartedAt == NONE) -1L else now - shimmerStartedAt
-    private fun pulseElapsed(now: Long) = if (pulseStartedAt == NONE) -1L else now - pulseStartedAt
 
     /**
      * Runs for as long as the board is composed: frames while light is on the board, otherwise
-     * sleeps until the next pulse is due or a shimmer is started.
+     * sleeps until the next pulse is due, a shimmer is started or a ring is added.
      */
     suspend fun drive() {
         while (true) {
             val now = SystemClock.uptimeMillis()
+            if (isLit(now)) {
+                withFrameMillis { clockMs = SystemClock.uptimeMillis() }
+                continue
+            }
+            ringList.clear()
+            // Light just left the board: one last frame so every key drops its offscreen layer.
+            if (clockMs != now) clockMs = now
             val untilShimmer = if (shimmerStartedAt == NONE) 0L else shimmerStartedAt - now
             if (untilShimmer > 0) {
                 withTimeoutOrNull(untilShimmer) { kick.receive() }
                 continue
             }
-            if (isLit(now)) {
-                withFrameMillis { clockMs = SystemClock.uptimeMillis() }
-                continue
-            }
-            // Light just left the board: one last frame so every key drops its offscreen layer.
-            if (isLit(clockMs)) clockMs = now
             if (now >= nextPulseAt) {
                 val idle = now - lastActivityAt >= PULSE_IDLE_MS
                 if (pulseEnabled && isWindowShown && idle && systemAnimationsOn()) {
-                    pulseStartedAt = now
+                    val o = pulseOrigin()
+                    addRing(Ring(o.x, o.y, PULSE_COLOR, now, PULSE_MS, pulseMaxRadius(), PULSE_ALPHA, PULSE_RING_DP * density))
                     scheduleNextPulse(now)
                     continue
                 }
@@ -152,13 +223,15 @@ internal object BoardLight {
         return centre to SHIMMER_ALPHA
     }
 
-    /** Radius (px) and brightness of the pulse ring [elapsedMs] into it. Null outside it. Pure. */
-    fun pulseRing(elapsedMs: Long, maxRadiusPx: Float): Pair<Float, Float>? {
-        if (elapsedMs < 0 || elapsedMs > PULSE_MS) return null
-        val t = elapsedMs.toFloat() / PULSE_MS
+    /**
+     * Radius (px) and brightness of a ring [elapsedMs] into its [durationMs]: it spreads fast then
+     * slows, swells in over the first fifth and fades as it goes. Null outside it. Pure, for tests.
+     */
+    fun ringAt(elapsedMs: Long, durationMs: Long, maxRadiusPx: Float, peakAlpha: Float): Pair<Float, Float>? {
+        if (elapsedMs < 0 || elapsedMs > durationMs) return null
+        val t = elapsedMs.toFloat() / durationMs
         val radius = (1f - (1f - t) * (1f - t)) * maxRadiusPx
-        // Swells in over the first fifth, then fades as it spreads.
-        val alpha = PULSE_ALPHA * min(1f, t * 5f) * (1f - t)
+        val alpha = peakAlpha * min(1f, t * 5f) * (1f - t)
         return radius to alpha
     }
 
@@ -173,6 +246,26 @@ internal object BoardLight {
     fun pulseMaxRadius(): Float {
         val o = pulseOrigin()
         return hypot(max(o.x, boardWidthPx - o.x), max(o.y, boardHeightPx - o.y))
+    }
+
+    /**
+     * The colour a key ripples in: its body if the body is coloured (Enter, Esc), else its glyph if
+     * that is coloured (Delete, MOD, CTRL, the view keys). Grey keys do not ripple. Pure.
+     */
+    fun rippleAccent(background: Color, foreground: Color): Color? = when {
+        isAccent(background) -> background
+        isAccent(foreground) -> foreground
+        else -> null
+    }
+
+    /** Bright enough to show as light and clearly hued: near-black ink and greys are not accents. */
+    private fun isAccent(c: Color): Boolean =
+        c.isSpecified && maxOf(c.red, c.green, c.blue) >= MIN_ACCENT_VALUE && saturation(c) >= MIN_ACCENT_SATURATION
+
+    private fun saturation(c: Color): Float {
+        val hi = maxOf(c.red, c.green, c.blue)
+        val lo = minOf(c.red, c.green, c.blue)
+        return if (hi <= 0f) 0f else (hi - lo) / hi
     }
 
     private fun systemAnimationsOn(): Boolean = ValueAnimator.areAnimatorsEnabled()
@@ -197,6 +290,21 @@ internal object BoardLight {
     const val PULSE_FIRST_MS = 9_000L
     const val PULSE_MIN_GAP_MS = 18_000L
     const val PULSE_JITTER_MS = 14_000L
+
+    const val TAP_MS = 650L
+    const val TAP_RADIUS_DP = 170f
+    const val TAP_ALPHA = 0.7f
+    const val TAP_BAND_DP = 36f
+
+    const val TICK_MS = 260L
+    const val TICK_RADIUS_DP = 70f
+    const val TICK_ALPHA = 0.55f
+    const val TICK_BAND_DP = 14f
+
+    private const val MAX_RINGS = 12
+    private const val MAX_TAPS = 16
+    private const val MIN_ACCENT_SATURATION = 0.35f
+    private const val MIN_ACCENT_VALUE = 0.4f
 
     val SHIMMER_COLOR = Color(0xFFF2F4F8) // launcher ink-bright
     val PULSE_COLOR = Color(0xFF5AC7E0) // launcher cyan
@@ -244,20 +352,18 @@ private fun DrawScope.drawBoardLight(now: Long, origin: Offset) {
                 )
             }
     }
-    if (light.pulseStartedAt != BoardLight.NONE) {
-        val maxRadius = light.pulseMaxRadius()
-        light.pulseRing(now - light.pulseStartedAt, maxRadius)?.let { (radius, alpha) ->
-            val ring = BoardLight.PULSE_RING_DP * light.density
-            val outer = radius + ring
+    for (ring in light.rings) {
+        light.ringAt(now - ring.startedAt, ring.durationMs, ring.maxRadiusPx, ring.peakAlpha)?.let { (radius, alpha) ->
+            val outer = radius + ring.bandPx
             if (outer <= 0f || alpha <= 0f) return@let
-            val inner = max(0f, radius - ring) / outer
+            val inner = max(0f, radius - ring.bandPx) / outer
             drawRect(
                 brush = Brush.radialGradient(
                     0f to Color.Transparent,
                     inner to Color.Transparent,
-                    (radius / outer).coerceIn(inner, 1f) to BoardLight.PULSE_COLOR.copy(alpha = alpha),
+                    (radius / outer).coerceIn(inner, 1f) to ring.color.copy(alpha = alpha),
                     1f to Color.Transparent,
-                    center = light.pulseOrigin() - origin,
+                    center = Offset(ring.x, ring.y) - origin,
                     radius = outer,
                     tileMode = TileMode.Clamp,
                 ),

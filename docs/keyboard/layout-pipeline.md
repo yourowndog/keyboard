@@ -117,8 +117,8 @@ the Text profile and other alphabets are untouched.
 | Shape | Modifier | Rows outside the letters |
 | --- | --- | --- |
 | `CLASSIC` | `qwerty_wide_mod` | `⇥ , space . ↵`, two utility rows |
-| `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ ⚛ 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
-| `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD ⚛ « ← ↑ ↓ → » paste | CTRL` |
+| `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ #+= 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
+| `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD #+= « ← ↑ ↓ → » paste | CTRL` |
 
 Sam's fixed points hold in every shape and are pinned by `BoardShapeTest`: Tab first on
 the space-bar row, equal width units either side of Space, and the arrow cluster centred.
