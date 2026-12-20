@@ -19,7 +19,7 @@
   ],
   [
     { "$": "text_key", "code": -400, "label": "MOD" },
-    { "code": -202, "label": "⚛", "type": "system_gui" },
+    { "code": -202, "label": "#+=", "type": "system_gui" },
     { "$": "text_key", "code": 64, "label": "@", "popup": { "main": { "$": "text_key", "code": 37, "label": "%" }, "relevant": [{ "$": "text_key", "code": 42, "label": "*" }, { "$": "text_key", "code": 35, "label": "#" }] } },
     { "$": "navigation", "code": -21 },
     { "$": "navigation", "code": -24 },

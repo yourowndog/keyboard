@@ -9,7 +9,7 @@
   [
     {"$": "navigation", "code": -15, "label": "⎋"},
     {"$": "text_key", "code": -400, "label": "MOD"},
-    {"code": -202, "label": "⚛", "type": "system_gui"},
+    {"code": -202, "label": "#+=", "type": "system_gui"},
     {"$": "navigation", "code": -27, "label": "«"},
     {"$": "navigation", "code": -21},
     {"$": "navigation", "code": -23},

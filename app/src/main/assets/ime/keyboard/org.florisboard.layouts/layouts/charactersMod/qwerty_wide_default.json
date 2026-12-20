@@ -10,7 +10,7 @@
   [
     { "code": -1, "label": "CTRL", "type": "modifier" },
     { "$": "navigation", "code": -15, "label": "⎋" },
-    { "code": -202, "label": "⚛", "type": "system_gui" },
+    { "code": -202, "label": "#+=", "type": "system_gui" },
     { "$": "navigation", "code": -21 },
     { "$": "navigation", "code": -24 },
     { "$": "navigation", "code": -22 },

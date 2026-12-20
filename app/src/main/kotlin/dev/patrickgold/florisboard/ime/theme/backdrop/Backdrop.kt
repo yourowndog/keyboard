@@ -89,7 +89,22 @@ enum class BuiltinBackdrop(val id: String, val label: String) {
     STARFIELD("starfield", "Starfield"),
 
     /** Horizontal scan lines that fade towards the top, a dim viewscreen. */
-    SCANLINES("scanlines", "Viewscreen scan lines");
+    SCANLINES("scanlines", "Viewscreen scan lines"),
+
+    /** The grid with a radar arm turning from the spacebar, and coral returns where it passes. Animated. */
+    SENSOR_SWEEP("sensor_sweep", "Sensor sweep"),
+
+    /** Columns of LCARS readout numerals drifting upward; now and then one lights coral. Animated. */
+    DATA_COLUMNS("data_columns", "Data columns"),
+
+    /** The starfield in two layers drifting sideways at different speeds, like a viewport. Animated. */
+    DRIFTING_STARS("drifting_stars", "Drifting starfield"),
+
+    /** Black, with a faint cyan ripple spreading in the gaps from every key you press. */
+    TYPING_WAKE("typing_wake", "Typing wake");
+
+    /** Drawn from a running clock rather than once. */
+    val isAnimated: Boolean get() = this == SENSOR_SWEEP || this == DATA_COLUMNS || this == DRIFTING_STARS
 
     companion object {
         fun fromId(id: String): BuiltinBackdrop? = entries.firstOrNull { it.id == id }
