@@ -293,8 +293,8 @@ internal object BoardLight {
 
     const val TAP_MS = 650L
     const val TAP_RADIUS_DP = 170f
-    const val TAP_ALPHA = 0.5f
-    const val TAP_BAND_DP = 30f
+    const val TAP_ALPHA = 0.7f
+    const val TAP_BAND_DP = 36f
 
     const val TICK_MS = 260L
     const val TICK_RADIUS_DP = 70f
