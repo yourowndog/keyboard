@@ -253,10 +253,14 @@ internal object BoardLight {
      * that is coloured (Delete, MOD, CTRL, the view keys). Grey keys do not ripple. Pure.
      */
     fun rippleAccent(background: Color, foreground: Color): Color? = when {
-        background.isSpecified && saturation(background) >= MIN_ACCENT_SATURATION -> background
-        foreground.isSpecified && saturation(foreground) >= MIN_ACCENT_SATURATION -> foreground
+        isAccent(background) -> background
+        isAccent(foreground) -> foreground
         else -> null
     }
+
+    /** Bright enough to show as light and clearly hued: near-black ink and greys are not accents. */
+    private fun isAccent(c: Color): Boolean =
+        c.isSpecified && maxOf(c.red, c.green, c.blue) >= MIN_ACCENT_VALUE && saturation(c) >= MIN_ACCENT_SATURATION
 
     private fun saturation(c: Color): Float {
         val hi = maxOf(c.red, c.green, c.blue)
@@ -300,6 +304,7 @@ internal object BoardLight {
     private const val MAX_RINGS = 12
     private const val MAX_TAPS = 16
     private const val MIN_ACCENT_SATURATION = 0.35f
+    private const val MIN_ACCENT_VALUE = 0.4f
 
     val SHIMMER_COLOR = Color(0xFFF2F4F8) // launcher ink-bright
     val PULSE_COLOR = Color(0xFF5AC7E0) // launcher cyan
