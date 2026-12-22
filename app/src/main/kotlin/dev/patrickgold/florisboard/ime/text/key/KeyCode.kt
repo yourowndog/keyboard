@@ -114,6 +114,8 @@ object KeyCode {
     const val TOGGLE_HOTSPOT =              -311
     /** Opens Android's Developer options. */
     const val DEV_SETTINGS =                -312
+    /** Opens the question of an agent that is waiting for Sam; lit while one is (`AgentAttentionController`). */
+    const val TOGGLE_AGENT_PANEL =          -313
     const val TMUX_PREFIX =                 -400
     /**
      * The cursor joystick of the five-row board. It types nothing: a drag moves the cursor and a

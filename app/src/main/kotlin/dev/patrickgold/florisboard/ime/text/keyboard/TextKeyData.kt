@@ -152,6 +152,7 @@ data class TextKeyData(
                 TOGGLE_KEYBOARD_PROFILE,
                 TOGGLE_HOTSPOT,
                 DEV_SETTINGS,
+                TOGGLE_AGENT_PANEL,
                 TOGGLE_ACTIONS_OVERFLOW,
                 TOGGLE_ACTIONS_EDITOR,
                 TOGGLE_INCOGNITO_MODE,
@@ -547,6 +548,13 @@ data class TextKeyData(
             type = KeyType.SYSTEM_GUI,
             code = KeyCode.DEV_SETTINGS,
             label = "dev_settings",
+        )
+
+        /** Predefined key data for [KeyCode.TOGGLE_AGENT_PANEL] */
+        val TOGGLE_AGENT_PANEL = TextKeyData(
+            type = KeyType.SYSTEM_GUI,
+            code = KeyCode.TOGGLE_AGENT_PANEL,
+            label = "toggle_agent_panel",
         )
 
         /** Predefined key data for [KeyCode.TOGGLE_ACTIONS_OVERFLOW] */

@@ -35,6 +35,7 @@ Current OmniBoard-specific examples include:
 | AI generate | -307 |
 | Toggle hotspot | -311 |
 | Developer options | -312 |
+| Agent question | -313 |
 | Tmux prefix | -400 |
 
 Printable characters normally use their Unicode code point. Internal actions

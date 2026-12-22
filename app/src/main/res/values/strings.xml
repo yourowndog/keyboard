@@ -103,6 +103,14 @@
     <string name="hotspot__failed">Hotspot: %1$s</string>
     <string name="quick_action__dev_settings" comment="Please mind the limited available space for the quick action strings">Dev options</string>
     <string name="quick_action__dev_settings__tooltip">Open Android\'s Developer options</string>
+    <string name="quick_action__toggle_agent_panel" comment="Please mind the limited available space for the quick action strings">Agent</string>
+    <string name="quick_action__toggle_agent_panel__tooltip">Answer an agent that is waiting for you</string>
+    <string name="agent_attention__sent">Sent: {choice}</string>
+    <string name="agent_attention__undo">Undo</string>
+    <string name="agent_attention__more">+{count} more</string>
+    <string name="agent_attention__cut">The command is longer than this. Read the rest in the terminal before you allow it.</string>
+    <string name="agent_attention__irreversible">Can\'t be undone</string>
+    <string name="agent_attention__unreachable">Could not reach the agent service on sleeper</string>
     <string name="quick_action__voice_input" comment="Please mind the limited available space for the quick action strings">Voice input</string>
     <string name="quick_action__voice_input__tooltip" comment="IME stands for Input Method Editor and is indirectly equivalent to 'keyboard'.">Open voice input provider</string>
     <string name="quick_action__one_handed_mode" comment="Please mind the limited available space for the quick action strings">One-handed</string>
@@ -1169,6 +1177,7 @@
     <string name="smartbar__command__clip" comment="Command strip key that opens clipboard history">Clip</string>
     <string name="smartbar__command__text" comment="Command strip key while the Text profile is active; tapping it switches to Coding">Text</string>
     <string name="smartbar__command__code" comment="Command strip key while the Coding profile is active; tapping it switches to Text">Code</string>
+    <string name="smartbar__command__agent">Agent</string>
     <string name="smartbar__command__voice">Voice</string>
     <string name="smartbar__command__copy" comment="Selection strip: copy the selected text">Copy</string>
     <string name="smartbar__command__cut" comment="Selection strip: cut the selected text">Cut</string>

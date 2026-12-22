@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.patrickgold.florisboard.R
@@ -298,6 +299,9 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
         }
         KeyCode.TOGGLE_HOTSPOT -> {
             Icons.Default.WifiTethering
+        }
+        KeyCode.TOGGLE_AGENT_PANEL -> {
+            Icons.Default.SupportAgent
         }
         KeyCode.DEV_SETTINGS -> {
             Icons.Default.DeveloperMode

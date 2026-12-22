@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import dev.patrickgold.florisboard.agentAttentionController
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.devtools.DevtoolsOverlay
@@ -476,6 +477,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             flogInfo(LogTopic.IMS_EVENTS)
         }
         isWindowShown = true
+        agentAttentionController().value.start()
         inputFeedbackController.updateSystemPrefsState()
         dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion.let { motion ->
             motion.enabled = prefs.theme.boardMotion.get()
@@ -505,6 +507,7 @@ class FlorisImeService : LifecycleInputMethodService() {
             flogInfo(LogTopic.IMS_EVENTS)
         }
         isWindowShown = false
+        agentAttentionController().value.stop()
         dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.isWindowShown = false
         dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.stop()
         activeState.batchEdit {

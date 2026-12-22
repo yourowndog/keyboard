@@ -94,6 +94,7 @@ fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
             KeyCode.TOGGLE_KEYBOARD_PROFILE -> R.string.quick_action__toggle_keyboard_profile
             KeyCode.TOGGLE_HOTSPOT -> R.string.quick_action__toggle_hotspot
             KeyCode.DEV_SETTINGS -> R.string.quick_action__dev_settings
+            KeyCode.TOGGLE_AGENT_PANEL -> R.string.quick_action__toggle_agent_panel
             KeyCode.SETTINGS -> R.string.quick_action__settings
             KeyCode.UNDO -> R.string.quick_action__undo
             KeyCode.REDO -> R.string.quick_action__redo
@@ -138,6 +139,7 @@ fun QuickAction.computeTooltip(evaluator: ComputingEvaluator): String {
             KeyCode.TOGGLE_KEYBOARD_PROFILE -> R.string.quick_action__toggle_keyboard_profile__tooltip
             KeyCode.TOGGLE_HOTSPOT -> R.string.quick_action__toggle_hotspot__tooltip
             KeyCode.DEV_SETTINGS -> R.string.quick_action__dev_settings__tooltip
+            KeyCode.TOGGLE_AGENT_PANEL -> R.string.quick_action__toggle_agent_panel__tooltip
             KeyCode.SETTINGS -> R.string.quick_action__settings__tooltip
             KeyCode.UNDO -> R.string.quick_action__undo__tooltip
             KeyCode.REDO -> R.string.quick_action__redo__tooltip
