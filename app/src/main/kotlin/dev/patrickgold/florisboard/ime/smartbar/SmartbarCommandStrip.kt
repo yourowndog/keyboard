@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.agentAttentionController
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickAction
@@ -84,6 +85,9 @@ private val CLIPBOARD_ACTION = QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLI
 /** What holding MODE does: the language switch that LANG used to perform on tap. */
 private val LANGUAGE_SWITCH_ACTION = QuickAction.InsertKey(TextKeyData.LANGUAGE_SWITCH)
 
+/** Opens or closes the question of the agent that is waiting. */
+private val AGENT_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_AGENT_PANEL)
+
 private const val RULE_WEIGHT = 0.028f
 private const val CAP_WEIGHT = 0.075f
 
@@ -128,6 +132,29 @@ internal fun RowScope.SmartbarCommandStrip(
     val activeProfileId by prefs.keyboard.activeProfileId.observeAsState()
     val activeProfile = KeyboardProfile.fromId(activeProfileId)
     val keyboardState by keyboardManager.activeState.collectAsState()
+
+    val agentAttentionController by context.agentAttentionController()
+    val attentionState by agentAttentionController.state.collectAsState()
+    val question = attentionState.question
+    val isPanelVisible = attentionState.isPanelVisible
+
+    /** The waiting agent's question, or just AGENT where there is no room. Holding it opens MENU. */
+    @Composable
+    fun Agent(label: String, weight: Float) {
+        Box(modifier = Modifier.weight(weight).fillMaxHeight()) {
+            QuickActionButton(
+                action = AGENT_ACTION,
+                evaluator = evaluator,
+                modifier = Modifier.fillMaxSize(),
+                square = false,
+                label = label,
+                active = true,
+                onLongPress = {
+                    SmartbarCommand.MENU.action.let { it.onPointerDown(context); it.onPointerUp(context) }
+                },
+            )
+        }
+    }
 
     @Composable
     fun Command(command: SmartbarCommand) {
@@ -188,7 +215,12 @@ internal fun RowScope.SmartbarCommandStrip(
 
     val isSelecting = showsSelectionCommands(keyboardState.isSelectionMode, DeleteSwipeReadout.level)
 
-    Command(SmartbarCommand.MENU)
+    // Typing keeps the suggestions at full width, so MENU's place is the one that says AGENT.
+    if (isPanelVisible || (question != null && (isTyping || isSelecting))) {
+        Agent(stringRes(R.string.smartbar__command__agent).uppercase(), SmartbarCommand.MENU.widthWeight)
+    } else {
+        Command(SmartbarCommand.MENU)
+    }
     // The coral and cyan rules stay in both states, so the strip keeps its frame while the
     // candidates take the middle.
     Rule(beside = SmartbarCommand.MENU)
@@ -212,6 +244,13 @@ internal fun RowScope.SmartbarCommandStrip(
         Box(modifier = Modifier.weight(TYPING_ROW_CANDIDATES_WEIGHT).fillMaxHeight()) {
             candidates()
         }
+        Rule(beside = SmartbarCommand.VOICE)
+    } else if (question != null && !isPanelVisible) {
+        Command(SmartbarCommand.EMOJI)
+        Agent(
+            label = listOf(question.agent, question.title).filter { it.isNotEmpty() }.joinToString(": "),
+            weight = TYPING_ROW_CANDIDATES_WEIGHT,
+        )
         Rule(beside = SmartbarCommand.VOICE)
     } else {
         Command(SmartbarCommand.EMOJI)

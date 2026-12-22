@@ -17,7 +17,9 @@
 package dev.patrickgold.florisboard.ime.keyboard
 
 import android.content.Context
+import android.provider.Settings
 import android.os.Build
+import dev.patrickgold.florisboard.agentAttentionController
 import dev.patrickgold.florisboard.app.layoutbuilder.LayoutPackRepository
 import dev.patrickgold.florisboard.ime.keyboard.pack.ActiveLayoutPack
 import dev.patrickgold.florisboard.ime.keyboard.pack.LayoutPackDocument
@@ -43,6 +45,7 @@ import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.clipboardManager
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.extensionManager
+import dev.patrickgold.florisboard.hotspotController
 import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.agent.AgentActionId
 import dev.patrickgold.florisboard.ime.agent.AgentActionRegistry
@@ -1452,6 +1455,16 @@ class KeyboardManager(
             KeyCode.LANGUAGE_SWITCH -> handleLanguageSwitch()
             KeyCode.REDO -> editorInstance.performRedo()
             KeyCode.SETTINGS -> FlorisImeService.launchSettings()
+            KeyCode.TOGGLE_HOTSPOT -> appContext.hotspotController().value.toggle()
+            KeyCode.TOGGLE_AGENT_PANEL -> {
+                activeState.isActionsOverflowVisible = false
+                activeState.imeUiMode = ImeUiMode.TEXT
+                appContext.agentAttentionController().value.togglePanel()
+            }
+            KeyCode.DEV_SETTINGS -> FlorisImeService.launchSystemSettings(
+                Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+                Settings.ACTION_SETTINGS,
+            )
             KeyCode.SHIFT -> handleShiftUp(data)
             KeyCode.SPACE -> handleSpace(data)
             KeyCode.SYSTEM_INPUT_METHOD_PICKER -> InputMethodUtils.showImePicker(appContext)
@@ -1485,6 +1498,7 @@ class KeyboardManager(
                 }
             }
             KeyCode.TOGGLE_ACTIONS_OVERFLOW -> {
+                appContext.agentAttentionController().value.closePanel()
                 activeState.isActionsOverflowVisible = !activeState.isActionsOverflowVisible
             }
             KeyCode.TOGGLE_ACTIONS_EDITOR -> {

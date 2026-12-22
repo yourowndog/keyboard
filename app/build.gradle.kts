@@ -100,6 +100,14 @@ android {
             "KEYLOG_ARCHIVE_URL",
             "\"${getLocalOrEnv("KEYLOG_ARCHIVE_URL", "http://100.104.232.94:8791/v1/keylog")}\"",
         )
+        // Attention broker on sleeper (wrist-attention.service): agents waiting for an answer. Without
+        // the token the keyboard never asks it anything.
+        buildConfigField(
+            "String",
+            "ATTENTION_URL",
+            "\"${getLocalOrEnv("ATTENTION_URL", "http://100.66.224.88:8662")}\"",
+        )
+        buildConfigField("String", "ATTENTION_TOKEN", "\"${getLocalOrEnv("ATTENTION_TOKEN")}\"")
         if (getLocalOrEnv("ARCHIVE_TOKEN").isBlank()) {
             // Titan rejects every upload without it. From 2026-10-05 to 2026-11-13 every
             // APK built on sisyphus shipped without a token and voice archiving silently
@@ -296,6 +304,8 @@ dependencies {
     implementation(libs.patrickgold.jetpref.datastore.ui)
     implementation(libs.patrickgold.jetpref.material.ui)
     implementation(libs.okhttp)
+    // adb client for the phone's own loopback port: the hotspot key (ime/phone/PhoneShell.kt).
+    implementation(libs.dadb)
 
     implementation(project(":lib:android"))
     implementation(project(":lib:color"))

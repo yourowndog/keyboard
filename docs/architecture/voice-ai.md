@@ -177,6 +177,29 @@ automation actions (`AgentActionId`, `AgentContextScope`, `AgentActionRequest`,
 End-to-end sidecar availability and current device usage still require live
 verification.
 
+## Agents waiting for an answer
+
+When Claude Code on sleeper needs a permission, its hook posts the question to
+the attention broker (`wrist-attention.service`, watch-cockpit
+`scripts/attention/broker.py`), which already shows it on Sam's watch.
+`ime/agent/attention/` makes the keyboard a second place to answer it.
+
+- `AgentAttentionController` runs only while the keyboard is on screen. It
+  long-polls the broker for new questions and rechecks open ones every four
+  seconds, so one answered on the watch disappears here too.
+- An idle command strip shows who asks and what. While Sam types, MENU reads
+  AGENT instead, so suggestions keep their width; holding it still opens MENU.
+  Tapping either opens `AgentAttentionPanel` with the command and the choices.
+- An answer can be undone for five seconds; the broker releases it to the agent
+  after six. Silence is never an answer.
+- The question on screen is not replaced while it is open, and taps in the first
+  0.7 s after a question appears are ignored, so an ALLOW cannot land on a
+  question that just slid in.
+- The hook posts permission questions only while the broker's route is on
+  (`attention away`). With it off (`attention here`), neither the watch nor the
+  keyboard is asked.
+- Questions contain shell commands: they are never logged or stored.
+
 ## SmolLM experiment
 
 `SmolLMClient` targets a loopback service at port 8080 and contains sentence

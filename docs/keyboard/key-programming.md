@@ -33,6 +33,9 @@ Current OmniBoard-specific examples include:
 | Toggle number row (retired, does nothing) | -305 |
 | Toggle developer row | -306 |
 | AI generate | -307 |
+| Toggle hotspot | -311 |
+| Developer options | -312 |
+| Agent question | -313 |
 | Tmux prefix | -400 |
 
 Printable characters normally use their Unicode code point. Internal actions
@@ -96,6 +99,28 @@ input type) they send plain Home and End instead (`LineJump.kt`): Termux turns
 Ctrl+Home into `ESC[1;5H`, which bash, zsh and readline leave unbound, while
 plain Home and End become `ESC[H` and `ESC[F`, start and end of line. A latched
 Ctrl still goes out with the key in both cases.
+
+## Phone keys
+
+`DEV_SETTINGS` (`-312`) opens Android's Developer options.
+
+`TOGGLE_HOTSPOT` (`-311`) switches the phone's own Wi-Fi hotspot, with its saved
+name and password. An ordinary app cannot do that, and Android has no shell
+command for it, so `HotspotController` connects to the phone's own adb port
+(`PhoneShell`, `127.0.0.1:5555`) and runs `HotspotShell` from the installed APK
+with `app_process`, as the shell user.
+
+- `HotspotController.state` is ON or OFF only when Android's tethering broadcast
+  says so, including changes made in quick settings. A press shows TURNING_ON or
+  TURNING_OFF until then. The key and its MENU tile are drawn pressed while ON.
+- The first press raises Android's "Allow USB debugging?" prompt for the
+  keyboard's own key, stored in `noBackupFilesDir/adb`. Android forgets a key
+  that goes unused for seven days, even with "Always allow" ticked, and asks
+  again.
+- The adb port closes on every reboot. Until `adbw2` reopens it, the key says so
+  and opens the hotspot settings page.
+
+Both sit in MENU's SYSTEM band.
 
 ## Shift and Delete gestures
 

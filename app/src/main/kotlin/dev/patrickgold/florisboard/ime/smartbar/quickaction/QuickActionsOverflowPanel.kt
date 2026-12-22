@@ -44,6 +44,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
+import dev.patrickgold.florisboard.ime.text.keyboard.rememberHotspotLit
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import org.florisboard.lib.compose.stringRes
@@ -63,7 +64,8 @@ internal sealed interface MenuConsoleEntry {
  *
  * - EDIT: the editing commands worth having at the thumb.
  * - CONSOLE: quick changes to how the keyboard behaves, without leaving the app being typed in.
- * - SYSTEM: clipboard history, voice inbox, language and full settings.
+ * - SYSTEM: clipboard history, voice inbox, language, full settings, and the phone's hotspot and
+ *   Developer options.
  *
  * The bands are fixed so the same command is always in the same place. Each tile matches the
  * rest of the strip's haptics, enabled state and Snygg theming.
@@ -89,12 +91,16 @@ internal object MenuConsoleBands {
         TextKeyData.IME_UI_MODE_CLIPBOARD,
         TextKeyData.LANGUAGE_SWITCH,
         TextKeyData.SETTINGS,
+        TextKeyData.TOGGLE_HOTSPOT,
+        TextKeyData.DEV_SETTINGS,
     )
     val systemEntries: List<MenuConsoleEntry> = listOf(
         MenuConsoleEntry.Key(TextKeyData.IME_UI_MODE_CLIPBOARD),
         MenuConsoleEntry.VoiceInbox,
         MenuConsoleEntry.Key(TextKeyData.LANGUAGE_SWITCH),
         MenuConsoleEntry.Key(TextKeyData.SETTINGS),
+        MenuConsoleEntry.Key(TextKeyData.TOGGLE_HOTSPOT),
+        MenuConsoleEntry.Key(TextKeyData.DEV_SETTINGS),
     )
 }
 
@@ -179,6 +185,7 @@ private fun MenuBand(
                         evaluator = evaluator,
                         type = QuickActionBarType.INTERACTIVE_TILE,
                         square = false,
+                        active = rememberHotspotLit(entry.data.code),
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp),
