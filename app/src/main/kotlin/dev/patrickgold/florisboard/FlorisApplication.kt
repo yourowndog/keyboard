@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.ime.media.emoji.FlorisEmojiCompat
 import dev.patrickgold.florisboard.ime.nlp.NlpManager
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingManager
 import dev.patrickgold.florisboard.ime.theme.ThemeManager
+import dev.patrickgold.florisboard.ime.phone.HotspotController
 import dev.patrickgold.florisboard.lib.cache.CacheManager
 import dev.patrickgold.florisboard.lib.crashutility.CrashUtility
 import dev.patrickgold.florisboard.lib.devtools.Flog
@@ -102,6 +103,7 @@ class FlorisApplication : Application() {
     val subtypeManager = lazy { SubtypeManager(this) }
     val themeManager = lazy { ThemeManager(this) }
     val voiceManager = lazy { dev.patrickgold.florisboard.ime.voice.VoiceManager(this) }
+    val hotspotController = lazy { HotspotController(this) }
     lateinit var layoutPackRepository: LayoutPackRepository
         private set
 
@@ -200,3 +202,5 @@ fun Context.subtypeManager() = this.florisApplication().subtypeManager
 fun Context.themeManager() = this.florisApplication().themeManager
 
 fun Context.voiceManager() = this.florisApplication().voiceManager
+
+fun Context.hotspotController() = this.florisApplication().hotspotController

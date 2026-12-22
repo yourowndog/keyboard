@@ -110,6 +110,10 @@ object KeyCode {
     const val TOGGLE_KEYBOARD_PROFILE =     -308
     /** A line break that never fires the field's action (send, search, go). Held Enter's first choice. */
     const val NEWLINE =                     -310
+    /** Switches the phone's Wi-Fi hotspot over loopback adb; lit while it is on (`HotspotController`). */
+    const val TOGGLE_HOTSPOT =              -311
+    /** Opens Android's Developer options. */
+    const val DEV_SETTINGS =                -312
     const val TMUX_PREFIX =                 -400
     /**
      * The cursor joystick of the five-row board. It types nothing: a drag moves the cursor and a

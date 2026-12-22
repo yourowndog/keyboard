@@ -296,6 +296,8 @@ dependencies {
     implementation(libs.patrickgold.jetpref.datastore.ui)
     implementation(libs.patrickgold.jetpref.material.ui)
     implementation(libs.okhttp)
+    // adb client for the phone's own loopback port: the hotspot key (ime/phone/PhoneShell.kt).
+    implementation(libs.dadb)
 
     implementation(project(":lib:android"))
     implementation(project(":lib:color"))

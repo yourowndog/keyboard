@@ -105,6 +105,8 @@ import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.rememberSweepPhase
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTrailShape
+import dev.patrickgold.florisboard.hotspotController
+import dev.patrickgold.florisboard.ime.phone.HotspotState
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.FlorisRect
 import dev.patrickgold.florisboard.lib.Pointer
@@ -140,14 +142,25 @@ internal fun isTextKeyToggleActive(
     isTmuxPrefixActive: Boolean,
     isNumberRowEnabled: Boolean,
     isDevRowEnabled: Boolean,
+    isHotspotLit: Boolean,
 ): Boolean {
     return when (code) {
         KeyCode.CTRL -> isCtrlPressed || isCtrlLocked
         KeyCode.TMUX_PREFIX -> isTmuxPrefixActive
         KeyCode.TOGGLE_NUMBER_ROW -> isNumberRowEnabled
         KeyCode.TOGGLE_DEV_ROW -> isDevRowEnabled
+        KeyCode.TOGGLE_HOTSPOT -> isHotspotLit
         else -> false
     }
+}
+
+/** Whether the key with [code] is the hotspot key and the hotspot is on. Other keys never observe it. */
+@Composable
+internal fun rememberHotspotLit(code: Int): Boolean {
+    if (code != KeyCode.TOGGLE_HOTSPOT) return false
+    val hotspotController by LocalContext.current.hotspotController()
+    val hotspotState by hotspotController.state.collectAsState()
+    return hotspotState == HotspotState.ON
 }
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
@@ -497,6 +510,7 @@ private fun TextKeyButton(
         isTmuxPrefixActive = evaluator.state.isTmuxPrefixActive,
         isNumberRowEnabled = numberRowEnabled,
         isDevRowEnabled = devRowEnabled,
+        isHotspotLit = rememberHotspotLit(key.computedData.code),
     )
 
     val selector = when {

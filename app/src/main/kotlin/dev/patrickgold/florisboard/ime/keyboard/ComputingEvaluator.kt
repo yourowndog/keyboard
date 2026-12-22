@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPasteGo
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
@@ -293,6 +295,12 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
             } else {
                 this.context()?.vectorResource(id = R.drawable.ic_incognito_off)
             }
+        }
+        KeyCode.TOGGLE_HOTSPOT -> {
+            Icons.Default.WifiTethering
+        }
+        KeyCode.DEV_SETTINGS -> {
+            Icons.Default.DeveloperMode
         }
         KeyCode.TOGGLE_AUTOCORRECT -> {
             Icons.Default.FontDownload

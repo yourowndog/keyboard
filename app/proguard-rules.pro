@@ -37,3 +37,6 @@
 -keep class dev.patrickgold.florisboard.ime.text.keyboard.** { *; }
 -keep class dev.patrickgold.florisboard.ime.keyboard.KeyData { *; }
 -keep class dev.patrickgold.florisboard.ime.keyboard.Case* { *; }
+
+# Started by name through app_process, over loopback adb (ime/phone/HotspotController.kt).
+-keep class dev.patrickgold.florisboard.ime.phone.HotspotShell { *; }

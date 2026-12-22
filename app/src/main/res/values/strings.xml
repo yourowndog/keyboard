@@ -95,6 +95,14 @@
     <string name="quick_action__toggle_incognito_mode__tooltip">Toggle incognito mode</string>
     <string name="quick_action__toggle_autocorrect" comment="Please mind the limited available space for the quick action strings">Autocorrect</string>
     <string name="quick_action__toggle_autocorrect__tooltip">Toggle autocorrect</string>
+    <string name="quick_action__toggle_hotspot" comment="Please mind the limited available space for the quick action strings">Hotspot</string>
+    <string name="quick_action__toggle_hotspot__tooltip">Turn the phone\'s Wi-Fi hotspot on or off</string>
+    <string name="hotspot__approve_adb">Tap Allow on the USB debugging prompt, with "Always allow" ticked, so the hotspot key can work</string>
+    <string name="hotspot__loopback_off">Loopback adb is off, so here is the hotspot page. Run adbw2 to bring the key back</string>
+    <string name="hotspot__not_authorized">The phone has not allowed the keyboard\'s adb key, so here is the hotspot page</string>
+    <string name="hotspot__failed">Hotspot: %1$s</string>
+    <string name="quick_action__dev_settings" comment="Please mind the limited available space for the quick action strings">Dev options</string>
+    <string name="quick_action__dev_settings__tooltip">Open Android\'s Developer options</string>
     <string name="quick_action__voice_input" comment="Please mind the limited available space for the quick action strings">Voice input</string>
     <string name="quick_action__voice_input__tooltip" comment="IME stands for Input Method Editor and is indirectly equivalent to 'keyboard'.">Open voice input provider</string>
     <string name="quick_action__one_handed_mode" comment="Please mind the limited available space for the quick action strings">One-handed</string>

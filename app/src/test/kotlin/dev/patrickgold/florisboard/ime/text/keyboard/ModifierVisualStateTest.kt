@@ -37,6 +37,7 @@ class ModifierVisualStateTest {
                 isTmuxPrefixActive = true,
                 isNumberRowEnabled = false,
                 isDevRowEnabled = false,
+                isHotspotLit = false,
             ),
         )
     }

@@ -92,6 +92,8 @@ fun QuickAction.computeDisplayName(evaluator: ComputingEvaluator): String {
             KeyCode.IME_UI_MODE_MEDIA -> R.string.quick_action__ime_ui_mode_media
             KeyCode.LANGUAGE_SWITCH -> R.string.quick_action__language_switch
             KeyCode.TOGGLE_KEYBOARD_PROFILE -> R.string.quick_action__toggle_keyboard_profile
+            KeyCode.TOGGLE_HOTSPOT -> R.string.quick_action__toggle_hotspot
+            KeyCode.DEV_SETTINGS -> R.string.quick_action__dev_settings
             KeyCode.SETTINGS -> R.string.quick_action__settings
             KeyCode.UNDO -> R.string.quick_action__undo
             KeyCode.REDO -> R.string.quick_action__redo
@@ -134,6 +136,8 @@ fun QuickAction.computeTooltip(evaluator: ComputingEvaluator): String {
             KeyCode.IME_UI_MODE_MEDIA -> R.string.quick_action__ime_ui_mode_media__tooltip
             KeyCode.LANGUAGE_SWITCH -> R.string.quick_action__language_switch__tooltip
             KeyCode.TOGGLE_KEYBOARD_PROFILE -> R.string.quick_action__toggle_keyboard_profile__tooltip
+            KeyCode.TOGGLE_HOTSPOT -> R.string.quick_action__toggle_hotspot__tooltip
+            KeyCode.DEV_SETTINGS -> R.string.quick_action__dev_settings__tooltip
             KeyCode.SETTINGS -> R.string.quick_action__settings__tooltip
             KeyCode.UNDO -> R.string.quick_action__undo__tooltip
             KeyCode.REDO -> R.string.quick_action__redo__tooltip
