@@ -10,6 +10,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -26,9 +27,11 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -55,7 +58,7 @@ import kotlinx.coroutines.delay
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullColors as C
 
 /** Everything the drawing needs to know about the moment, besides each key's own pressed state. */
-internal class HullMoment(
+internal data class HullMoment(
     val shift: InputShiftState,
     val isCtrl: Boolean,
     val isAlt: Boolean,
@@ -65,16 +68,16 @@ internal class HullMoment(
     val hotspot: HotspotState,
     val isAdbOn: Boolean,
     val isLanOn: Boolean,
-    val suggestions: HullSuggestions,
 )
 
 /**
  * Draws the hull board for [keyboard], whose bounds [HullGeometry.applyTo] has already placed.
  *
- * Three layers: the chassis and line work, which only change with the size; the keys, which carry
- * the board light and the opening sweep; and the instruments (commit line, window, telemetry).
- * Pressed state, labels and motion are read while drawing, so a key press redraws without
- * recomposing. Touch, popups and glide stay with `TextKeyboardLayout`.
+ * Layers, so that a frame only redraws what moved: the chassis and line work, which change with the
+ * size and the app; the keys at rest, which change with the page and the modifiers; the pressed keys
+ * and delete's lit fins on top of them; and the instruments (commit line, window, telemetry). The
+ * first two are kept as textures, because the backdrop, the board light and a held Delete ask for a
+ * frame many times a second. Touch, popups and glide stay with `TextKeyboardLayout`.
  */
 @Composable
 internal fun BoxWithConstraintsScope.HullBoard(keyboard: TextKeyboard, evaluator: ComputingEvaluator, isPreview: Boolean) {
@@ -106,7 +109,6 @@ internal fun BoxWithConstraintsScope.HullBoard(keyboard: TextKeyboard, evaluator
         hotspot = hotspot,
         isAdbOn = rememberAdbOn(),
         isLanOn = rememberLanOn(),
-        suggestions = suggestions,
     )
 
     if (!isPreview) {
@@ -148,21 +150,31 @@ internal fun BoxWithConstraintsScope.HullBoard(keyboard: TextKeyboard, evaluator
         }
     }
 
-    Canvas(Modifier.fillMaxSize()) {
-        with(art) { HullPen(this@Canvas, scale, measurer, font).chassis(moment) }
+    val texture = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    val packageName = moment.packageName
+    Canvas(texture) {
+        with(art) { HullPen(this@Canvas, scale, measurer, font).chassis(packageName) }
     }
-    val light = if (isPreview) Modifier else Modifier.boardLight { Offset.Zero }
-    Canvas(Modifier.fillMaxSize().then(light)) {
-        val pen = HullPen(this, scale, measurer, font)
-        for (cap in art.caps) {
-            if (!cap.key.isVisible) continue
-            val phase = phaseOf(cap)
-            if (phase == BoardMotion.Phase.DARK) continue
-            with(art) { pen.key(cap, moment, isLit = cap.key.isPressed || phase == BoardMotion.Phase.LIT) }
+    Box(Modifier.fillMaxSize().then(if (isPreview) Modifier else Modifier.boardLight { Offset.Zero })) {
+        Canvas(texture) {
+            val pen = HullPen(this, scale, measurer, font)
+            for (cap in art.caps) {
+                if (!cap.key.isVisible) continue
+                val phase = phaseOf(cap)
+                if (phase == BoardMotion.Phase.DARK) continue
+                with(art) { pen.key(cap, moment, isLit = phase == BoardMotion.Phase.LIT) }
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val pen = HullPen(this, scale, measurer, font)
+            for (cap in art.caps) {
+                if (cap.key.isPressed && cap.key.isVisible) with(art) { pen.key(cap, moment, isLit = true) }
+            }
+            with(art) { pen.litFins() }
         }
     }
     Canvas(Modifier.fillMaxSize()) {
-        with(art) { HullPen(this@Canvas, scale, measurer, font).instruments(moment, flow.value) }
+        with(art) { HullPen(this@Canvas, scale, measurer, font).instruments(moment, suggestions, flow.value) }
     }
 }
 
@@ -506,7 +518,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         paths.outline(c(left, y, cut), c(438, y, 1), c(438, y + 7.8f, 1), c(left, y + 7.8f, cut))
     }
 
-    fun HullPen.chassis(now: HullMoment) {
+    fun HullPen.chassis(packageName: String?) {
         ring(HullGeometry.RING_X, HullGeometry.RING_Y, 47f, C.Deep)
         ring(HullGeometry.RING_X, HullGeometry.RING_Y, 62f, C.Faint, 1.5f)
         line(157.5f, 339f, 317.5f, 339f, C.Deep)
@@ -526,7 +538,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         line(84f, 246.5f, 236f, 246.5f, C.Deep)
         line(282f, 246.5f, 392f, 246.5f, C.Deep)
         stroke(enterSeam, C.Salmon, 2f)
-        fill(appRail, AppCap.color(now.packageName))
+        fill(appRail, AppCap.color(packageName))
         fill(innerRail, C.Light)
         box(94f, 53f, 103f, 64f, C.Slate)
         fill(shoulder, C.Deep)
@@ -577,7 +589,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 if (cap.row == 1) {
                     text(b.right - 1, b.top + 10, 10f, chord, C.Cyan, Anchor.END)
                 } else {
-                    text(b.left + 3, b.top + 11, 9f, chord, C.Black)
+                    text(b.left + 5, b.top + 11.5f, 9f, chord, C.Black)
                 }
             }
             return
@@ -627,8 +639,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 text(54f, 354f, 8.5f, "^B", if (lit) C.Black else C.Light, Anchor.END)
             }
             KeyCode.DELETE -> {
-                val filled = finsLit(BoardMotion.grilleLit, cap.key.isPressed, DeleteSwipeReadout.level)
-                fins.forEachIndexed { i, fin -> fill(fin, if (i < filled) C.Coral else C.Key) }
+                for (fin in fins) fill(fin, C.Key)
                 box(441f, 190f, 473f, 193f, C.Red)
                 text(469f, 231f, 12.5f, "DEL", if (lit) C.Black else C.Salmon, Anchor.END)
             }
@@ -681,6 +692,13 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 fill(triangles.getValue(id), C.Black)
             else -> if (HullGeometry.isAppSlot(id)) appKey(cap, now, lit)
         }
+    }
+
+    /** Delete's meter: its fins fill while it repeats or a delete swipe grows. */
+    fun HullPen.litFins() {
+        val isPressed = caps.any { it.id == KeyCode.DELETE && it.key.isPressed }
+        val filled = finsLit(BoardMotion.grilleLit, isPressed, DeleteSwipeReadout.level)
+        for (i in 0 until filled) fill(fins[i], C.Coral)
     }
 
     /** The first thing a hold offers, in the bite: the key's own popup, when it has one. */
@@ -759,7 +777,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
     // ---- Instruments
 
-    fun HullPen.instruments(now: HullMoment, flow: Float) {
+    fun HullPen.instruments(now: HullMoment, suggestions: HullSuggestions, flow: Float) {
         // The hub of the ring.
         val x = HullGeometry.RING_X
         val y = HullGeometry.RING_Y
@@ -769,11 +787,11 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         val pull = RING_PULL.entries.firstOrNull { (code, _) -> caps.any { it.id == code && it.key.isPressed } }?.value
         dot(x, y, 3.6f, C.Coral, dx = pull?.first ?: 0f, dy = pull?.second ?: 0f)
 
-        telemetry(now)
+        telemetry(now, suggestions)
         if (isLetters) rhythmMatrix()
         statusLights(now)
 
-        val fix = now.suggestions.willFix
+        val fix = suggestions.willFix
         if (isLetters) {
             stroke(conduit, C.Black, 7f)
             stroke(conduit, if (fix) C.Coral else C.Deep, 3.2f)
@@ -790,7 +808,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
             clamp(263.8f, 152f)
             clamp(263.8f, 211f)
         }
-        spaceWindow(now)
+        spaceWindow(suggestions)
     }
 
     private fun HullPen.clamp(x: Float, y: Float) {
@@ -799,14 +817,14 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     }
 
     /** The word space is about to commit, or a row of lights while there is none. */
-    private fun HullPen.spaceWindow(now: HullMoment) {
+    private fun HullPen.spaceWindow(suggestions: HullSuggestions) {
         val delete = DeleteSwipeReadout.level
         val travel = DeleteSwipeReadout.cursorTravel
-        val word = now.suggestions.commits
+        val word = suggestions.commits
         if (delete == 0 && travel == 0 && word.isNotEmpty()) {
             // The commit line ends at 257 on the letters; the word stops short of it.
             val room = if (isLetters) 80f else 118f
-            text(174f, 281f, 21f, word, if (now.suggestions.willFix) C.Salmon else C.Ink, maxWidth = room)
+            text(174f, 281f, 21f, word, if (suggestions.willFix) C.Salmon else C.Ink, maxWidth = room)
             return
         }
         for (i in 0 until SPACE_DOT_COUNT) {
@@ -822,16 +840,16 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         }
     }
 
-    private fun HullPen.telemetry(now: HullMoment) {
+    private fun HullPen.telemetry(now: HullMoment, suggestions: HullSuggestions) {
         val speed = HullReadout.wpm?.toString() ?: "0"
         val wide = text(108f, 64f, 13f, speed, C.Cyan)
         text(108f + wide * scale.u / scale.sx + 3f, 64f, 9f, "WPM", C.Light)
         val fix = when {
             now.isTerminal -> "FIX OFF"
-            now.suggestions.willFix -> "WILL FIX"
+            suggestions.willFix -> "WILL FIX"
             else -> "NO FIX"
         }
-        text(170f, 64f, 9f, fix, if (now.suggestions.willFix) C.Coral else C.Light)
+        text(170f, 64f, 9f, fix, if (suggestions.willFix) C.Coral else C.Light)
         val held = when {
             now.isCtrl && now.isAlt -> "CTRL ALT"
             now.isCtrl -> "CTRL HELD"

@@ -208,7 +208,8 @@ internal class HullPen(
     }
 
     private fun measure(text: String, size: Float) = measurer.measure(
-        text = text,
+        // Antonio's double quote is drawn as a single stroke, so it is set as two single ones.
+        text = text.replace("\"", "''"),
         style = TextStyle(fontFamily = font, fontSize = textUnit(size)),
         softWrap = false,
         maxLines = 1,
