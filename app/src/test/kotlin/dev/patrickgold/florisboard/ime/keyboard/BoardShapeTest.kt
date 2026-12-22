@@ -75,6 +75,15 @@ class BoardShapeTest {
     }
 
     @Test
+    fun `only the hull swaps the symbol pages' modifier`() {
+        assertEquals(BoardShape.HULL, BoardShape.Default)
+        assertEquals(ecn("qwerty_wide_mod_hull"), BoardShapeLayouts.modifier(BoardShape.HULL, ecn("qwerty_wide_mod")))
+        assertEquals(ecn("western_wide_mod_hull"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_wide_mod")))
+        assertEquals(ecn("western_text_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_text_mod")))
+        assertEquals(ecn("western_wide_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.CLASSIC, ecn("western_wide_mod")))
+    }
+
+    @Test
     fun `only the five row shape on the coding letters takes the terminal number row`() {
         assertTrue(BoardShapeLayouts.usesTerminalNumberRow(BoardShape.FIVE_ROW_JOYSTICK, ecn("qwerty_wide")))
         assertTrue(BoardShapeLayouts.usesTerminalNumberRow(BoardShape.FIVE_ROW_JOYSTICK, ecn("qwerty_wide_full")))

@@ -133,6 +133,14 @@ private val APP_NAMES = listOf(
     "com.openai.chatgpt" to "CHATGPT",
 )
 
+/** The short name of the app [packageName], if it is one of [APP_NAMES]. */
+internal fun appShortName(packageName: String?): String? {
+    val pkg = packageName?.lowercase() ?: return null
+    return APP_NAMES.firstOrNull { (prefix, _) ->
+        pkg.startsWith(prefix) || (!prefix.contains('.') && pkg.contains(prefix))
+    }?.second
+}
+
 internal fun spaceStatus(
     isCtrl: Boolean,
     isAlt: Boolean,
@@ -159,9 +167,7 @@ internal fun spaceStatus(
         else -> null
     }
     if (field != null) return SpaceStatus(field, SpaceStatus.Tone.CONTEXT)
-    val pkg = packageName?.lowercase() ?: return null
-    val app = APP_NAMES.firstOrNull { (prefix, _) -> pkg.startsWith(prefix) || (!prefix.contains('.') && pkg.contains(prefix)) }
-    return app?.let { SpaceStatus(it.second, SpaceStatus.Tone.CONTEXT) }
+    return appShortName(packageName)?.let { SpaceStatus(it, SpaceStatus.Tone.CONTEXT) }
 }
 
 /** Number of indicator dots in the spacebar run. */

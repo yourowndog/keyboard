@@ -527,6 +527,11 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
     BoardShape::class to DEFAULT to {
         listPrefEntries {
             entry(
+                key = BoardShape.HULL,
+                label = stringRes(R.string.enum__board_shape__hull),
+                description = stringRes(R.string.enum__board_shape__hull__description),
+            )
+            entry(
                 key = BoardShape.CLASSIC,
                 label = stringRes(R.string.enum__board_shape__classic),
                 description = stringRes(R.string.enum__board_shape__classic__description),

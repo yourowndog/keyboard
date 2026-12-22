@@ -745,6 +745,14 @@
         "direction": "ltr"
       },
       {
+        "id": "qwerty_wide_mod_hull",
+        "label": "QWERTY Coding Mod, one hull",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "qwerty_text_mod",
         "label": "QWERTY Text bottom row",
         "authors": [
@@ -1222,6 +1230,14 @@
         "direction": "ltr"
       },
       {
+        "id": "western_wide_mod_hull",
+        "label": "Western Coding Mod, one hull",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "western_wide_mod",
         "label": "Western Wide Mod (5-Row)",
         "authors": [
@@ -1327,6 +1343,14 @@
       {
         "id": "western_text_mod",
         "label": "Western Text bottom row",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_hull",
+        "label": "Western Coding Mod, one hull",
         "authors": [
           "Sam/Claude"
         ],

@@ -1192,6 +1192,9 @@
     <string name="enum__snygg_level__developer__description" comment="Enum value description">All properties are shown, properties and rules are displayed as written in the stylesheet file itself.</string>
 
     <string name="enum__space_bar_mode__nothing" comment="Enum value label">No label</string>
+    <string name="enum__board_shape__hull" comment="Enum value label">Hull</string>
+    <string name="enum__board_shape__hull__description" comment="Enum value description">One chassis: a dial for Shift, a ring for the arrows, hotspot and Developer options keys, and three keys that change with the app</string>
+    <string name="app_key__no_plate" comment="Shown when the last-plate key has no plate to type yet">No plate typed yet</string>
     <string name="enum__board_shape__classic" comment="Enum value label">Classic</string>
     <string name="enum__board_shape__classic__description" comment="Enum value description">Two terminal rows under the space bar, arrows in an inverted T</string>
     <string name="enum__board_shape__five_row_joystick" comment="Enum value label">Five rows + joystick</string>

@@ -116,6 +116,13 @@ object KeyCode {
     const val DEV_SETTINGS =                -312
     /** Opens the question of an agent that is waiting for Sam; lit while one is (`AgentAttentionController`). */
     const val TOGGLE_AGENT_PANEL =          -313
+    /** Ctrl+C and Ctrl+R in one tap, for terminals (`AppKeys`). */
+    const val TERMINAL_INTERRUPT =          -320
+    const val TERMINAL_HISTORY =            -321
+    /** Types today's date. */
+    const val INSERT_DATE =                 -322
+    /** Types the last vehicle plate typed in Samsara again (`LastPlate`). */
+    const val INSERT_LAST_PLATE =           -323
     const val TMUX_PREFIX =                 -400
     /**
      * The cursor joystick of the five-row board. It types nothing: a drag moves the cursor and a

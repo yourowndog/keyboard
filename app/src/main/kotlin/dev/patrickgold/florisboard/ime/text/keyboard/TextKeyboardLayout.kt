@@ -71,6 +71,7 @@ import dev.patrickgold.florisboard.glideTypingManager
 import dev.patrickgold.florisboard.ime.editor.OperationScope
 import dev.patrickgold.florisboard.ime.editor.OperationUnit
 import dev.patrickgold.florisboard.ime.input.InputEventDispatcher
+import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyCustomizationManager
@@ -101,6 +102,9 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBoard
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullReadout
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
@@ -366,6 +370,8 @@ fun TextKeyboardLayout(
                     profileId = activeProfileId,
                     density = density,
                 )
+                // The hull places its own keys inside the height the solver chose.
+                HullGeometry.applyTo(keyboard, keyboardWidth, keyboardHeight)
                 TextKeyboardGeometryBridge.referenceCell(geometry, reference.visibleBounds)
                 reference.touchBounds.applyFrom(reference.visibleBounds)
             }
@@ -449,14 +455,23 @@ fun TextKeyboardLayout(
             BoardLight.density = density
             LaunchedEffect(Unit) { BoardLight.drive() }
         }
-        for (textKey in keyboard.keys()) {
-            TextKeyButton(
-                textKey, evaluator, desiredKey,
-                debugShowTouchBoundaries,
-                keySkin,
-                rowEdge = rowEdges[textKey] ?: ROW_EDGE_NONE,
-                isLightable = !isPreview,
-            )
+        val isHull = remember(keyboard) { HullGeometry.isHull(keyboard) }
+        if (isHull) {
+            // One drawing instead of a composable per key; the theme and key skins don't apply to it.
+            HullBoard(keyboard, evaluator, isPreview)
+            if (debugShowTouchBoundaries) {
+                for (textKey in keyboard.keys()) TouchBoundary(textKey)
+            }
+        } else {
+            for (textKey in keyboard.keys()) {
+                TextKeyButton(
+                    textKey, evaluator, desiredKey,
+                    debugShowTouchBoundaries,
+                    keySkin,
+                    rowEdge = rowEdges[textKey] ?: ROW_EDGE_NONE,
+                    isLightable = !isPreview,
+                )
+            }
         }
 
         popupUiController.RenderPopups()
@@ -736,14 +751,17 @@ private fun TextKeyButton(
             )
         }
     }
-    if (debugShowTouchBoundaries) {
-        Box(
-            modifier = Modifier
-                .requiredSize(key.touchBounds.size.toDpSize())
-                .absoluteOffset { key.touchBounds.topLeft.toIntOffset() }
-                .border(Dp.Hairline, Color.Red),
-        )
-    }
+    if (debugShowTouchBoundaries) TouchBoundary(key)
+}
+
+@Composable
+private fun TouchBoundary(key: TextKey) = with(LocalDensity.current) {
+    Box(
+        modifier = Modifier
+            .requiredSize(key.touchBounds.size.toDpSize())
+            .absoluteOffset { key.touchBounds.topLeft.toIntOffset() }
+            .border(Dp.Hairline, Color.Red),
+    )
 }
 
 private const val ROW_EDGE_NONE = "none"
@@ -1060,6 +1078,17 @@ private class TextKeyboardLayoutController(
                             inputEventDispatcher.sendDownUp(TextKeyData.SYSTEM_INPUT_METHOD_PICKER)
                             true
                         }
+                        // The same holds these two have on the command strip.
+                        KeyCode.IME_UI_MODE_MEDIA -> {
+                            inputFeedbackController?.keyLongPress(key.computedData)
+                            inputEventDispatcher.sendDownUp(TextKeyData.IME_UI_MODE_CLIPBOARD)
+                            true
+                        }
+                        KeyCode.VOICE_INPUT -> {
+                            inputFeedbackController?.keyLongPress(key.computedData)
+                            keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY
+                            true
+                        }
                         else -> {
                             if (popupUiController.isSuitableForPopups(key) && key.computedPopups.getPopupKeys(
                                     keyHintConfiguration
@@ -1079,6 +1108,12 @@ private class TextKeyboardLayoutController(
                 popupUiController.show(key)
             }
             inputFeedbackController?.keyPress(key.computedData)
+            if (key.computedData.type == KeyType.CHARACTER && key.computedData.code != KeyCode.SPACE) {
+                val bounds = key.visibleBounds
+                HullReadout.onCharacterDown(
+                    drift = 2f * (event.getY(pointer.index) - bounds.top) / bounds.height.coerceAtLeast(1f) - 1f,
+                )
+            }
             BoardLight.onKeyDown(
                 key = key,
                 x = event.getX(pointer.index),

@@ -90,6 +90,7 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardManager
+import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionButton
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsRow
@@ -643,6 +644,8 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                     val candidates by nlpManager.activeCandidatesFlow.collectAsState()
                     SmartbarCommandStrip(
                         isTyping = shouldShowInlineSuggestionsUi || candidates.isNotEmpty(),
+                        hasOwnContent = shouldShowInlineSuggestionsUi ||
+                            candidates.any { it is ClipboardSuggestionCandidate },
                     ) {
                         if (shouldShowInlineSuggestionsUi) {
                             InlineSuggestionsUi(inlineSuggestions)
