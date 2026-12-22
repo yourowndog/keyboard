@@ -146,6 +146,14 @@ internal fun shouldClearTmuxPrefixVisualState(isActive: Boolean, nextKeyCode: In
     return isActive && nextKeyCode != KeyCode.TMUX_PREFIX
 }
 
+/**
+ * Returns true for virtual/injected key events (such as `adb shell input text`
+ * which emits `KeyCharacterMap.VIRTUAL_KEYBOARD` = -1, or synthesized deviceId 0)
+ * so OmniBoard passes them straight through without intercepting Shift/Space/Enter
+ * or running SymSpell/NLP autocorrect.
+ */
+internal fun isVirtualKeyDevice(deviceId: Int): Boolean = deviceId <= 0
+
 internal fun buildAiGenerateRequest(
     selectedText: String,
     prefixText: String,
@@ -1670,6 +1678,9 @@ class KeyboardManager(
     }
 
     fun onHardwareKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event != null && isVirtualKeyDevice(event.deviceId)) {
+            return false
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 handleHardwareKeyboardSpace()
@@ -1688,6 +1699,9 @@ class KeyboardManager(
     }
 
     fun onHardwareKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event != null && isVirtualKeyDevice(event.deviceId)) {
+            return false
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> {
                 inputEventDispatcher.sendUp(TextKeyData.SHIFT)
