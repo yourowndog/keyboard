@@ -20,7 +20,9 @@ import dev.patrickgold.florisboard.ime.agent.AgentActionId
 import dev.patrickgold.florisboard.ime.agent.AgentContextScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class KeyboardManagerContractTest {
     @Test
@@ -67,5 +69,13 @@ class KeyboardManagerContractTest {
         assertEquals(AgentContextScope.NONE, request.contextScope)
         assertEquals("Dear Sam, ", request.prefixText)
         assertNull(request.scopedClipboardText())
+    }
+
+    @Test
+    fun `isVirtualKeyDevice treats virtual and synthesized keyboard ids as passthrough`() {
+        assertTrue(isVirtualKeyDevice(-1)) // KeyCharacterMap.VIRTUAL_KEYBOARD (adb input text)
+        assertTrue(isVirtualKeyDevice(0))  // Synthesized / built-in virtual id
+        assertFalse(isVirtualKeyDevice(1)) // Real physical Bluetooth/USB keyboard
+        assertFalse(isVirtualKeyDevice(12))
     }
 }
