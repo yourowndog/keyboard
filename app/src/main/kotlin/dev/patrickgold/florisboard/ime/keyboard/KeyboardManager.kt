@@ -88,6 +88,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.ime.text.keyboard.ShiftDial
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.LastPlate
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardCache
 import dev.patrickgold.florisboard.ime.voice.AndroidVoiceRecorderAdapter
@@ -113,6 +114,8 @@ import dev.patrickgold.florisboard.subtypeManager
 import dev.patrickgold.florisboard.voiceManager
 import java.io.File
 import java.lang.ref.WeakReference
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -133,6 +136,9 @@ import org.florisboard.lib.kotlin.collectIn
 import org.florisboard.lib.kotlin.collectLatestIn
 import java.util.concurrent.atomic.AtomicInteger
 
+
+/** How the TODAY app key writes the date, e.g. 12/22/2026. */
+private val DATE_KEY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd/yyyy")
 
 private val DoubleSpacePeriodMatcher = """([^.!?‽\s]\s)""".toRegex()
 
@@ -603,6 +609,7 @@ class KeyboardManager(
                 updateActiveEvaluators()
             }
             editorInstance.activeContentFlow.collectIn(scope) { content ->
+                LastPlate.observe(editorInstance.activeInfo.packageName, content.text)
                 resetSuggestions(content)
             }
             prefs.devtools.enabled.asFlow().collectLatestIn(scope) {
@@ -1397,6 +1404,16 @@ class KeyboardManager(
             KeyCode.TMUX_PREFIX -> {
                 activeState.isTmuxPrefixActive =
                     editorInstance.sendDownUpKeyEvent(KeyEvent.KEYCODE_B, KeyEvent.META_CTRL_ON)
+            }
+            KeyCode.TERMINAL_INTERRUPT ->
+                editorInstance.sendDownUpKeyEvent(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON)
+            KeyCode.TERMINAL_HISTORY ->
+                editorInstance.sendDownUpKeyEvent(KeyEvent.KEYCODE_R, KeyEvent.META_CTRL_ON)
+            KeyCode.INSERT_DATE -> editorInstance.commitText(LocalDate.now().format(DATE_KEY_FORMAT))
+            KeyCode.INSERT_LAST_PLATE -> {
+                val plate = LastPlate.recall(editorInstance.activeInfo.packageName)
+                if (plate != null) editorInstance.commitText(plate)
+                else appContext.showShortToastSync(R.string.app_key__no_plate)
             }
             KeyCode.IME_PREV_SUBTYPE -> subtypeManager.switchToPrevSubtype()
             KeyCode.IME_NEXT_SUBTYPE -> subtypeManager.switchToNextSubtype()

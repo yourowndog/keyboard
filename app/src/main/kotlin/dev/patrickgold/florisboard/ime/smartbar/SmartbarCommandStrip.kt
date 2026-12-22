@@ -35,6 +35,9 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickAction
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionButton
 import dev.patrickgold.florisboard.ime.text.keyboard.DeleteSwipeReadout
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBarContent
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullSmartbar
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.rememberIsHull
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import org.florisboard.lib.compose.stringRes
@@ -117,12 +120,16 @@ private val TYPING_ROW_CANDIDATES_WEIGHT = TYPING_CANDIDATES_WEIGHT - SmartbarCo
  * and MENU, EMOJI and VOICE stay where they were. Voice mode is handled by the caller,
  * which shows the existing WhisperBar unchanged.
  *
+ * [hasOwnContent] says that [candidates] is more than words (autofill chips, a copied picture). The
+ * hull board draws its own bar ([HullSmartbar]) and only shows [candidates] then.
+ *
  * Buttons are ordinary quick actions, so haptics, enabled state and VOICE's long press for voice
  * history behave exactly as on the square action buttons.
  */
 @Composable
 internal fun RowScope.SmartbarCommandStrip(
     isTyping: Boolean,
+    hasOwnContent: Boolean = false,
     candidates: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -215,17 +222,9 @@ internal fun RowScope.SmartbarCommandStrip(
 
     val isSelecting = showsSelectionCommands(keyboardState.isSelectionMode, DeleteSwipeReadout.level)
 
-    // Typing keeps the suggestions at full width, so MENU's place is the one that says AGENT.
-    if (isPanelVisible || (question != null && (isTyping || isSelecting))) {
-        Agent(stringRes(R.string.smartbar__command__agent).uppercase(), SmartbarCommand.MENU.widthWeight)
-    } else {
-        Command(SmartbarCommand.MENU)
-    }
-    // The coral and cyan rules stay in both states, so the strip keeps its frame while the
-    // candidates take the middle.
-    Rule(beside = SmartbarCommand.MENU)
-    if (isSelecting) {
-        Row(modifier = Modifier.weight(TYPING_CANDIDATES_WEIGHT).fillMaxHeight()) {
+    @Composable
+    fun SelectionCommands(weight: Float) {
+        Row(modifier = Modifier.weight(weight).fillMaxHeight()) {
             for (command in SelectionCommand.entries) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     QuickActionButton(
@@ -238,6 +237,43 @@ internal fun RowScope.SmartbarCommandStrip(
                 }
             }
         }
+    }
+
+    if (rememberIsHull()) {
+        val showsQuestion = question != null && !isPanelVisible && !isTyping && !isSelecting
+        HullSmartbar(
+            evaluator = evaluator,
+            content = if (isSelecting || showsQuestion || (isTyping && hasOwnContent)) {
+                HullBarContent.OTHER
+            } else {
+                HullBarContent.SUGGESTIONS
+            },
+            isMenuOpen = keyboardState.isActionsOverflowVisible,
+            isAgentWaiting = isPanelVisible || (question != null && !showsQuestion),
+        ) {
+            when {
+                isSelecting -> SelectionCommands(1f)
+                showsQuestion -> Agent(
+                    label = listOf(question!!.agent, question.title).filter { it.isNotEmpty() }.joinToString(": "),
+                    weight = 1f,
+                )
+                else -> Box(modifier = Modifier.weight(1f).fillMaxHeight()) { candidates() }
+            }
+        }
+        return
+    }
+
+    // Typing keeps the suggestions at full width, so MENU's place is the one that says AGENT.
+    if (isPanelVisible || (question != null && (isTyping || isSelecting))) {
+        Agent(stringRes(R.string.smartbar__command__agent).uppercase(), SmartbarCommand.MENU.widthWeight)
+    } else {
+        Command(SmartbarCommand.MENU)
+    }
+    // The coral and cyan rules stay in both states, so the strip keeps its frame while the
+    // candidates take the middle.
+    Rule(beside = SmartbarCommand.MENU)
+    if (isSelecting) {
+        SelectionCommands(TYPING_CANDIDATES_WEIGHT)
         Rule(beside = SmartbarCommand.VOICE)
     } else if (isTyping) {
         Command(SmartbarCommand.EMOJI)

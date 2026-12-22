@@ -758,10 +758,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         /**
          * How the daily board arranges its terminal keys (see [BoardShape]). Global rather than
-         * per profile: it only changes the Coding letters' surroundings.
+         * per profile: it only changes the Coding board.
          */
         val boardShape = enum(
-            key = "keyboard__board_shape",
+            key = "keyboard__board",
             default = BoardShape.Default,
         )
         val spaceBarMode = enum(
@@ -1229,6 +1229,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             // switch are gone, so a stored `true` would leave a row nobody can switch off.
             "keyboard__${KeyboardProfile.CODING.id}__number_row",
             "keyboard__${KeyboardProfile.TEXT.id}__number_row" -> {
+                entry.reset()
+            }
+
+            // The hull became the default board on 2026-12-22. A shape chosen before that is dropped
+            // once, so the hull shows; `keyboard__board` holds whatever is picked from then on.
+            "keyboard__board_shape" -> {
                 entry.reset()
             }
 

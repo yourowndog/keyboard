@@ -258,11 +258,12 @@ class LayoutManager(context: Context) {
                     LayoutType.CHARACTERS_MOD
                 }
             }
-            // The board shape swaps the Coding modifier for its own; symbol pages keep theirs.
+            // The board shape swaps the Coding modifier for its own; only the hull also swaps the
+            // symbol pages' modifier, because its keys sit in the same places on every page.
             val name = if (layoutType == LayoutType.CHARACTERS_MOD) {
                 BoardShapeLayouts.modifier(prefs.keyboard.boardShape.get(), mainLayout.meta.modifier)
             } else {
-                mainLayout.meta.modifier
+                BoardShapeLayouts.symbolsModifier(prefs.keyboard.boardShape.get(), mainLayout.meta.modifier)
             }
             LTN(layoutType, name)
         } else {

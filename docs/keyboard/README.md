@@ -1,7 +1,7 @@
 # Keyboard Construction and Customization
 
 > Status: Canonical entry point  
-> Last verified: 2026-12-03
+> Last verified: 2026-12-22
 
 This section covers how an OmniBoard keyboard is selected, assembled,
 evaluated, sized, styled, rendered, and made interactive.
@@ -29,6 +29,8 @@ Read:
   icon, chord, or dispatch behavior.
 - [Geometry and hitboxes](geometry-hitboxes.md) before changing widths, heights,
   spacing, row gaps, visual padding, or touch behavior.
+- [The hull board](hull-board.md) before changing the default Coding board: it has its own
+  geometry, drawing and smart bar.
 - [Emoji screen and emoji predictions](emoji.md) before changing the emoji
   panel, emoji search, or the emoji offered on the smart bar.
 

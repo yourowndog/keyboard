@@ -1,0 +1,26 @@
+[
+  [
+    { "$": "text_key", "code": -14, "label": "⇥" },
+    { "code": 0, "type": "placeholder" },
+    { "code": 10, "label": "enter", "groupId": 3, "type": "enter_editing" }
+  ],
+  [
+    { "$": "navigation", "code": -15, "label": "ESC" },
+    { "$": "text_key", "code": -311, "label": "toggle_hotspot", "type": "system_gui" },
+    { "$": "text_key", "code": -312, "label": "dev_settings", "type": "system_gui" },
+    { "$": "navigation", "code": -23 },
+    { "$": "app_key", "slot": 0 },
+    { "$": "app_key", "slot": 1 },
+    { "$": "text_key", "code": -1, "label": "CTRL", "type": "modifier" }
+  ],
+  [
+    { "$": "text_key", "code": -400, "label": "MOD" },
+    { "$": "text_key", "code": -201, "label": "ABC", "type": "system_gui" },
+    { "$": "text_key", "code": -212, "label": "ime_ui_mode_media", "type": "system_gui" },
+    { "$": "navigation", "code": -24 },
+    { "$": "navigation", "code": -21 },
+    { "$": "navigation", "code": -22 },
+    { "$": "app_key", "slot": 2 },
+    { "$": "text_key", "code": -233, "label": "voice_input", "type": "system_gui" }
+  ]
+]
