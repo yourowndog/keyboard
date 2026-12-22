@@ -85,6 +85,9 @@ Caught by `tools/theme/validate_stylesheets.py` while authoring:
 
 ## Current state
 
+The default Coding board is now [the hull](../keyboard/hull-board.md), which paints its own keys and
+smart bar. What follows describes the Text profile and the other board shapes.
+
 The theme is generated from one authored base into five font variants — see
 [`tools/theme/README.md`](../../tools/theme/README.md).
 

@@ -55,7 +55,7 @@ import kotlinx.coroutines.delay
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullColors as C
 
 /** Everything the drawing needs to know about the moment, besides each key's own pressed state. */
-private class HullMoment(
+internal class HullMoment(
     val shift: InputShiftState,
     val isCtrl: Boolean,
     val isAlt: Boolean,

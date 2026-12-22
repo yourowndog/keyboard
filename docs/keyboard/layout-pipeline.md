@@ -111,16 +111,17 @@ digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
 `prefs.keyboard.boardShape` (Settings > Keyboard > Board shape) picks how the daily board
 arranges its terminal keys. `BoardShapeLayouts` swaps only the `qwerty_wide_mod` modifier
-(and, for the five-row shape, the number row); the letters and plates never change, and
+(and, for the five-row shape, the number row; for the hull, the symbol pages' modifier); the letters and plates never change, and
 the Text profile and other alphabets are untouched.
 
 | Shape | Modifier | Rows outside the letters |
 | --- | --- | --- |
+| `HULL` (default) | `qwerty_wide_mod_hull` | `⇥ , space . ↵` and a two-row dock, placed by its own table: [the hull board](hull-board.md) |
 | `CLASSIC` | `qwerty_wide_mod` | `⇥ , space . ↵`, two utility rows |
 | `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ #+= 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
 | `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD #+= « ← ↑ ↓ → » paste | CTRL` |
 
-Sam's fixed points hold in every shape and are pinned by `BoardShapeTest`: Tab first on
+Sam's fixed points hold in every shape and are pinned by `BoardShapeTest` and `HullTest`: Tab first on
 the space-bar row, equal width units either side of Space, and the arrow cluster centred.
 In the five-row shape Space is 3 units instead of 5, because MOD and the joystick take a
 unit each side.
