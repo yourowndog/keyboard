@@ -22,6 +22,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -105,8 +106,8 @@ private fun Header(question: AgentQuestion, waitingCount: Int) {
 
 @Composable
 private fun Text(text: String, modifier: Modifier = Modifier) {
+    // No element of its own: it takes the panel's foreground, where tile text is made for light tiles.
     SnyggText(
-        elementName = FlorisImeUi.SmartbarActionTileText.elementName,
         text = text,
         modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
     )
@@ -121,7 +122,7 @@ private fun RowScope.PanelButton(label: String, detail: String, onClick: () -> U
     SnyggBox(
         elementName = FlorisImeUi.SmartbarActionTile.elementName,
         selector = selector,
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.weight(1f).fillMaxHeight(),
         clickAndSemanticsModifier = Modifier.clickable(
             interactionSource = interactionSource,
             indication = null,

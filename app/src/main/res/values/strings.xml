@@ -109,7 +109,7 @@
     <string name="agent_attention__undo">Undo</string>
     <string name="agent_attention__more">+{count} more</string>
     <string name="agent_attention__cut">The command is longer than this. Read the rest in the terminal before you allow it.</string>
-    <string name="agent_attention__irreversible">Can\'t be undone</string>
+    <string name="agent_attention__irreversible">Hard to reverse</string>
     <string name="agent_attention__unreachable">Could not reach the agent service on sleeper</string>
     <string name="quick_action__voice_input" comment="Please mind the limited available space for the quick action strings">Voice input</string>
     <string name="quick_action__voice_input__tooltip" comment="IME stands for Input Method Editor and is indirectly equivalent to 'keyboard'.">Open voice input provider</string>
