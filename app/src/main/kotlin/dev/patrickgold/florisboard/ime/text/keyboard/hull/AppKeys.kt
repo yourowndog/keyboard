@@ -18,6 +18,9 @@ internal data class AppKey(val label: String, val data: KeyData)
 /**
  * What the hull's three app keys do in each app. An app without a set of its own gets the editing
  * keys, which work in any text field.
+ *
+ * Slot 0 sits right below the space bar, where a tap meant for space can land. Whatever goes there
+ * must not be able to delete or select text.
  */
 internal object AppKeys {
     const val SLOTS = 3
@@ -26,15 +29,15 @@ internal object AppKeys {
         AppKey(label, TextKeyData(type = KeyType.SYSTEM_GUI, code = code, label = label))
 
     private val EDITING = listOf(
-        AppKey("SEL ALL", TextKeyData.CLIPBOARD_SELECT_ALL),
+        AppKey("SPACE", TextKeyData.SPACE),
         AppKey("UNDO", TextKeyData.UNDO),
         AppKey("PASTE", TextKeyData.CLIPBOARD_PASTE),
     )
 
     private val TERMINAL = listOf(
-        command(KeyCode.TERMINAL_INTERRUPT, "CTRL C"),
-        command(KeyCode.TERMINAL_HISTORY, "CTRL R"),
         AppKey("~/", MultiTextKeyData(codePoints = intArrayOf('~'.code, '/'.code), label = "~/")),
+        command(KeyCode.TERMINAL_HISTORY, "CTRL R"),
+        command(KeyCode.TERMINAL_INTERRUPT, "CTRL C"),
     )
 
     private val SAMSARA = listOf(

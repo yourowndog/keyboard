@@ -3,6 +3,7 @@ package dev.patrickgold.florisboard.ime.text.keyboard.hull
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
+import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -126,10 +127,19 @@ class HullTest {
     @Test
     fun `app keys follow the app and always fill three slots`() {
         fun labels(app: String?) = AppKeys.forPackage(app).map { it.label }
-        assertEquals(listOf("CTRL C", "CTRL R", "~/"), labels("com.termux"))
+        assertEquals(listOf("~/", "CTRL R", "CTRL C"), labels("com.termux"))
         assertEquals(listOf("LAST PLATE", "TODAY", "CAPS"), labels("com.samsara.driver"))
-        assertEquals(listOf("SEL ALL", "UNDO", "PASTE"), labels("com.slack"))
+        assertEquals(listOf("SPACE", "UNDO", "PASTE"), labels("com.slack"))
         for (app in listOf(null, "com.termux", "com.samsara.driver", "x")) assertEquals(AppKeys.SLOTS, labels(app).size)
+    }
+
+    @Test
+    fun `the key under the space bar cannot delete or select text`() {
+        assertEquals(TextKeyData.SPACE, AppKeys.forPackage("com.slack")[0].data)
+        val unsafe = setOf("SEL ALL", "UNDO", "PASTE", "CTRL C", "CUT")
+        for (app in listOf(null, "com.termux", "com.samsara.driver", "x")) {
+            assertFalse(AppKeys.forPackage(app)[0].label in unsafe)
+        }
     }
 
     @Test
