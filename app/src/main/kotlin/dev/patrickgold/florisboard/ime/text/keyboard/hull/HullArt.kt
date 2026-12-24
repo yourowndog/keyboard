@@ -7,7 +7,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -17,6 +20,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
+import kotlin.math.PI
+import kotlin.math.tan
 
 /** Builds px paths from design units. */
 internal class HullPaths(private val scale: HullScale) {
@@ -38,12 +43,15 @@ internal class HullPaths(private val scale: HullScale) {
     }
 
     /** SVG path data drawn around its own origin, [size] times as large, with that origin at ([x], [y]). */
-    fun around(data: String, x: Float, y: Float, size: Float): Path = PathParser().parsePathString(data).toPath().apply {
-        transform(Matrix().apply {
-            translate(scale.x(x), scale.y(y))
-            scale(scale.u * size, scale.u * size)
-        })
-    }
+    fun around(data: String, x: Float, y: Float, size: Float, skew: Float = 0f): Path =
+        PathParser().parsePathString(data).toPath().apply {
+            transform(Matrix().apply {
+                translate(scale.x(x), scale.y(y))
+                scale(scale.u * size, scale.u * size)
+                // Leans the drawing over by [skew] degrees.
+                if (skew != 0f) values[Matrix.SkewX] = values[Matrix.ScaleX] * tan(skew * PI.toFloat() / 180f)
+            })
+        }
 
     /** The part of [path] between two corners given in design units. */
     fun cut(path: Path, l: Float, t: Float, r: Float, b: Float): Path = Path().apply {
@@ -65,12 +73,37 @@ internal class HullPen(
     private val style: HullStyle,
 ) {
     val paint get() = style.paint
+    val dress get() = style.dress
+    val sideFace get() = style.type.sides
+    val paths by lazy(LazyThreadSafetyMode.NONE) { HullPaths(scale) }
     private val u get() = scale.u
+    @PublishedApi
+    internal val canvas get() = scope.drawContext.canvas
 
     fun fill(path: Path, color: Color) = scope.drawPath(path, color)
 
     fun stroke(path: Path, color: Color, width: Float = 1f) =
         scope.drawPath(path, color, style = Stroke(width * u))
+
+    /** A line with round joins, as wide as a halo needs. */
+    private fun halo(path: Path, width: Float) = scope.drawPath(
+        path, paint.halo, style = Stroke(width * u, join = StrokeJoin.Round, cap = StrokeCap.Square),
+    )
+
+    /** Only what falls inside [path]. */
+    inline fun clipped(path: Path, draw: () -> Unit) {
+        canvas.save()
+        canvas.clipPath(path)
+        draw()
+        canvas.restore()
+    }
+
+    inline fun moved(dx: Float, dy: Float, draw: () -> Unit) {
+        canvas.save()
+        canvas.translate(dx * scale.u, dy * scale.u)
+        draw()
+        canvas.restore()
+    }
 
     fun box(l: Float, t: Float, r: Float, b: Float, color: Color) = scope.drawRect(
         color,
@@ -94,6 +127,8 @@ internal class HullPen(
         anchor: Anchor = Anchor.START,
         maxWidth: Float = Float.POSITIVE_INFINITY,
         face: Face = Face.WORD,
+        /** Width of the outline that keeps the scene off the text, or 0 for none. */
+        halo: Float = 0f,
     ): Float {
         if (text.isEmpty()) return 0f
         var layout = measure(text, size, face)
@@ -111,7 +146,13 @@ internal class HullPen(
             Anchor.MIDDLE -> layout.size.width / 2f
             Anchor.END -> layout.size.width.toFloat()
         }
-        scope.drawText(layout, color, Offset(left, scale.y(y + style.type.drop * size / LETTER_SIZE) - layout.firstBaseline))
+        val at = Offset(left, scale.y(y + style.type.drop * size / LETTER_SIZE) - layout.firstBaseline)
+        val label = paint.labelHalo.takeIf { face == Face.WORD && color == paint.appInk }
+        if (halo > 0f || label != null) {
+            val width = if (halo > 0f) halo else LABEL_HALO
+            scope.drawText(layout, label ?: paint.halo, at, drawStyle = Stroke(width * u, join = StrokeJoin.Round))
+        }
+        scope.drawText(layout, color, at, drawStyle = Fill)
         return layout.size.width / u
     }
 
@@ -119,22 +160,18 @@ internal class HullPen(
      * A digit or sign with its middle at ([x], [y]), [size] being its type size. Signs are drawn, in one
      * hand for all looks; digits, and signs without a drawing, are set in the look's face.
      */
-    fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
+    fun sign(sign: String, x: Float, y: Float, size: Float, color: Color, halo: Float = 0f) {
         val drawn = HullSigns.DRAWN[sign]
         if (drawn == null) {
             val baseline = y + size * style.type.digitMiddle
-            if (sign == "0" && style.type.hasDottedZero) {
-                scope.scale(ZERO_WIDTH, 1f, pivot = Offset(scale.x(x), 0f)) {
-                    HullPen(this, scale, measurer, style).text(x, baseline, size, "O", color, Anchor.MIDDLE, face = Face.DIGIT)
-                }
-            } else {
-                text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT)
-            }
+            text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT, halo = halo)
             return
         }
         // Drawn signs grow a little slower than type, or they turn into clubs.
         val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
-        val path = HullPaths(scale).around(drawn.path, x, y, k)
+        val skew = if (sign in UPRIGHT) 0f else style.type.signSkew
+        val path = paths.around(drawn.path, x, y, k, skew)
+        if (halo > 0f) halo(path, halo + (drawn.stroke ?: 0f) * k)
         if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
     }
 
@@ -148,11 +185,12 @@ internal class HullPen(
         maxWidth: Float,
         anchor: Anchor = Anchor.START,
         face: Face = Face.WORD,
+        halo: Float = 0f,
     ) {
         if (text.isEmpty()) return
         val squeeze = (maxWidth * u / measure(text, size, face).size.width).coerceIn(MIN_SQUEEZE, 1f)
         scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
-            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face)
+            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face, halo)
         }
     }
 
@@ -179,7 +217,10 @@ internal class HullPen(
         const val MIN_SQUEEZE = 0.76f
         /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
         const val SLACK = 0.5f
-        const val ZERO_WIDTH = 0.88f
+        const val LABEL_HALO = 5f
+
+        /** Signs that are slanted by themselves, or have nothing to slant. */
+        val UPRIGHT = setOf("/", ":")
 
         /** The type size that [HullType.drop] is given for. */
         const val LETTER_SIZE = 42f

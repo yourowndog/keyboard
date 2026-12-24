@@ -197,7 +197,7 @@ internal fun RowScope.HullSmartbar(
             val word = if (isPicking) "DONE" else name
             if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, word, appInk, maxWidth = 43f)
             squeezed(
-                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
+                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.title else "VOICE",
                 if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
             )
             if (shown == HullBarContent.LOOKS) swatches(style.look)
@@ -262,7 +262,7 @@ internal fun RowScope.HullSmartbar(
                     Box(
                         Modifier.weight(SWATCH_PITCH).fillMaxHeight()
                             .semantics { selected = look == style.look }
-                            .hullButton("${look.name} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
+                            .hullButton("${look.title} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
                     )
                 }
                 Box(
@@ -462,7 +462,10 @@ private fun BarCanvas(
 ) {
     val measurer = rememberTextMeasurer(cacheSize = 64)
     // The shapes run on into the board below, which draws its own part of them.
-    Canvas(Modifier.fillMaxSize().clipToBounds()) {
+    Canvas(
+        Modifier.fillMaxSize().clipToBounds()
+            .hullGlitch(style.paint.live, style.paint.text, top = 0f, bottom = HullGeometry.KEYS_TOP),
+    ) {
         val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
         val paths = HullPaths(scale)
         val frame = paths.svg(HullFrame.FRAME)
@@ -477,7 +480,7 @@ private fun BarCanvas(
                 )
             }
             fill(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
-            fill(paths.svg(HullFrame.VOICE), voice)
+            solid(paths.svg(HullFrame.VOICE), voice, HullPart.FRAME)
             content()
         }
     }
@@ -505,7 +508,7 @@ private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexe
 
 private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: Boolean) {
     val word = candidate?.text?.toString() ?: return
-    text(x, 35f, 21f, word, if (isPressed) paint.text else paint.side, Anchor.MIDDLE, maxWidth = 72f)
+    text(x, 35f, 21f, word, if (isPressed) paint.text else paint.side, Anchor.MIDDLE, maxWidth = 72f, face = sideFace)
 }
 
 /** The word space is about to commit; coral when that changes what was typed. */
@@ -517,6 +520,13 @@ private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
         // A prediction for the next word: nothing is committed yet, so it isn't lit.
         suggestions.commits.isEmpty() -> paint.side
         else -> paint.text
+    }
+    if (paint.hasSlab && suggestions.willFix && !isPressed) {
+        // Measured by drawing it once: the block goes under the word that is then set on it.
+        val width = text(237.5f, 35f, 31f, word, color, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
+        box(237.5f - width / 2 - 7, 10f, 237.5f + width / 2 + 7, 39f, paint.live)
+        text(237.5f, 35f, 31f, word, paint.liveInk, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
+        return
     }
     text(237.5f, 35f, 31f, word, color, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
 }

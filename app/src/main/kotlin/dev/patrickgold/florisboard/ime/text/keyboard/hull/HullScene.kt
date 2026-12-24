@@ -1,0 +1,234 @@
+package dev.patrickgold.florisboard.ime.text.keyboard.hull
+
+import android.animation.ValueAnimator
+import android.os.SystemClock
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
+import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.random.Random
+
+/** A press on a character key: the middle of that key in design units, and how long ago it was. */
+internal class SceneTap(val x: Float, val y: Float, val ageMs: Float)
+
+/** One frame of a scene. */
+internal class SceneMoment(
+    /** Seconds of scene time. It runs faster while keys are being typed. */
+    val t: Float,
+    /** How busy the typing is, 0 to 1. */
+    val energy: Float,
+    /** Oldest first. */
+    val taps: List<SceneTap> = emptyList(),
+    val isPad: Boolean = false,
+)
+
+/**
+ * What moves on the field behind the letters. Each [HullLook] has its own, answers the keys that are
+ * typed and the speed they are typed at, and never carries meaning that the board needs.
+ *
+ * A scene draws under the frame and the keys, which are textures of their own, so a frame of it costs
+ * only the scene. Letters and signs have a halo ([HullPaint.halo]) that keeps it off them.
+ */
+internal abstract class HullScene(protected val scale: HullScale) {
+    protected val paths = HullPaths(scale)
+
+    abstract fun HullPen.draw(now: SceneMoment)
+
+    companion object {
+        /** The middles of the letters, and of the characters that holding them types. */
+        val LETTERS: List<Pair<Float, Float>> = rowOf(10, 23.75f, 90f) + rowOf(9, 47.5f, 165f) + rowOf(7, 95f, 240f)
+        val HINTS: List<Pair<Float, Float>> =
+            rowOf(9, 39.75f, 60f) + (461.25f to 60f) + rowOf(9, 63.5f, 139f) + rowOf(4, 111f, 214f)
+
+        private fun rowOf(count: Int, x: Float, y: Float) = List(count) { x + it * HullGeometry.PITCH to y }
+
+        fun isNearLetter(x: Float, y: Float, distance: Float) = LETTERS.any { hypot(it.first - x, it.second - y) < distance }
+        fun isNearHint(x: Float, y: Float, distance: Float) = HINTS.any { hypot(it.first - x, it.second - y) < distance }
+
+        /** The same number between 0 and 1 for the same arguments, every time. */
+        fun noise(a: Int, b: Int = 0): Float {
+            var h = a * 374761393 + b * 668265263
+            h = (h xor (h ushr 13)) * 1274126177
+            return ((h xor (h ushr 16)).toLong() and 0xffffffffL) / 4294967296f
+        }
+    }
+}
+
+/**
+ * Time for a scene. It stands still when nobody has typed for [IDLE_MS], when the keyboard is hidden,
+ * and when board motion or the system's animations are off, so an open keyboard costs no battery.
+ */
+internal class SceneClock {
+    /** Changes with every frame, so that whoever draws a [moment] draws the next one too. */
+    private var frame by mutableIntStateOf(0)
+    private var t = START_S
+    private var energy = 0f
+    private var taps = emptyList<BoardLight.Tap>()
+
+    /** Call it while drawing, not in the composition. */
+    fun moment(scale: HullScale, art: HullBoardArt): SceneMoment {
+        frame
+        val now = SystemClock.uptimeMillis()
+        return SceneMoment(
+            t, energy, taps.mapNotNull { tap ->
+                val key = art.characterAt(tap.x / scale.sx, tap.y / scale.sy + scale.top) ?: return@mapNotNull null
+                SceneTap(key.centerX, (key.top + key.bottom) / 2, (now - tap.at).toFloat())
+            },
+            art.isPad,
+        )
+    }
+
+    suspend fun run(hasGlitch: Boolean) {
+        var last = SystemClock.uptimeMillis()
+        var activeAt = last
+        var seenTaps = BoardLight.tapSerial
+        var glitchAt = last + nextGlitch()
+        try {
+            while (true) {
+                val isMoving = BoardMotion.enabled && ValueAnimator.areAnimatorsEnabled()
+                if (!BoardLight.isWindowShown || !isMoving) {
+                    HullGlitch.seed = 0
+                    delay(HIDDEN_POLL_MS)
+                    last = SystemClock.uptimeMillis()
+                    activeAt = last
+                    continue
+                }
+                withFrameMillis { }
+                val now = SystemClock.uptimeMillis()
+                val dt = ((now - last) / 1000f).coerceAtMost(MAX_STEP_S)
+                last = now
+                val typed = BoardLight.tapSerial - seenTaps
+                if (typed > 0) {
+                    seenTaps += typed
+                    activeAt = now
+                    glitchAt = maxOf(glitchAt, now + GLITCH_IDLE_MS)
+                }
+                energy = energyAfter(energy, dt, typed)
+                t += dt * (1f + TYPING_SPEED_UP * energy)
+                taps = BoardLight.taps.filter { now - it.at < TAP_MS }
+                HullGlitch.seed = if (!hasGlitch || now < glitchAt) 0 else 1 + ((now - glitchAt) / GLITCH_STEP_MS).toInt()
+                if (HullGlitch.seed > GLITCH_STEPS) {
+                    HullGlitch.seed = 0
+                    glitchAt = now + nextGlitch()
+                }
+                frame++
+                if (now - activeAt > IDLE_MS && HullGlitch.seed == 0) {
+                    // Asleep until the next key, or until the keyboard has been away and come back.
+                    while (BoardLight.isWindowShown && BoardLight.tapSerial == seenTaps) {
+                        withTimeoutOrNull(HIDDEN_POLL_MS) { snapshotFlow { BoardLight.tapSerial }.first { it != seenTaps } }
+                    }
+                    last = SystemClock.uptimeMillis()
+                    activeAt = last
+                    continue
+                }
+                // A tap is answered at once, not at the next tick.
+                val pause = if (taps.isEmpty() && energy < 0.05f) CALM_FRAME_MS else BUSY_FRAME_MS
+                withTimeoutOrNull(pause) { snapshotFlow { BoardLight.tapSerial }.first { it != seenTaps } }
+            }
+        } finally {
+            HullGlitch.seed = 0
+        }
+    }
+
+    companion object {
+        const val IDLE_MS = 45_000L
+        const val TAP_MS = 420L
+        private const val HIDDEN_POLL_MS = 400L
+        private const val CALM_FRAME_MS = 42L
+        private const val BUSY_FRAME_MS = 25L
+        private const val MAX_STEP_S = 0.1f
+        private const val TYPING_SPEED_UP = 1.3f
+
+        /** Where a scene starts, and where it stands when it may not move. */
+        private const val START_S = 5f
+
+        /** The glitch waits until typing has stopped for a moment, and any key ends it. */
+        private const val GLITCH_IDLE_MS = 1_500L
+        private const val GLITCH_STEP_MS = 60L
+        private const val GLITCH_STEPS = 4
+        private fun nextGlitch() = 3_500L + Random.nextLong(5_000L)
+
+        private const val ENERGY_PER_KEY = 0.13f
+        private const val ENERGY_FADE_S = 1.2f
+
+        /** Typing energy [dt] seconds on, with [keys] more pressed: about 6 keys a second fill it. */
+        fun energyAfter(energy: Float, dt: Float, keys: Int): Float =
+            (energy * exp(-dt / ENERGY_FADE_S) + keys * ENERGY_PER_KEY).coerceIn(0f, 1f)
+    }
+}
+
+@Composable
+internal fun rememberSceneClock(style: HullStyle, isPreview: Boolean): SceneClock {
+    val clock = remember { SceneClock() }
+    val hasGlitch = style.dress == HullDress.PHOSPHOR
+    LaunchedEffect(hasGlitch, isPreview) { if (!isPreview) clock.run(hasGlitch) }
+    return clock
+}
+
+/** The picture tears for an instant, in the smart bar and the board at once. */
+internal object HullGlitch {
+    /** 0 is a whole picture; every other number is another way of tearing it. */
+    var seed by mutableIntStateOf(0)
+
+    /** A strip of the board that moves [dx] units aside. */
+    class Tear(val top: Float, val bottom: Float, val dx: Float)
+
+    /** Bands that hold no letters, digits or signs can tear all the way. */
+    private val LOOSE = listOf(120f to 131f, 195f to 206f, 267f to 281f, 336f to 390f)
+
+    /** What must stay readable moves no further than this. */
+    const val READABLE = 4f
+
+    fun tears(seed: Int, from: Float, to: Float): List<Tear> = buildList {
+        var y = from
+        var i = 0
+        while (y < to) {
+            val loose = LOOSE.firstOrNull { y >= it.first && y < it.second }
+            val end = minOf(y + 6f + HullScene.noise(i, seed) * 26f, loose?.second ?: LOOSE.firstOrNull { it.first > y }?.first ?: to, to)
+            val reach = if (loose != null) 34f else READABLE
+            add(Tear(y, end, if (HullScene.noise(i, seed + 40) > 0.35f) (HullScene.noise(i, seed + 80) * 2 - 1) * reach else 0f))
+            y = end
+            i++
+        }
+    }
+}
+
+/** Tears what this draws, the part of the sheet from [top] to [bottom], while [HullGlitch] is on. */
+internal fun Modifier.hullGlitch(bright: Color, ghost: Color, top: Float, bottom: Float): Modifier = drawWithContent {
+    val seed = HullGlitch.seed
+    if (seed == 0) drawContent() else drawTorn(seed, HullScale(size.width, size.height, top, bottom), bottom, bright, ghost)
+}
+
+private fun ContentDrawScope.drawTorn(seed: Int, scale: HullScale, bottom: Float, bright: Color, ghost: Color) {
+    HullGlitch.tears(seed, scale.top, bottom).forEachIndexed { i, tear ->
+        clipRect(0f, scale.y(tear.top), size.width, scale.y(tear.bottom)) {
+            translate(left = tear.dx * scale.sx) { this@drawTorn.drawContent() }
+        }
+        if (abs(tear.dx) > HullGlitch.READABLE) {
+            val left = HullScene.noise(i, seed + 5) * size.width * 0.7f
+            val width = size.width * (0.1f + 0.25f * HullScene.noise(i, seed + 7))
+            val color = if (HullScene.noise(i, seed + 6) > 0.5f) ghost else bright
+            drawRect(color, Offset(left, scale.y(tear.top)), Size(width, 2.5f * scale.sy))
+        }
+    }
+}

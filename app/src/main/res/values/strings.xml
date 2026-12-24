@@ -1194,17 +1194,17 @@
 
     <string name="enum__space_bar_mode__nothing" comment="Enum value label">No label</string>
     <string name="enum__hull_look__ops" comment="Enum value label">Ops</string>
-    <string name="enum__hull_look__ops__description" comment="Enum value description">Slate, coral and cyan, from the launcher</string>
+    <string name="enum__hull_look__ops__description" comment="Enum value description">Slate, coral and cyan from the launcher, with a radar sweep</string>
     <string name="enum__hull_look__redline" comment="Enum value label">Redline</string>
-    <string name="enum__hull_look__redline__description" comment="Enum value description">Greys and one red</string>
-    <string name="enum__hull_look__reactor" comment="Enum value label">Reactor</string>
-    <string name="enum__hull_look__reactor__description" comment="Enum value description">Teal and chartreuse</string>
-    <string name="enum__hull_look__furnace" comment="Enum value label">Furnace</string>
-    <string name="enum__hull_look__furnace__description" comment="Enum value description">Oxblood and amber</string>
+    <string name="enum__hull_look__redline__description" comment="Enum value description">Greys and one red, with a rev counter that follows your typing</string>
+    <string name="enum__hull_look__matrix" comment="Enum value label">Matrix</string>
+    <string name="enum__hull_look__matrix__description" comment="Enum value description">Green code raining behind the letters, with glitches</string>
+    <string name="enum__hull_look__hotrod" comment="Enum value label">Hot rod</string>
+    <string name="enum__hull_look__hotrod__description" comment="Enum value description">Candy apple red, black, flames and chrome</string>
     <string name="enum__hull_look__daylight" comment="Enum value label">Daylight</string>
-    <string name="enum__hull_look__daylight__description" comment="Enum value description">Dark letters on a light board</string>
-    <string name="enum__hull_look__deep" comment="Enum value label">Deep</string>
-    <string name="enum__hull_look__deep__description" comment="Enum value description">Indigo, pink and cyan</string>
+    <string name="enum__hull_look__daylight__description" comment="Enum value description">Dark letters on a light map, with a car on its route</string>
+    <string name="enum__hull_look__vapor" comment="Enum value label">Vapor</string>
+    <string name="enum__hull_look__vapor__description" comment="Enum value description">Vaporwave sunset and Windows 95 buttons</string>
     <string name="enum__board_shape__hull" comment="Enum value label">Hull</string>
     <string name="enum__board_shape__hull__description" comment="Enum value description">One chassis: a dial for Shift, a ring for the arrows, hotspot and Developer options keys, and three keys that change with the app</string>
     <string name="app_key__no_plate" comment="Shown when the last-plate key has no plate to type yet">No plate typed yet</string>
