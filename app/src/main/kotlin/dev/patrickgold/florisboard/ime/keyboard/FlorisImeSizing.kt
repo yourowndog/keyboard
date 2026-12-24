@@ -104,12 +104,19 @@ object FlorisImeSizing {
             }
         }
         // The hull places its own keys on a sheet of fixed proportions, so its rows don't decide.
-        val isHull = remember(keyboard) { keyboard?.let { HullGeometry.isHull(it) } ?: false }
-        if (isHull) return smartbarHeight * HullGeometry.KEYS_PER_BAR
+        if (isHullFrame()) return smartbarHeight * HullGeometry.KEYS_PER_BAR
         // A sentinel keyboard has no rows to measure, and before the first evaluator update there is
         // no keyboard at all. Four canonical rows is what the loading and editing placeholders
         // occupy, and is the height the window has always reserved for them.
         return (solvedHeight?.toFloat() ?: (keyboardRowBaseHeight.value * FALLBACK_ROW_COUNT)).dp
+    }
+
+    /** Whether the board that decides this window's height is the hull, on whichever page it is. */
+    @Composable
+    internal fun isHullFrame(): Boolean {
+        val keyboardManager by LocalContext.current.keyboardManager()
+        val keyboard by keyboardManager.frameReferenceKeyboard.collectAsState()
+        return remember(keyboard) { keyboard?.let { HullGeometry.isHull(it) } ?: false }
     }
 
     /** Rows reserved for a keyboard that declares none, so the window never collapses to nothing. */
@@ -180,7 +187,7 @@ fun ProvideKeyboardRowBaseHeight(content: @Composable () -> Unit) {
             else -> heightFactorPortrait * (if (oneHandedMode) oneHandedModeScaleFactor else 1f)
         }
     }
-    val smartbarHeight = baseRowHeight * 0.753f
+    val smartbarHeight = baseRowHeight * if (FlorisImeSizing.isHullFrame()) HullGeometry.BAR_PER_ROW else 0.753f
 
     SideEffect {
         FlorisImeSizing.Static.keyboardRowBaseHeightPx = baseRowHeight.toInt()

@@ -336,6 +336,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale) {
 
     /** Marks that are tiny in the face are set larger, and dropped back onto the hints' line. */
     private fun HullPen.hint(label: String, x: Float, y: Float, color: Color) {
+        // The face underlines its angle brackets and hangs its underscore too low, so these are drawn.
+        val point = when (label) { "<" -> -1; ">" -> 1; else -> 0 }
+        if (point != 0) return stroke(paths.pinned("M${x - point * 4.5f} ${y - 11}l${point * 9} 5l${-point * 9} 5", x, y), color, 2f)
+        if (label == "_") return box(x - 6f, y - 3f, x + 6f, y - 1f, color)
         val (size, drop) = HINT_FIT[label] ?: (16f to 0f)
         text(x, y + drop, size, label, color, Anchor.MIDDLE)
     }
@@ -429,8 +433,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale) {
         /** Hint size, and how far below the hints' line its baseline goes. */
         private val HINT_FIT = mapOf(
             "*" to (26f to 9f), "^" to (31f to 13f), "`" to (34f to 15f), "'" to (21f to 4f), "\"" to (21f to 4f),
-            "~" to (21f to 3f), "<" to (22f to 3f), ">" to (22f to 3f), "+" to (19f to 2f), "=" to (19f to 2f),
-            "-" to (21f to 3f), "_" to (22f to -4f), ":" to (18f to 1f), ";" to (18f to 1f),
+            "~" to (21f to 3f), "+" to (19f to 2f), "=" to (19f to 2f),
+            "-" to (21f to 3f), ":" to (18f to 1f), ";" to (18f to 1f),
         )
 
         /** Delete bars lit: one when pressed, then more as the repeat runs or a delete swipe grows. */

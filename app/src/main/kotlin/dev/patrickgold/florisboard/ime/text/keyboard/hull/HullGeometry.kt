@@ -36,6 +36,12 @@ internal object HullGeometry {
     /** The key area is this many times as tall as the smart bar, however many rows a page has. */
     const val KEYS_PER_BAR = (BOTTOM - KEYS_TOP) / KEYS_TOP
 
+    /**
+     * The smart bar's height for a base row of 1. With [KEYS_PER_BAR] it puts the letters as high as
+     * they were on the boards before, at the row heights Sam has set.
+     */
+    const val BAR_PER_ROW = 0.985f
+
     /** Distance from one letter to the next. */
     const val PITCH = 47.5f
 
