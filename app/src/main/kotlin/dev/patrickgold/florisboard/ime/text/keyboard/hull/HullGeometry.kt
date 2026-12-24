@@ -63,57 +63,114 @@ internal object HullGeometry {
 
     private fun dock(l: Float, r: Float) = spot(l, DOCK_TOP, r, BOTTOM, BELOW)
 
-    /** The keys below the letters, row by row. 0 stands for the page key, 123 or ABC. */
-    private val SPACE_ROW = listOf(
-        KeyCode.TAB to spot(0f, SPACE_TOP, SIDE, DOCK_TOP),
-        ','.code to spot(SIDE, SPACE_TOP, SIDE + PITCH, DOCK_TOP),
-        KeyCode.SPACE to spot(SIDE + PITCH, SPACE_TOP, RIGHT - PITCH, DOCK_TOP),
-        '.'.code to spot(RIGHT - PITCH, SPACE_TOP, RIGHT, DOCK_TOP),
-        KeyCode.ENTER to spot(RIGHT, SPACE_TOP, WIDTH, DOCK_TOP),
-    )
-    private val DOCK = listOf(
-        KeyCode.TMUX_PREFIX to dock(0f, 106f),
-        KeyCode.ESCAPE to dock(106f, 148f),
-        0 to dock(148f, PITCH * 4),
+    /** Where a key that this app doesn't have goes: nowhere. */
+    private val HIDDEN = HullBox(0f, 0f, 0f, 0f).let { HullSpot(it, it) }
+
+    private val TAB = spot(0f, SPACE_TOP, SIDE, DOCK_TOP)
+    private val COMMA = spot(SIDE, SPACE_TOP, SIDE + PITCH, DOCK_TOP)
+    private val PERIOD = spot(RIGHT - PITCH, SPACE_TOP, RIGHT, DOCK_TOP)
+    private val ENTER = spot(RIGHT, SPACE_TOP, WIDTH, DOCK_TOP)
+    private fun space(right: Float) = spot(SIDE + PITCH, SPACE_TOP, right, DOCK_TOP)
+
+    /** The page key, 123 or ABC, wherever the keys below say it is. */
+    private val PAGE_KEYS = setOf(KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS)
+
+    /** The dock's keys that are the same in every app. */
+    private val DOCK = mapOf(
+        '/'.code to dock(PITCH * 2, PITCH * 3),
+        '@'.code to dock(PITCH * 3, PITCH * 4),
         KeyCode.ARROW_LEFT to dock(PITCH * 4, PITCH * 5),
         KeyCode.ARROW_RIGHT to dock(PITCH * 5, PITCH * 6),
-        KeyCode.IME_UI_MODE_MEDIA to dock(PITCH * 6, 347f),
-        KeyCode.CLIPBOARD_PASTE to dock(347f, 411f),
-        KeyCode.CTRL to dock(411f, WIDTH),
+        ':'.code to dock(PITCH * 6, PITCH * 7),
+        KeyCode.CLIPBOARD_PASTE to dock(RIGHT, WIDTH),
+    )
+    private val TEXT_DOCK = mapOf(KeyCode.IME_UI_MODE_MEDIA to dock(PITCH * 7, RIGHT))
+    private val TERMINAL_DOCK = mapOf(
+        KeyCode.TMUX_PREFIX to dock(0f, 40f),
+        KeyCode.ESCAPE to dock(PITCH * 7, 361f),
+        KeyCode.CTRL to dock(361f, RIGHT),
     )
     private val SHIFT = spot(0f, ROW_3, SIDE, SPACE_TOP)
     private val DELETE = spot(RIGHT, ROW_3, WIDTH, SPACE_TOP)
 
-    /** A row of cells above the Shift row: how many, how far in it starts, and its top. */
+    /** A row of equal cells: how many, how far in it starts, and its top. */
     private class Row(val count: Int, val left: Float, val top: Float)
 
-    private val LETTER_ROWS = listOf(Row(10, 0f, ROW_1), Row(9, PITCH / 2, ROW_2))
+    private val UPPER = listOf(Row(10, 0f, ROW_1), Row(9, PITCH / 2, ROW_2))
 
-    /** The first symbol page has a row of digits as well, so three rows share the room of two. */
-    private val DIGIT_ROWS = listOf(Row(10, 0f, ROW_1), Row(10, 0f, 102f), Row(9, PITCH / 2, 152f))
-
-    /** Letters between Shift and Delete, or symbols between the page key and Delete. */
+    /** Letters between Shift and Delete, or signs between the page key and Delete. */
     private const val LAST_ROW_COUNT = 7
+
+    /** The number pad: signs on the left at letter pitch, then three columns of digits half as wide again. */
+    private const val PAD_LEFT = PITCH * 4
+    private const val PAD_PITCH = PITCH * 1.5f
+    private const val PAD_ZERO = PAD_LEFT + PAD_PITCH
 
     /** Where every key of [rows] (ids, see [idsOf]) sits, or null if this is not a hull board. */
     fun place(rows: List<List<Int>>): List<List<HullSpot>>? {
-        val upper = when (rows.map { it.size }) {
-            listOf(10, 9, 9, 5, 8) -> LETTER_ROWS
-            listOf(10, 10, 9, 9, 5, 8) -> DIGIT_ROWS
-            else -> return null
-        }
+        val isPad = isPad(rows)
+        val sizes = if (isPad) listOf(8, 8, 7, 6, DOCK_COUNT) else listOf(10, 9, 9, 5, DOCK_COUNT)
+        if (rows.map { it.size } != sizes) return null
         val (last, space, dock) = rows.takeLast(3)
-        if (last.last() != KeyCode.DELETE || space != SPACE_ROW.map { it.first }) return null
-        if (dock[2] != KeyCode.VIEW_SYMBOLS && dock[2] != KeyCode.VIEW_CHARACTERS) return null
-        if (dock.withIndex().any { (i, id) -> i != 2 && id != DOCK[i].first }) return null
-
-        return buildList {
-            upper.forEachIndexed { r, row -> add(cells(row, upper.getOrNull(r + 1)?.top ?: ROW_3)) }
-            // Whatever leads the row (Shift, or the symbol pages' page key) sits in the frame.
-            add(listOf(SHIFT) + cells(Row(LAST_ROW_COUNT, SIDE, ROW_3), SPACE_TOP) + DELETE)
-            add(SPACE_ROW.map { it.second })
-            add(DOCK.map { it.second })
+        val lower = if (isPad) {
+            listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '0'.code, '.'.code, KeyCode.ENTER)
+        } else {
+            listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '.'.code, KeyCode.ENTER)
         }
+        if (last.last() != KeyCode.DELETE || space != lower) return null
+
+        val isTerminal = KeyCode.TMUX_PREFIX in dock
+        val dockSpots = DOCK + if (isTerminal) TERMINAL_DOCK else TEXT_DOCK
+        if ((dockSpots.keys - dock.toSet()).isNotEmpty()) return null
+        return buildList {
+            if (isPad) {
+                for (top in listOf(ROW_1, ROW_2)) {
+                    val touchTop = if (top == ROW_1) KEYS_TOP else top
+                    val bottom = top + ROW_2 - ROW_1
+                    add(
+                        List(4) { cell(it * PITCH, (it + 1) * PITCH, top, bottom, touchTop) } +
+                            padRow(top, bottom, touchTop) + cell(RIGHT, WIDTH, top, bottom, touchTop),
+                    )
+                }
+                add(
+                    listOf(SHIFT, cell(SIDE, PITCH * 3, ROW_3, SPACE_TOP), cell(PITCH * 3, PAD_LEFT, ROW_3, SPACE_TOP)) +
+                        padRow(ROW_3, SPACE_TOP) + DELETE,
+                )
+                add(
+                    listOf(
+                        TAB, COMMA, space(PAD_ZERO), spot(PAD_ZERO, SPACE_TOP, PAD_ZERO + PAD_PITCH, DOCK_TOP),
+                        spot(PAD_ZERO + PAD_PITCH, SPACE_TOP, RIGHT, DOCK_TOP), ENTER,
+                    ),
+                )
+            } else {
+                UPPER.forEachIndexed { r, row -> add(cells(row, UPPER.getOrNull(r + 1)?.top ?: ROW_3)) }
+                // Whatever leads the row (Shift, or the symbol pages' page key) sits in the frame.
+                add(listOf(SHIFT) + cells(Row(LAST_ROW_COUNT, SIDE, ROW_3), SPACE_TOP) + DELETE)
+                add(listOf(TAB, COMMA, space(RIGHT - PITCH), PERIOD, ENTER))
+            }
+            add(
+                dock.map { id ->
+                    when (id) {
+                        0 -> HIDDEN
+                        in PAGE_KEYS -> dock(if (isTerminal) 40f else 0f, PITCH * 2)
+                        else -> dockSpots[id] ?: return null
+                    }
+                },
+            )
+        }
+    }
+
+    /** Ten dock keys in the layout file, of which an app shows eight, or all ten in a terminal. */
+    private const val DOCK_COUNT = 10
+
+    /** Whether these are the ids of the page with the number pad. */
+    fun isPad(rows: List<List<Int>>): Boolean = rows.firstOrNull()?.getOrNull(4) == '1'.code
+
+    private fun cell(l: Float, r: Float, top: Float, bottom: Float, touchTop: Float = top) =
+        spot(l, top, r, bottom).copy(touch = HullBox(l, touchTop, r, bottom))
+
+    private fun padRow(top: Float, bottom: Float, touchTop: Float = top) = List(3) {
+        cell(PAD_LEFT + it * PAD_PITCH, PAD_LEFT + (it + 1) * PAD_PITCH, top, bottom, touchTop)
     }
 
     private fun cells(row: Row, bottom: Float): List<HullSpot> = List(row.count) { i ->
@@ -130,15 +187,22 @@ internal object HullGeometry {
         )
     }
 
-    /** The ids [place] works with: key codes. */
-    fun idsOf(keyboard: TextKeyboard): List<List<Int>> =
-        keyboard.arrangement.map { row -> row.map { key -> (key.data as? KeyData)?.code ?: 0 } }
+    /**
+     * The ids [place] works with: key codes, or 0 for a key this app doesn't have. The dock differs
+     * between a terminal and everything else ([TerminalSelector]).
+     */
+    fun idsOf(keyboard: TextKeyboard, isTerminal: Boolean): List<List<Int>> = keyboard.arrangement.map { row ->
+        row.map { key ->
+            val data = (key.data as? TerminalSelector)?.let { it.pick(isTerminal) } ?: key.data
+            (data as? KeyData)?.code ?: 0
+        }
+    }
 
-    fun isHull(keyboard: TextKeyboard): Boolean = place(idsOf(keyboard)) != null
+    fun isHull(keyboard: TextKeyboard): Boolean = place(idsOf(keyboard, isTerminal = false)) != null
 
     /** Writes the hull's bounds onto the keys of [keyboard], in px. False if it is not a hull board. */
-    fun applyTo(keyboard: TextKeyboard, width: Float, height: Float): Boolean {
-        val spots = place(idsOf(keyboard)) ?: return false
+    fun applyTo(keyboard: TextKeyboard, width: Float, height: Float, isTerminal: Boolean): Boolean {
+        val spots = place(idsOf(keyboard, isTerminal)) ?: return false
         val scale = HullScale(width, height)
         for ((r, row) in spots.withIndex()) {
             for ((k, spot) in row.withIndex()) {

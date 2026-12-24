@@ -20,11 +20,11 @@ import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 
 /**
- * The momentary symbol layer: press 123, slide onto a key and lift to type it from the symbol page, after
- * which the board snaps back to letters. A plain tap on 123 still switches pages as before.
+ * Three ways to use the page behind 123. A tap opens it and leaves it open. Holding 123 while the other
+ * thumb types, and sliding from 123 onto a key, both go back to the letters on release.
  */
 internal object MomentarySymbols {
-    /** Whether leaving [code]'s key while it is held on a board in [mode] opens the symbol page. */
+    /** Whether pressing [code] on a board in [mode] opens the page behind 123. */
     fun starts(code: Int, mode: KeyboardMode): Boolean =
         code == KeyCode.VIEW_SYMBOLS && mode == KeyboardMode.CHARACTERS
 

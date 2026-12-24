@@ -104,6 +104,8 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBoard
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullHold
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.isTerminal
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
@@ -318,6 +320,9 @@ fun TextKeyboardLayout(
             null
         }
 
+        // The hull's dock has other keys in a terminal.
+        val isTerminal = evaluator.editorInfo.isTerminal
+
         // The whole geometry of this keyboard, solved once and written onto its keys.
         //
         // Every input the placement depends on is a key of this `remember`, and nothing else is: a
@@ -326,7 +331,7 @@ fun TextKeyboardLayout(
         // structural mutation after this block — what the solver decided is what the keys carry.
         val desiredKey = remember(
             keyboard, keyboardWidth, keyboardHeight, geometryPrefs, geometryOrientation,
-            activeProfileId, keyCustomizationsJson, density,
+            activeProfileId, keyCustomizationsJson, density, isTerminal,
         ) {
             val reference = TextKey(data = TextKeyData.UNSPECIFIED)
             val customizationDoc = KeyCustomizationManager.parseDocument(keyCustomizationsJson)
@@ -370,7 +375,7 @@ fun TextKeyboardLayout(
                     density = density,
                 )
                 // The hull places its own keys inside the height the solver chose.
-                HullGeometry.applyTo(keyboard, keyboardWidth, keyboardHeight)
+                HullGeometry.applyTo(keyboard, keyboardWidth, keyboardHeight, isTerminal)
                 TextKeyboardGeometryBridge.referenceCell(geometry, reference.visibleBounds)
                 reference.touchBounds.applyFrom(reference.visibleBounds)
             }
@@ -457,7 +462,8 @@ fun TextKeyboardLayout(
         val isHull = remember(keyboard) { HullGeometry.isHull(keyboard) }
         if (isHull) {
             // One drawing instead of a composable per key; the theme and key skins don't apply to it.
-            HullBoard(keyboard, evaluator, isPreview)
+            val longPressDelay by prefs.keyboard.longPressDelay.observeAsState()
+            HullBoard(keyboard, evaluator, isPreview, { popupUiController.isShowingExtendedPopup }, longPressDelay)
             if (debugShowTouchBoundaries) {
                 for (textKey in keyboard.keys()) TouchBoundary(textKey)
             }
@@ -473,7 +479,10 @@ fun TextKeyboardLayout(
             }
         }
 
-        popupUiController.RenderPopups()
+        // The hull draws its letters' popups itself; only Enter's strip is the ordinary one.
+        if (!isHull || keyboard.keys().asSequence().any { it.isPressed && it.computedData.code == KeyCode.ENTER }) {
+            popupUiController.RenderPopups()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -1083,6 +1092,11 @@ private class TextKeyboardLayoutController(
                             inputEventDispatcher.sendDownUp(TextKeyData.IME_UI_MODE_CLIPBOARD)
                             true
                         }
+                        KeyCode.CLIPBOARD_PASTE -> {
+                            inputFeedbackController?.keyLongPress(key.computedData)
+                            inputEventDispatcher.sendDownUp(TextKeyData.IME_UI_MODE_CLIPBOARD)
+                            true
+                        }
                         KeyCode.VOICE_INPUT -> {
                             inputFeedbackController?.keyLongPress(key.computedData)
                             keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY
@@ -1114,8 +1128,15 @@ private class TextKeyboardLayoutController(
                 isSpace = key.computedData.code == KeyCode.SPACE || key.computedData.code == KeyCode.CJK_SPACE,
             )
             key.isPressed = true
+            HullHold.downAt = event.eventTime
+            for (other in pointerMap) if (other !== pointer && other.isPageHeld) other.isPageUsed = true
             if (pointer.initialKey == null) {
                 pointer.initialKey = key
+                if (MomentarySymbols.starts(key.computedData.code, keyboard.mode)) {
+                    // The page opens as the finger lands, so the other thumb can type on it right away.
+                    pointer.isPageHeld = true
+                    keyboardManager.activeState.keyboardMode = KeyboardMode.SYMBOLS
+                }
             }
             pointer.activeKey = key
             initSelectionStart = editorInstance.activeContent.selection.start
@@ -1144,12 +1165,11 @@ private class TextKeyboardLayoutController(
                     || (event.getY(pointer.index) < activeKey.touchBounds.top - 0.35f * activeKey.touchBounds.height)
                     || (event.getY(pointer.index) > activeKey.touchBounds.bottom + 0.35f * activeKey.touchBounds.height)
                 ) {
-                    if (!pointer.isMomentarySymbols && activeKey === initialKey &&
-                        MomentarySymbols.starts(initialKey.computedData.code, keyboard.mode)
-                    ) {
-                        // Sliding off 123 peeks at the symbol page for one key, like a laptop's Fn.
+                    // While the other thumb types, the one holding 123 may drift.
+                    if (pointer.isPageUsed) return
+                    if (pointer.isPageHeld && !pointer.isMomentarySymbols && activeKey === initialKey) {
+                        // Sliding off 123 uses its page for one key, like a laptop's Fn.
                         pointer.isMomentarySymbols = true
-                        keyboardManager.activeState.keyboardMode = KeyboardMode.SYMBOLS
                         inputFeedbackController?.gestureMovingSwipe(initialKey.computedData)
                     }
                     onTouchCancelInternal(event, pointer)
@@ -1163,6 +1183,13 @@ private class TextKeyboardLayoutController(
         flogDebug(LogTopic.TEXT_KEYBOARD_VIEW) { "pointer=$pointer" }
         if (pointer.isMomentarySymbols) {
             finishMomentarySymbols(event, pointer)
+            return
+        }
+        if (pointer.isPageHeld) {
+            // A tap leaves the page open. If the other thumb typed on it meanwhile, it closes again.
+            val wasUsed = pointer.isPageUsed
+            onTouchCancelInternal(event, pointer)
+            if (wasUsed) keyboardManager.activeState.keyboardMode = KeyboardMode.CHARACTERS
             return
         }
         when (pointer.initialKey?.computedData?.code) {
@@ -1814,8 +1841,12 @@ private class TextKeyboardLayoutController(
         var shiftStateOnDown: InputShiftState = InputShiftState.UNSHIFTED
         /** A swipe up from Delete that will restore the last swipe deletion on release. */
         var isDeleteUndoArmed: Boolean = false
-        /** The touch slid off 123 and is peeking at the symbol page until it lifts. */
+        /** The touch slid off 123 and types one key of its page where it lifts. */
         var isMomentarySymbols: Boolean = false
+        /** The touch went down on 123 and opened its page. */
+        var isPageHeld: Boolean = false
+        /** Another finger typed while [isPageHeld]. */
+        var isPageUsed: Boolean = false
         /** Holding Shift latched Ctrl on this touch, so a slide now works the dial. */
         var isShiftDialEngaged: Boolean = false
         var shiftDialChoice: ShiftDial.Choice? = null
@@ -1840,6 +1871,8 @@ private class TextKeyboardLayoutController(
             shiftStateOnDown = InputShiftState.UNSHIFTED
             isDeleteUndoArmed = false
             isMomentarySymbols = false
+            isPageHeld = false
+            isPageUsed = false
             isShiftDialEngaged = false
             shiftDialChoice = null
             joystickYUnits = 0

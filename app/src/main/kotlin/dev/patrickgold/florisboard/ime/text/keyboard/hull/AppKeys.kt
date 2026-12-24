@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
+import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.keyboard.AbstractKeyData
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.KeyData
@@ -94,4 +95,26 @@ internal object LastPlate {
             .firstNotNullOfOrNull { lastIn(it.entry) }
 
     private const val RECALL_DEPTH = 50
+}
+
+/** Whether the app takes raw keys, as Termux does. The hull's dock then has MOD, ESC and CTRL. */
+internal val FlorisEditorInfo.isTerminal: Boolean
+    get() = isRawInputEditor || packageName?.startsWith("com.termux") == true
+
+/**
+ * A key that is one thing in a terminal and another, or nothing at all, everywhere else. In a layout
+ * file: `{ "$": "terminal_selector", "terminal": { … }, "default": { … } }`.
+ */
+@Serializable
+@SerialName("terminal_selector")
+internal data class TerminalSelector(
+    val terminal: AbstractKeyData? = null,
+    val default: AbstractKeyData? = null,
+) : AbstractKeyData {
+    fun pick(isTerminal: Boolean): AbstractKeyData? = if (isTerminal) terminal else default
+
+    override fun compute(evaluator: ComputingEvaluator): KeyData? =
+        pick(evaluator.editorInfo.isTerminal)?.compute(evaluator)
+
+    override fun asString(isForDisplay: Boolean): String = ""
 }
