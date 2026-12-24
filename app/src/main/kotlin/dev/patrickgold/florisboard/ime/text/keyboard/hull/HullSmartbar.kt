@@ -158,7 +158,7 @@ internal fun RowScope.HullSmartbar(
         BarCanvas(
             appColor, if (willFix) C.Coral else C.Slate4, if (pressed == "voice") C.Bright else C.Deep, willFix = willFix,
         ) {
-            if (isFree(NAME_LEFT, CAP)) text(NAME_LEFT, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 43f)
+            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 43f)
             text(465f, 40f, HullBoardArt.LABEL, "VOICE", if (pressed == "voice") C.Black else C.Bright, Anchor.END)
             if (showsSlots) {
                 if (isFree(102f, 174f)) side(suggestions.left, 138f, pressed == "0")

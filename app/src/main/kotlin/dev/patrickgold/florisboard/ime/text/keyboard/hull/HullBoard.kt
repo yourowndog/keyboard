@@ -408,7 +408,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             isPad && code == '.'.code -> box(x - 5f, 315f, x + 5f, 325f, ink(C.Peach))
             cap.row > shiftRow -> text(x, 322f, 38f, label, ink(C.Peach), Anchor.MIDDLE)
             !isLetters -> sign(
-                label, x + if (isPad && x < 30f) 8f else 0f, PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(C.Peach),
+                label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(C.Peach),
             )
         }
         if (!isLetters || cap.row > shiftRow) return
@@ -434,6 +434,14 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         }
     }
 
+    /** On the pad, ! and ( keep clear of the frame, and ? stands under the signs above it. */
+    private fun padShift(cap: HullCap) = when {
+        !isPad || cap.index > 1 -> 0f
+        cap.row == shiftRow -> 11.5f
+        cap.index == 0 -> 8f
+        else -> 0f
+    }
+
     private fun hintColor(label: String) = if (label[0].isDigit()) C.Cyan else C.Peach
 
     private fun HullPen.dockSign(label: String, x: Float, color: Color) = when (label) {
@@ -452,12 +460,14 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val color = hintColor(label)
         val (l, t, r, b) = tab.box
         val top = cap.spot.visible.top
-        val foot = top + 66f // Clear of the descenders of g, j, p, q and y.
+        val foot = top + 70f // Clear of the descenders of g, j, p, q and y.
         fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), C.Slate2)
         text(
             cap.spot.visible.centerX, cap.spot.touch.bottom - if (cap.row == shiftRow) 23f else 21f, 42f,
             cap.key.label.orEmpty(), C.Bright, Anchor.MIDDLE, maxWidth = 44f,
         )
+        // P stands beside the right-hand rule: no sliver of it between the two.
+        if (cap.row == 0 && cap.index == 9) box(r, HullGeometry.KEYS_TOP, 471f, 67f, C.Black)
         fun shape(d: Float) = paths.svg(
             "M${l + d} ${b - d}V${t + 18}A${18 - d} ${18 - d} 0 0 1 ${l + 18} ${t + d}H${r - d}V${b - d}Z",
         )
@@ -490,10 +500,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         }
         if (shape != null) fill(shape, color)
         fun ink(rest: Color) = if (isLit) C.Black else rest
-        fun word(word: String) = text(
-            cap.spot.touch.centerX + if (cap.id == KeyCode.IME_UI_MODE_MEDIA) -5f else 0f, 376f, LABEL, word,
-            ink(C.Ink), Anchor.MIDDLE,
-        )
+        fun word(word: String, shift: Float) =
+            text(cap.spot.touch.centerX + shift, 376f, LABEL, word, ink(C.Ink), Anchor.MIDDLE)
         when (cap.id) {
             KeyCode.SHIFT -> {
                 stroke(shiftScore, C.Black, SCORE)
@@ -516,11 +524,11 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS -> {
                 tabOnTop(now)
                 val word = if (cap.id == KeyCode.VIEW_SYMBOLS) "123" else "ABC"
-                if (isMod) text(46f, 376f, 18f, word, C.Black) else text(16f, 376f, 30f, word, C.Black)
+                if (isMod) text(43f, 376f, 18f, word, C.Black) else text(16f, 376f, 30f, word, C.Black)
             }
-            KeyCode.ESCAPE -> word("ESC")
-            KeyCode.CTRL -> word("CTRL")
-            KeyCode.IME_UI_MODE_MEDIA -> word("EMOJI")
+            KeyCode.ESCAPE -> word("ESC", -5f)
+            KeyCode.CTRL -> word("CTRL", 2f)
+            KeyCode.IME_UI_MODE_MEDIA -> word("EMOJI", -5f)
             KeyCode.CLIPBOARD_PASTE ->
                 text(465f, 376f, LABEL, "PASTE", if (now.canPaste || isLit) C.Black else C.Slate1, Anchor.END)
             KeyCode.DELETE -> text(465f, 270f, LABEL, "DEL", if (isPressed) C.Bright else C.Ink, Anchor.END)

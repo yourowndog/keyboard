@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -152,6 +153,15 @@ internal class HullPen(
         if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
     }
 
+    /** [text] from [x], squeezed to [maxWidth] at its full height, and only then set smaller. */
+    fun squeezed(x: Float, y: Float, size: Float, text: String, color: Color, maxWidth: Float) {
+        if (text.isEmpty()) return
+        val squeeze = (maxWidth * u / measure(text, size).size.width).coerceIn(MIN_SQUEEZE, 1f)
+        scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
+            HullPen(this, scale, measurer, font).text(x, y, size, text, color, maxWidth = maxWidth / squeeze)
+        }
+    }
+
     private fun measure(text: String, size: Float) = measurer.measure(
         text = text,
         style = TextStyle(fontFamily = font, fontSize = textUnit(size)),
@@ -164,6 +174,7 @@ internal class HullPen(
 
     private companion object {
         const val MIN_FIT = 0.62f
+        const val MIN_SQUEEZE = 0.76f
 
         /** From the baseline to the middle of a capital, per unit of type size. */
         const val CAP_MIDDLE = 0.36f
