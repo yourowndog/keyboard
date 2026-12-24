@@ -197,7 +197,7 @@ internal fun RowScope.HullSmartbar(
             val word = if (isPicking) "DONE" else name
             if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, word, appInk, maxWidth = 43f)
             squeezed(
-                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
+                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.title else "VOICE",
                 if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
             )
             if (shown == HullBarContent.LOOKS) swatches(style.look)
@@ -262,7 +262,7 @@ internal fun RowScope.HullSmartbar(
                     Box(
                         Modifier.weight(SWATCH_PITCH).fillMaxHeight()
                             .semantics { selected = look == style.look }
-                            .hullButton("${look.name} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
+                            .hullButton("${look.title} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
                     )
                 }
                 Box(

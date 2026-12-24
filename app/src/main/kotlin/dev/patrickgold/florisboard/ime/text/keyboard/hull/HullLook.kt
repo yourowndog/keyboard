@@ -125,6 +125,7 @@ enum class HullLook {
                 halo = Color(0xFF050102),
             )
         }
+        override val title get() = "HOT ROD"
         override val dress get() = HullDress.LACQUER
         override fun scene(scale: HullScale) = HotrodScene(scale)
     },
@@ -187,6 +188,8 @@ enum class HullLook {
         override fun scene(scale: HullScale) = VaporScene(scale)
     };
 
+    /** Its name on the board. */
+    internal open val title get() = name
     internal abstract val type: HullType
     internal abstract val paint: HullPaint
 
