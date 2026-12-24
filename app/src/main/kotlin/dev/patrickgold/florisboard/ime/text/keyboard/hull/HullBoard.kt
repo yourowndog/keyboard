@@ -312,6 +312,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale) {
         val isShort = !isLetters && cap.row < 3 && shiftRow == 3
         val isRaised = label in RAISED
         when {
+            label == "<" || label == ">" -> angle(label, x, bottom - 37f, 2.2f, 4.5f, color)
             cap.row > shiftRow -> text(x, bottom - 15f, 38f, label, color, Anchor.MIDDLE, maxWidth = 42f)
             isShort -> text(
                 x, bottom - (if (isRaised) 4f else 12f), if (isRaised) 44f else 34f, label, color, Anchor.MIDDLE,
@@ -337,11 +338,16 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale) {
     /** Marks that are tiny in the face are set larger, and dropped back onto the hints' line. */
     private fun HullPen.hint(label: String, x: Float, y: Float, color: Color) {
         // The face underlines its angle brackets and hangs its underscore too low, so these are drawn.
-        val point = when (label) { "<" -> -1; ">" -> 1; else -> 0 }
-        if (point != 0) return stroke(paths.pinned("M${x - point * 4.5f} ${y - 11}l${point * 9} 5l${-point * 9} 5", x, y), color, 2f)
+        if (label == "<" || label == ">") return angle(label, x, y - 6f, 1f, 2f, color)
         if (label == "_") return box(x - 6f, y - 3f, x + 6f, y - 1f, color)
         val (size, drop) = HINT_FIT[label] ?: (16f to 0f)
         text(x, y + drop, size, label, color, Anchor.MIDDLE)
+    }
+
+    private fun HullPen.angle(label: String, x: Float, y: Float, size: Float, width: Float, color: Color) {
+        val w = if (label == "<") -size else size
+        val data = "M${x - w * 4.5f} ${y - size * 5}L${x + w * 4.5f} ${y}L${x - w * 4.5f} ${y + size * 5}"
+        stroke(paths.pinned(data, x, y), color, width)
     }
 
     private fun HullPen.special(cap: HullCap, now: HullMoment, isPressed: Boolean) {
