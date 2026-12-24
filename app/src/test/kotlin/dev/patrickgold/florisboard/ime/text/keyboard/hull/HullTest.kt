@@ -147,7 +147,7 @@ class HullTest {
         fun digit(c: Char) = spotOf(page, c.code)
         for (row in listOf("123", "456", "789")) {
             assertEquals(1, row.map { digit(it).top }.toSet().size, row)
-            assertEquals(row.toList(), row.sortedBy { digit(it).left }.toList())
+            assertEquals(row.toList(), row.toList().sortedBy { digit(it).left })
         }
         for (c in '0'..'9') assertTrue(digit(c).width > HullGeometry.PITCH * 1.4f, "$c")
         assertEquals(digit('8').left, digit('0').left)

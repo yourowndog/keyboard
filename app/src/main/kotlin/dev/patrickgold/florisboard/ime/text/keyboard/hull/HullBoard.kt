@@ -452,7 +452,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val color = hintColor(label)
         val (l, t, r, b) = tab.box
         val top = cap.spot.visible.top
-        val foot = top + 58f
+        val foot = top + 66f // Clear of the descenders of g, j, p, q and y.
         fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), C.Slate2)
         text(
             cap.spot.visible.centerX, cap.spot.touch.bottom - if (cap.row == shiftRow) 23f else 21f, 42f,
