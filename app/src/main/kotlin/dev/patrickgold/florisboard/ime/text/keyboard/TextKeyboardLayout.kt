@@ -1065,6 +1065,8 @@ private class TextKeyboardLayoutController(
                     pointer.hasTriggeredLongPress = true
                     when (key.computedData.code) {
                         KeyCode.SPACE, KeyCode.CJK_SPACE -> {
+                            // The hull has no rows to hide: without its dock it would fall back to the old board.
+                            if (HullGeometry.isHull(keyboard)) return@onLongPress false
                             android.util.Log.i("FlorisBoard_Debug", "Space long press trigger in TextKeyboardLayout")
                             keyboardManager.handleSpaceLongPress()
                             true

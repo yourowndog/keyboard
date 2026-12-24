@@ -73,7 +73,8 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   other thumb types, and sliding from 123 onto a key, go back on release (`MomentarySymbols`).
 - **Shift** turns white and says CAPS, CTRL or ALT for what is latched. Hold still turns the dial.
 - **Delete bars** fill coral as the repeat runs or a delete swipe grows.
-- **Space** shows dots during a delete swipe or a cursor slide.
+- **Space** shows dots during a delete swipe or a cursor slide. Holding it does nothing more: on the
+  other boards it hides the modifier rows, and this board is not a hull without its dock.
 - **Dock:** 123, `/`, `@`, left, right, `:`, EMOJI, PASTE. Holding EMOJI or PASTE opens the clipboard.
   PASTE is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123, and
   ESC and CTRL take EMOJI's place. Elsewhere hold Shift for Ctrl and slide it left for Escape.
