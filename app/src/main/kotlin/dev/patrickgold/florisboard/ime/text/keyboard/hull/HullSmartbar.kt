@@ -44,6 +44,7 @@ import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.nlp.HarvestRoute
 import dev.patrickgold.florisboard.ime.nlp.RecallCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
+import dev.patrickgold.florisboard.ime.smartbar.SelectionCommand
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickAction
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
@@ -55,6 +56,7 @@ import dev.patrickgold.florisboard.subtypeManager
 import dev.patrickgold.florisboard.voiceManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.florisboard.lib.compose.stringRes
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -63,7 +65,10 @@ internal enum class HullBarContent {
     /** The three suggestion slots, empty ones included. */
     SUGGESTIONS,
 
-    /** Something else brings its own content: autofill, a copied item, selection commands, an agent. */
+    /** What can be done with the selected text ([SelectionCommand]). */
+    SELECTION,
+
+    /** Something else brings its own content: autofill, a copied item, an agent. */
     OTHER,
 
     /** A swatch of each look, to pick one. */
@@ -93,6 +98,7 @@ private const val WINDOW_LEFT = 95.7f
 private const val WINDOW_RIGHT = 379f
 private const val WINDOW = "M91 7H384A17.5 17.5 0 0 1 384 42H91A17.5 17.5 0 0 1 91 7Z"
 
+private val COMMAND_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / SelectionCommand.entries.size
 private val SWATCH_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / HullLook.entries.size
 
 private val PROFILE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
@@ -134,6 +140,7 @@ internal fun RowScope.HullSmartbar(
     val style = rememberHullStyle()
     val paint = style.paint
     val scope = rememberCoroutineScope()
+    val commands = SelectionCommand.entries.map { it to stringRes(it.labelRes).uppercase() }
     var isPicking by remember { mutableStateOf(false) }
     val shown = if (isPicking || isMenuOpen && !isAgentWaiting) HullBarContent.LOOKS else content
     val showsSlots = shown == HullBarContent.SUGGESTIONS
@@ -194,6 +201,18 @@ internal fun RowScope.HullSmartbar(
                 if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
             )
             if (shown == HullBarContent.LOOKS) swatches(style.look)
+            if (shown == HullBarContent.SELECTION) {
+                commands.forEachIndexed { i, (command, word) ->
+                    val color = when {
+                        !evaluator.evaluateEnabled(command.data) -> paint.dim
+                        pressed == command.name -> paint.num
+                        else -> paint.text
+                    }
+                    squeezed(
+                        WINDOW_LEFT + (i + 0.5f) * COMMAND_PITCH, 33f, 24f, word, color, maxWidth = 60f, Anchor.MIDDLE,
+                    )
+                }
+            }
             if (showsSlots) {
                 if (isFree(102f, 174f)) side(suggestions.left, 138f, pressed == "0")
                 if (showsMiddle) middle(suggestions, pressed == "1")
@@ -253,7 +272,7 @@ internal fun RowScope.HullSmartbar(
                     ),
                 )
             } else {
-                // What others draw stays inside the window, clear of its rounded ends.
+                // What is not a suggestion stays inside the window, clear of its rounded ends.
                 Box(
                     Modifier.weight(WINDOW_LEFT).fillMaxHeight().hullButton(
                         "$name, menu", onDown = press("app"),
@@ -261,7 +280,16 @@ internal fun RowScope.HullSmartbar(
                         onTap = { run(if (isAgentWaiting) AGENT_ACTION else MENU_ACTION) },
                     ),
                 )
-                Row(Modifier.weight(WINDOW_RIGHT - WINDOW_LEFT).fillMaxHeight()) { other() }
+                Row(Modifier.weight(WINDOW_RIGHT - WINDOW_LEFT).fillMaxHeight()) {
+                    if (shown != HullBarContent.SELECTION) other() else for ((command, word) in commands) {
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight().hullButton(
+                                word, onDown = press(command.name), onHold = { false },
+                                onTap = { if (evaluator.evaluateEnabled(command.data)) run(command.action) },
+                            ),
+                        )
+                    }
+                }
                 Box(
                     Modifier.weight(HullGeometry.WIDTH - WINDOW_RIGHT).fillMaxHeight().hullButton(
                         "Voice", onDown = press("voice"),

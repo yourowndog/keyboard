@@ -243,7 +243,9 @@ internal fun RowScope.SmartbarCommandStrip(
         val showsQuestion = question != null && !isPanelVisible && !isTyping && !isSelecting
         HullSmartbar(
             evaluator = evaluator,
-            content = if (isSelecting || showsQuestion || (isTyping && hasOwnContent)) {
+            content = if (isSelecting) {
+                HullBarContent.SELECTION
+            } else if (showsQuestion || (isTyping && hasOwnContent)) {
                 HullBarContent.OTHER
             } else {
                 HullBarContent.SUGGESTIONS
@@ -252,7 +254,6 @@ internal fun RowScope.SmartbarCommandStrip(
             isAgentWaiting = isPanelVisible || (question != null && !showsQuestion),
         ) {
             when {
-                isSelecting -> SelectionCommands(1f)
                 showsQuestion -> Agent(
                     label = listOf(question!!.agent, question.title).filter { it.isNotEmpty() }.joinToString(": "),
                     weight = 1f,

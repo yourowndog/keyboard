@@ -71,6 +71,7 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   waits for an answer; a tap then opens the question. Hotspot and Dev options are in MENU.
 - **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). The live
   colour means space will change what was typed; a quieter one means a prediction for the next word.
+- **Selected text** puts COPY, CUT, PASTE and ALL in the window.
 - **VOICE.** Tap to talk, hold for voice history. While voice runs the frame's two round ends stay and
   light up, in one colour while listening and another while transcribing, with the wave between them. Left
   cancels, right sends, the wave pauses, and the provider's name switches provider.
