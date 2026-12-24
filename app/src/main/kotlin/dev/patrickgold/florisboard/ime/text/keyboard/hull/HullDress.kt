@@ -10,7 +10,7 @@ internal enum class HullDress { PLAIN, PHOSPHOR, LACQUER, WINDOWS }
 internal enum class HullPart { FRAME, KEY, SPACE, CORNER, PASTE }
 
 /** Fills [path] in [color], in the look's [HullDress]. */
-internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.KEY) = when (dress) {
+internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.KEY): Unit = when (dress) {
     HullDress.PLAIN -> fill(path, color)
     HullDress.PHOSPHOR -> {
         fill(path, color)
@@ -23,7 +23,7 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
     HullDress.WINDOWS -> when {
         part == HullPart.FRAME -> {
             bevel(path, color, TEAL_LIGHT, TEAL_DARK)
-            if (color == paint.app) clipped(path) { confetti() }
+            if (color == paint.app) clipped(path) { confetti() } else Unit
         }
         color == paint.live -> bevel(path, color, Color(0xFFFFD0F0), Color(0xFF8A1C68))
         else -> bevel(path, color, Color.White, SHADE)

@@ -98,7 +98,7 @@ enum class HullLook {
         }
         override val dress get() = HullDress.PHOSPHOR
         override fun scene(scale: HullScale) = MatrixScene(scale)
-    }
+    },
     /** Candy apple red over black, flames, chrome and a gold pinstripe. */
     HOTROD {
         override val type by lazy {
@@ -127,7 +127,7 @@ enum class HullLook {
         }
         override val dress get() = HullDress.LACQUER
         override fun scene(scale: HullScale) = HotrodScene(scale)
-    }
+    },
     /** Ink on a light field, set in road sign letters. */
     DAYLIGHT {
         override val type by lazy {
