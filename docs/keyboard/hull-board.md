@@ -3,11 +3,11 @@
 > Status: Canonical
 > Last verified: 2026-12-24
 
-`BoardShape.HULL` is the default Coding board. Letters are type on black, with no key caps; each one
+`BoardShape.HULL` is the default Coding board. Letters are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
 name down the left side, round the corner under Tab, and along the bottom. The first mockup is
 <https://claude.ai/artifact/LoP22AUPQko8UNCDgvHEXD>; the second pass (colour code, tabs, dock signs,
-number pad) went in on the same day. The board with key caps before it is in git history.
+number pad) and the third (looks, drawn signs, own arrows and Delete) went in on the same day. The board with key caps before it is in git history.
 
 The Text profile and other alphabets keep the ordinary boards. So does a Coding board whose rows
 do not match the hull (terminal rows hidden, developer row shown, a layout pack): `HullGeometry.place`
@@ -21,7 +21,8 @@ Everything is in `ime/text/keyboard/hull/`.
 | --- | --- |
 | `HullGeometry.kt` | The table of visible and touch boxes, on a 475 by 390 sheet (about 1 unit = 1 dp on Sam's phone) |
 | `HullBoard.kt` | The frame's outline (`HullFrame`) and the drawing of every key |
-| `HullArt.kt` | Palette, paths, text, and the signs drawn by hand (`HullSigns`) |
+| `HullLook.kt` | The looks: paint and typefaces of each, and which one is on |
+| `HullArt.kt` | Paths, text, and the signs drawn by hand (`HullSigns`) |
 | `HullHints.kt` | What holding each letter types |
 | `HullHold.kt` | The tab of a held letter, and what the smart bar and the board tell each other |
 | `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
@@ -35,12 +36,17 @@ with `western_wide_mod_hull`. `BoardShapeLayouts` swaps them in.
 
 - **Curves only on the inside.** An IME window cannot be see-through in every app, so a rounded outer
   corner shows as a black notch. The frame's outer edge is square to the screen and every curve faces
-  the board's own black.
-- Opaque paint only. The sheet is black, so the hull has no backdrop.
+  the board's own field.
+- Opaque paint only. The field is plain, so the hull has no backdrop.
 - The frame changes thickness at its corners, and nothing crosses the letters.
-- Colour says what a thing gives you. **Cyan** is numbers, **peach** is signs, **slate** is commands,
-  **white** is on or pressed. **Coral** is Enter, and "space will change this word": the line over the
-  suggestions, the word and the stops of the space bar light together and go dark together.
+- Colour says what a thing gives you, by role (`HullPaint`), and the roles are the same in every look:
+  one colour for numbers, one for signs, a few tones for the frame's commands, `on` under a finger,
+  `latch` for a latched Shift. **`live`** is Enter, and "space will change this word": the line over the
+  suggestions, the word and the stops of the space bar light together and go dark together. Nothing else
+  at rest may have that colour (`HullTest`).
+- Every sign the letters, the pad and the dock show is drawn, in one hand for all looks; only letters,
+  digits and words are set in the look's face. F and J have no marks: Sam asked what they were for.
+- The arrows are the board's own: a nose and a bar on each side of the cursor, cut like Delete's head.
 - Never draw keys in the same graphics layer as `boardLight`: every light frame would redraw them all.
 
 ## Geometry
@@ -58,12 +64,16 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 
 ## What the parts do
 
-- **App name.** Tap for MENU, hold to switch Text and Code. Says AGENT, in coral, while an agent
+- **Looks.** Open MENU: the window at the top shows a swatch of each look. Tapping one paints the board
+  and closes MENU, but the swatches stay so that looks can be tried; the right-hand end names the look
+  and steps to the next, and DONE brings the suggestions back. Also in settings, under Keyboard.
+- **App name.** Tap for MENU, hold to switch Text and Code. Says AGENT, in the live colour, while an agent
   waits for an answer; a tap then opens the question. Hotspot and Dev options are in MENU.
-- **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). Coral
-  means space will change what was typed; grey means a prediction for the next word.
+- **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). The live
+  colour means space will change what was typed; a quieter one means a prediction for the next word.
+- **Selected text** puts COPY, CUT, PASTE and ALL in the window.
 - **VOICE.** Tap to talk, hold for voice history. While voice runs the frame's two round ends stay and
-  light up, cyan while listening and peach while transcribing, with the wave between them. Left
+  light up, in one colour while listening and another while transcribing, with the wave between them. Left
   cancels, right sends, the wave pauses, and the provider's name switches provider.
 - **Holding a letter** types the digit or sign beside it, and nothing else: no accents, no strip of
   extras. After 130 ms (99 of 100 of Sam's taps are shorter) the other letters step back and a tab
@@ -71,8 +81,8 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   Shift, pressed by hand, swaps the digits for `!@#$%^&*()` and the brackets in.
 - **123.** A tap opens the number page and leaves it open; space or ABC goes back. Holding 123 while the
   other thumb types, and sliding from 123 onto a key, go back on release (`MomentarySymbols`).
-- **Shift** turns white and says CAPS, CTRL or ALT for what is latched. Hold still turns the dial.
-- **Delete bars** fill coral as the repeat runs or a delete swipe grows.
+- **Shift** lights up and says CAPS, CTRL or ALT for what is latched. Hold still turns the dial.
+- **Delete** has a head with a cross and two bars behind it, which light up one by one as the repeat runs or a delete swipe grows.
 - **Space** shows dots during a delete swipe or a cursor slide. Holding it does nothing more: on the
   other boards it hides the modifier rows, and this board is not a hull without its dock.
 - **Dock:** 123, `/`, `@`, left, right, `:`, EMOJI, PASTE. Holding EMOJI or PASTE opens the clipboard.
@@ -82,7 +92,14 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 Never put a key under the space bar that can delete or select text. Most stray space taps land
 there, and SEL ALL in that place cost Sam text. `HullTest` guards it.
 
-## Theme
+## Looks
 
-The hull paints itself with `HullColors`, so Snygg rules and key skins do not reach its keys. Of the
-ordinary popups only Enter's strip is used. Board motion's opening sweep and the board light still apply.
+`HullLook` has six: Ops (the launcher's slate, coral and cyan), Redline, Reactor, Furnace, Daylight (a
+light board) and Deep. A look is paint and typefaces only; places, sizes and touch are shared. Faces
+differ in how large they look, so `HullType` scales each to the board's sizes. To add one, add an entry,
+its fonts with their licences in the theme's `fonts` folder, and a name in `EnumDisplayEntries`;
+`HullTest` checks its contrast.
+
+Snygg rules and key skins do not reach the hull's keys, and MENU, emoji and clipboard keep the theme's
+colours. Of the ordinary popups only Enter's strip is used. Board motion's opening sweep and the board
+light still apply. `rememberHullField` paints the strip behind the system's navigation bar to match.

@@ -498,6 +498,7 @@
     <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Utility key action</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Spacebar label</string>
     <string name="pref__keyboard__board_shape__label" comment="Preference title">Board shape</string>
+    <string name="pref__keyboard__hull_look__label" comment="Preference title">Hull colors and type</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Capitalization behavior</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Font size multiplier</string>
     <string name="pref__keyboard__group_layout__label" comment="Preference group title">Layout</string>
@@ -1192,6 +1193,18 @@
     <string name="enum__snygg_level__developer__description" comment="Enum value description">All properties are shown, properties and rules are displayed as written in the stylesheet file itself.</string>
 
     <string name="enum__space_bar_mode__nothing" comment="Enum value label">No label</string>
+    <string name="enum__hull_look__ops" comment="Enum value label">Ops</string>
+    <string name="enum__hull_look__ops__description" comment="Enum value description">Slate, coral and cyan, from the launcher</string>
+    <string name="enum__hull_look__redline" comment="Enum value label">Redline</string>
+    <string name="enum__hull_look__redline__description" comment="Enum value description">Greys and one red</string>
+    <string name="enum__hull_look__reactor" comment="Enum value label">Reactor</string>
+    <string name="enum__hull_look__reactor__description" comment="Enum value description">Teal and chartreuse</string>
+    <string name="enum__hull_look__furnace" comment="Enum value label">Furnace</string>
+    <string name="enum__hull_look__furnace__description" comment="Enum value description">Oxblood and amber</string>
+    <string name="enum__hull_look__daylight" comment="Enum value label">Daylight</string>
+    <string name="enum__hull_look__daylight__description" comment="Enum value description">Dark letters on a light board</string>
+    <string name="enum__hull_look__deep" comment="Enum value label">Deep</string>
+    <string name="enum__hull_look__deep__description" comment="Enum value description">Indigo, pink and cyan</string>
     <string name="enum__board_shape__hull" comment="Enum value label">Hull</string>
     <string name="enum__board_shape__hull__description" comment="Enum value description">One chassis: a dial for Shift, a ring for the arrows, hotspot and Developer options keys, and three keys that change with the app</string>
     <string name="app_key__no_plate" comment="Shown when the last-plate key has no plate to type yet">No plate typed yet</string>

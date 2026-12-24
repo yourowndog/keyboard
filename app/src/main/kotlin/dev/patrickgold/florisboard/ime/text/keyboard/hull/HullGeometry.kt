@@ -87,8 +87,8 @@ internal object HullGeometry {
     private val TEXT_DOCK = mapOf(KeyCode.IME_UI_MODE_MEDIA to dock(PITCH * 7, RIGHT))
     private val TERMINAL_DOCK = mapOf(
         KeyCode.TMUX_PREFIX to dock(0f, 40f),
-        KeyCode.ESCAPE to dock(PITCH * 7, 361f),
-        KeyCode.CTRL to dock(361f, RIGHT),
+        KeyCode.ESCAPE to dock(PITCH * 7, 367f),
+        KeyCode.CTRL to dock(367f, RIGHT),
     )
     private val SHIFT = spot(0f, ROW_3, SIDE, SPACE_TOP)
     private val DELETE = spot(RIGHT, ROW_3, WIDTH, SPACE_TOP)

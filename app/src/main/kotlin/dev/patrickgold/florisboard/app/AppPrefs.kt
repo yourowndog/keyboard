@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.ime.input.InputFeedbackActivationMode
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
 import dev.patrickgold.florisboard.ime.keyboard.BoardShape
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullLook
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHairStyle
@@ -763,6 +764,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val boardShape = enum(
             key = "keyboard__board",
             default = BoardShape.Default,
+        )
+        /** The hull board's colours and typeface (see [HullLook]). */
+        val hullLook = enum(
+            key = "keyboard__hull_look",
+            default = HullLook.Default,
         )
         val spaceBarMode = enum(
             key = "keyboard__space_bar_display_mode",

@@ -1,6 +1,5 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
-import android.content.res.AssetManager
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -12,38 +11,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
-
-/** The board's paint. Flat and opaque only: the shapes sit on black, and nothing shines through. */
-internal object HullColors {
-    val Black = Color(0xFF000000)
-
-    // The frame's slates, light to dark.
-    val Slate1 = Color(0xFFA0A5BA)
-    val Slate2 = Color(0xFF70768E)
-    val Slate3 = Color(0xFF535A6E)
-    val Slate4 = Color(0xFF31384A)
-
-    val Coral = Color(0xFFFF6752)
-    val Peach = Color(0xFFFF9A7E)
-    val Cyan = Color(0xFF38A9D6)
-    val Deep = Color(0xFF2A7194)
-    val Ink = Color(0xFFC9CDDB)
-    val Bright = Color(0xFFF2F4F8)
-}
-
-private const val BIG_SHOULDERS = "ime/theme/org.florisboard.themes/fonts/BigShouldersDisplay-ExtraBold.ttf"
-
-/** Big Shoulders, the board's one typeface, or the system's sans where the bundled file is missing. */
-internal fun hullFont(assets: AssetManager): FontFamily = runCatching {
-    assets.open(BIG_SHOULDERS).close()
-    FontFamily(Font(BIG_SHOULDERS, assets))
-}.getOrDefault(FontFamily.SansSerif)
 
 /** Builds px paths from design units. */
 internal class HullPaths(private val scale: HullScale) {
@@ -81,13 +54,17 @@ internal class HullPaths(private val scale: HullScale) {
 
 internal enum class Anchor { START, MIDDLE, END }
 
+/** Which of the look's faces, see [HullType]. */
+internal enum class Face { WORD, LETTER, DIGIT }
+
 /** Draws type and small parts at design positions. Sizes and strokes are in design units too. */
 internal class HullPen(
     private val scope: DrawScope,
     val scale: HullScale,
     private val measurer: TextMeasurer,
-    private val font: FontFamily,
+    private val style: HullStyle,
 ) {
+    val paint get() = style.paint
     private val u get() = scale.u
 
     fun fill(path: Path, color: Color) = scope.drawPath(path, color)
@@ -116,16 +93,17 @@ internal class HullPen(
         color: Color,
         anchor: Anchor = Anchor.START,
         maxWidth: Float = Float.POSITIVE_INFINITY,
+        face: Face = Face.WORD,
     ): Float {
         if (text.isEmpty()) return 0f
-        var layout = measure(text, size)
+        var layout = measure(text, size, face)
         if (layout.size.width > maxWidth * u) {
             val fitted = size * (maxWidth * u / layout.size.width).coerceAtLeast(MIN_FIT)
-            layout = measure(text, fitted)
+            layout = measure(text, fitted, face)
             var kept = text.length
             while (layout.size.width > maxWidth * u && kept > 1) {
                 kept--
-                layout = measure(text.take(kept) + "…", fitted)
+                layout = measure(text.take(kept) + "…", fitted, face)
             }
         }
         val left = scale.x(x) - when (anchor) {
@@ -133,18 +111,25 @@ internal class HullPen(
             Anchor.MIDDLE -> layout.size.width / 2f
             Anchor.END -> layout.size.width.toFloat()
         }
-        scope.drawText(layout, color, Offset(left, scale.y(y) - layout.firstBaseline))
+        scope.drawText(layout, color, Offset(left, scale.y(y + style.type.drop * size / LETTER_SIZE) - layout.firstBaseline))
         return layout.size.width / u
     }
 
     /**
-     * A digit or sign with its middle at ([x], [y]), [size] being its type size. Signs that are specks
-     * in the face, or hang off the line, are drawn instead.
+     * A digit or sign with its middle at ([x], [y]), [size] being its type size. Signs are drawn, in one
+     * hand for all looks; digits, and signs without a drawing, are set in the look's face.
      */
     fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
         val drawn = HullSigns.DRAWN[sign]
         if (drawn == null) {
-            text(x, y + size * CAP_MIDDLE, size, sign, color, Anchor.MIDDLE)
+            val baseline = y + size * style.type.digitMiddle
+            if (sign == "0" && style.type.hasDottedZero) {
+                scope.scale(ZERO_WIDTH, 1f, pivot = Offset(scale.x(x), 0f)) {
+                    HullPen(this, scale, measurer, style).text(x, baseline, size, "O", color, Anchor.MIDDLE, face = Face.DIGIT)
+                }
+            } else {
+                text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT)
+            }
             return
         }
         // Drawn signs grow a little slower than type, or they turn into clubs.
@@ -153,21 +138,38 @@ internal class HullPen(
         if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
     }
 
-    /** [text] from [x], squeezed to [maxWidth] at its full height, and only then set smaller. */
-    fun squeezed(x: Float, y: Float, size: Float, text: String, color: Color, maxWidth: Float) {
+    /** [text] squeezed to [maxWidth] at its full height, and only then set smaller. */
+    fun squeezed(
+        x: Float,
+        y: Float,
+        size: Float,
+        text: String,
+        color: Color,
+        maxWidth: Float,
+        anchor: Anchor = Anchor.START,
+        face: Face = Face.WORD,
+    ) {
         if (text.isEmpty()) return
-        val squeeze = (maxWidth * u / measure(text, size).size.width).coerceIn(MIN_SQUEEZE, 1f)
+        val squeeze = (maxWidth * u / measure(text, size, face).size.width).coerceIn(MIN_SQUEEZE, 1f)
         scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
-            HullPen(this, scale, measurer, font).text(x, y, size, text, color, maxWidth = maxWidth / squeeze)
+            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face)
         }
     }
 
-    private fun measure(text: String, size: Float) = measurer.measure(
-        text = text,
-        style = TextStyle(fontFamily = font, fontSize = textUnit(size)),
-        softWrap = false,
-        maxLines = 1,
-    )
+    private fun measure(text: String, size: Float, face: Face): TextLayoutResult {
+        val type = style.type
+        val (font: FontFamily, k) = when (face) {
+            Face.WORD -> style.words to type.wordScale
+            Face.LETTER -> style.letters to type.letterScale
+            Face.DIGIT -> style.digits to type.digitScale
+        }
+        return measurer.measure(
+            text = text,
+            style = TextStyle(fontFamily = font, fontSize = textUnit(size * k)),
+            softWrap = false,
+            maxLines = 1,
+        )
+    }
 
     /** Board type follows the board's size, not the system font scale, so it always fits its key. */
     private fun textUnit(size: Float): TextUnit = scope.run { (size * u).toSp() }
@@ -175,9 +177,12 @@ internal class HullPen(
     private companion object {
         const val MIN_FIT = 0.62f
         const val MIN_SQUEEZE = 0.76f
+        /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
+        const val SLACK = 0.5f
+        const val ZERO_WIDTH = 0.88f
 
-        /** From the baseline to the middle of a capital, per unit of type size. */
-        const val CAP_MIDDLE = 0.36f
+        /** The type size that [HullType.drop] is given for. */
+        const val LETTER_SIZE = 42f
     }
 }
 
@@ -201,6 +206,22 @@ internal object HullSigns {
         "<" to Drawn("M4 -5L-4 0L4 5", 2.2f),
         ">" to Drawn("M-4 -5L4 0L-4 5", 2.2f),
         "|" to Drawn("M0 -7V7", 2.4f),
+        "/" to Drawn("M-4.5 7H-.9L4.5 -7H.9Z"),
+        ":" to Drawn("M-1.7 -5H1.7V-1.6H-1.7ZM-1.7 1.6H1.7V5H-1.7Z"),
+        "(" to Drawn("M2.6 -7.2C-2.8 -3.2 -2.8 3.2 2.6 7.2", 2.4f),
+        ")" to Drawn("M-2.6 -7.2C2.8 -3.2 2.8 3.2 -2.6 7.2", 2.4f),
+        "[" to Drawn("M2.8 -6.3H-1.8V6.3H2.8", 2.4f),
+        "]" to Drawn("M-2.8 -6.3H1.8V6.3H-2.8", 2.4f),
+        "{" to Drawn("M3.2 -6.3H.6V-2L-2.4 0L.6 2V6.3H3.2", 2.3f),
+        "}" to Drawn("M-3.2 -6.3H-.6V-2L2.4 0L-.6 2V6.3H-3.2", 2.3f),
+        "#" to Drawn("M-1.6 -6L-3.1 6M3.1 -6L1.6 6M-5.6 -2.2H5.8M-5.8 2.2H5.6", 2.1f),
+        "?" to Drawn("M-3.6 -3.2C-3.6 -7.2 3.8 -7.2 3.8 -3.2C3.8 -.6 0 -.4 0 2.3M0 4V6.8", 2.5f),
+        "!" to Drawn("M0 -6.6V2.1M0 4V6.8", 2.8f),
+        "&" to Drawn("M5.2 6L-2.3 -2.6C-4.6 -6.6 3 -7.6 2.1 -3.3C1.5 -.9 -4.3 -.3 -4.1 3.1C-3.9 6.9 3.4 6.7 4.8 .6", 2.2f),
+        "@" to Drawn("M2.7 -2.9V1.3C2.7 3.7 6 3.5 6 .2V-1.2A5.5 5.9 0 0 0 .5 -6.7H-.5A5.5 5.9 0 0 0 -6 -.8V.8A5.5 5.9 0 0 0 -.5 6.7H3.2M2.7 -.2C2.7 -3.8 -2.5 -3.8 -2.5 0S2.7 3.8 2.7 .2", 1.95f),
+        "\$" to Drawn("M4 -3.4C3.4 -6.3 -3.9 -6.3 -3.9 -2.9C-3.9 .5 4 -.6 4 3C4 6.3 -3.7 6.3 -4.2 3.1M0 -8V8", 2.2f),
+        "%" to Drawn("M4.4 -6.5L-4.4 6.5M-6.5 -3.9A2.1 2.4 0 1 0 -2.3 -3.9A2.1 2.4 0 1 0 -6.5 -3.9M2.3 3.9A2.1 2.4 0 1 0 6.5 3.9A2.1 2.4 0 1 0 2.3 3.9", 2f),
+        "\\" to Drawn("M4.5 7H0.9L-4.5 -7H-0.9Z"),
         "`" to Drawn("M-3.4 -3.6H0.6L3.4 3.6H1Z"),
         "°" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z", 2f),
         "•" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z"),

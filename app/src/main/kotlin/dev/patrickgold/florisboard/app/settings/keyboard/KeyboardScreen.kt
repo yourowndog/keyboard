@@ -26,6 +26,7 @@ import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
 import dev.patrickgold.florisboard.ime.keyboard.BoardShape
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullLook
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.text.key.KeyHintMode
@@ -71,6 +72,12 @@ fun KeyboardScreen() = FlorisScreen {
                 prefs.keyboard.boardShape,
                 title = stringRes(R.string.pref__keyboard__board_shape__label),
                 entries = enumDisplayEntriesOf(BoardShape::class),
+            )
+            ListPreference(
+                prefs.keyboard.hullLook,
+                title = stringRes(R.string.pref__keyboard__hull_look__label),
+                enabledIf = { prefs.keyboard.boardShape isEqualTo BoardShape.HULL },
+                entries = enumDisplayEntriesOf(HullLook::class),
             )
             ListPreference(
                 listPref = prefs.keyboard.hintedNumberRowMode,
