@@ -74,9 +74,8 @@ private fun HullPen.lacquer(path: Path, color: Color, part: HullPart) {
 
 /** The pattern of a 1990s paper cup, kept clear of the words and whole in every key it is on. */
 private fun HullPen.confetti() {
-    for ((i, at) in CONFETTI.withIndex()) {
-        val (x, y) = at
-        when (i % 5) {
+    for ((kind, x, y) in CONFETTI) {
+        when (kind) {
             0 -> stroke(paths.around("M-8 0L-5 -5L-1 3L2 -5L6 3L8 0", x, y, 0.85f), Color(0xFFFF71CE), 2.2f)
             1 -> fill(paths.around("M-4 4L0 -4L4 4Z", x, y, 1f), Color(0xFFFFFB96))
             2 -> dot(x, y, 2.6f, Color(0xFF01CDFE))
@@ -86,10 +85,11 @@ private fun HullPen.confetti() {
     }
 }
 
+/** Kind and place of each piece: on the app's name, VOICE and SHIFT, whole and clear of the words. */
 private val CONFETTI = listOf(
-    29f to 14f, 45f to 14f, 58f to 13f, 73f to 14f, 87f to 3f,
-    413f to 14f, 428f to 13f, 440f to 14f, 455f to 14f, 467f to 24f,
-    14f to 226f, 29f to 224f, 42f to 230f, 15f to 246f, 34f to 246f,
+    Triple(0, 30f, 17f), Triple(1, 46f, 12f), Triple(2, 57f, 18f), Triple(3, 70f, 13f),
+    Triple(0, 413f, 13f), Triple(1, 429f, 18f), Triple(2, 440f, 11f), Triple(3, 456f, 17f),
+    Triple(0, 15f, 227f), Triple(1, 29f, 222f), Triple(2, 43f, 231f), Triple(3, 15f, 247f), Triple(4, 35f, 245f),
 )
 
 private val SCANLINE = Color(0x47000000)
