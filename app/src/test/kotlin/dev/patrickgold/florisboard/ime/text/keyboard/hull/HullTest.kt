@@ -28,8 +28,7 @@ class HullTest {
                 row.jsonArray.map { idOf(it.jsonObject) }
             }
 
-        fun idOf(key: JsonObject): Int =
-            key["slot"]?.let { HullGeometry.appSlot(it.jsonPrimitive.int) } ?: key["code"]!!.jsonPrimitive.int
+        fun idOf(key: JsonObject): Int = key["code"]!!.jsonPrimitive.int
 
         /** Splices the modifier under the main layout the way `LayoutManager.mergeLayouts` does. */
         fun page(main: String, modifier: String): List<List<Int>> {
@@ -87,17 +86,34 @@ class HullTest {
     }
 
     @Test
-    fun `space and the arrows stay centred, and Home, End and the pipe key are gone`() {
+    fun `space and the arrows stay centred, and retired keys are gone`() {
         val page = PAGES.getValue("letters")
         val spots = HullGeometry.place(page)!!
-        fun spot(id: Int) = spots.flatten()[page.flatten().indexOf(id)].visible
+        fun spot(id: Int) = spots.flatten()[page.flatten().indexOf(id)].touch
         val middle = HullGeometry.WIDTH / 2
         assertEquals(middle, spot(KeyCode.SPACE).centerX, 0.5f)
-        assertEquals(middle, spot(KeyCode.ARROW_UP).centerX, 0.5f)
         assertEquals(middle, (spot(KeyCode.ARROW_LEFT).left + spot(KeyCode.ARROW_RIGHT).right) / 2, 0.5f)
         assertEquals(0f, spot(KeyCode.TAB).left)
-        for (gone in listOf(KeyCode.MOVE_START_OF_LINE, KeyCode.MOVE_END_OF_LINE, '|'.code)) {
+        for (gone in listOf(KeyCode.MOVE_START_OF_LINE, KeyCode.MOVE_END_OF_LINE, '|'.code, KeyCode.VOICE_INPUT)) {
             assertFalse(gone in page.flatten())
+        }
+    }
+
+    @Test
+    fun `nothing under the space bar can delete, select or replace text`() {
+        val safe = setOf(
+            KeyCode.ESCAPE, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT,
+            KeyCode.IME_UI_MODE_MEDIA, KeyCode.CLIPBOARD_PASTE,
+        )
+        for ((name, page) in PAGES) {
+            val space = HullGeometry.place(page)!!.let { it[it.size - 2][2].touch }
+            HullGeometry.place(page)!!.last().forEachIndexed { i, spot ->
+                val isUnder = spot.touch.left < space.right && spot.touch.right > space.left
+                if (isUnder) assertTrue(page.last()[i] in safe, "$name: ${page.last()[i]}")
+            }
+            // Paste is the one that changes text, so it stays clear of where the thumb lands.
+            val paste = HullGeometry.place(page)!!.last()[page.last().indexOf(KeyCode.CLIPBOARD_PASTE)].touch
+            assertTrue(paste.left > space.right - 10f, name)
         }
     }
 
@@ -149,10 +165,8 @@ class HullTest {
     }
 
     @Test
-    fun `speed needs a few taps and rhythm follows the gaps`() {
-        assertNull(HullReadout.wordsPerMinute(listOf(0, 100, 200)))
-        assertEquals(60, HullReadout.wordsPerMinute((0..10L).map { it * 200 }))
-        assertTrue(HullReadout.beatFor(80) > HullReadout.beatFor(400))
-        assertEquals(1, HullReadout.beatFor(5_000))
+    fun `delete's bars fill as it repeats`() {
+        fun lit(repeats: Int, isPressed: Boolean = true) = HullBoardArt.barsLit(repeats, isPressed, swipe = 0)
+        assertEquals(listOf(0, 1, 2, 3, 3), listOf(lit(0, isPressed = false), lit(0), lit(3), lit(6), lit(40)))
     }
 }

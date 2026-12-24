@@ -40,6 +40,7 @@ import dev.patrickgold.florisboard.ime.smartbar.InlineSuggestionsStyleCache
 import dev.patrickgold.florisboard.ime.smartbar.Smartbar
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsOverflowPanel
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardLayout
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.rememberIsHull
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.theme.backdrop.KeyboardBackdrop
 import dev.patrickgold.florisboard.ime.theme.lcars.LcarsChassisGeometry
@@ -128,7 +129,8 @@ fun TextInputLayout(
                 } else {
                     Box {
                         // Behind everything in the key field, above the chassis colour.
-                        KeyboardBackdrop(modifier = Modifier.matchParentSize())
+                        // The hull is type on plain black, so it has none.
+                        if (!rememberIsHull()) KeyboardBackdrop(modifier = Modifier.matchParentSize())
                         val incognitoDisplayMode by prefs.keyboard.incognitoDisplayMode.observeAsState()
                         val showIncognitoIcon = evaluator.state.isIncognitoMode &&
                             incognitoDisplayMode == IncognitoDisplayMode.DISPLAY_BEHIND_KEYBOARD

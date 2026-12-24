@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -11,13 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,7 +35,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.editorInstance
-import dev.patrickgold.florisboard.ime.editor.InputAttributes
+import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.nlp.HarvestRoute
 import dev.patrickgold.florisboard.ime.nlp.RecallCandidate
@@ -39,35 +44,15 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickAction
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.ime.text.keyboard.appShortName
+import dev.patrickgold.florisboard.ime.voice.VoiceManager
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
+import dev.patrickgold.florisboard.voiceManager
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.sqrt
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullColors as C
-
-/** The app cap: the hull's coral corner, which names the focused app and takes its colour. */
-internal object AppCap {
-    fun color(packageName: String?): Color = when {
-        packageName?.startsWith("com.termux") == true -> C.Cyan
-        LastPlate.isSamsara(packageName) -> C.Light
-        else -> C.Coral
-    }
-
-    fun name(packageName: String?): String = appShortName(packageName) ?: "OMNI"
-
-    /** What kind of field this is, in one word. */
-    fun field(isTerminal: Boolean, type: InputAttributes.Type, variation: InputAttributes.Variation): String = when {
-        isTerminal -> "SHELL"
-        type == InputAttributes.Type.NUMBER || type == InputAttributes.Type.PHONE -> "NUMBER"
-        type != InputAttributes.Type.TEXT -> "TEXT"
-        variation == InputAttributes.Variation.EMAIL_ADDRESS ||
-            variation == InputAttributes.Variation.WEB_EMAIL_ADDRESS -> "EMAIL"
-        variation == InputAttributes.Variation.URI -> "URL"
-        variation == InputAttributes.Variation.PASSWORD ||
-            variation == InputAttributes.Variation.WEB_PASSWORD ||
-            variation == InputAttributes.Variation.VISIBLE_PASSWORD -> "SECURE"
-        else -> "TEXT"
-    }
-}
 
 /** What the middle of the hull's smart bar holds. */
 internal enum class HullBarContent {
@@ -87,24 +72,27 @@ internal fun rememberIsHull(): Boolean {
     return remember(keyboard) { HullGeometry.isHull(keyboard) }
 }
 
-private const val APP_END = 66f
-private const val MIDDLE_START = 178f
-private const val MIDDLE_END = 324f
-private const val MENU_START = 431f
-private const val BAR_HEIGHT = 50f
+/** The bar's touch areas, left to right; both ends are a key and a half wide, like Shift and Delete. */
+private const val CAP = HullGeometry.PITCH * 1.5f
+private const val MIDDLE_START = 182f
+private const val MIDDLE_END = 293f
+private const val VOICE_START = HullGeometry.WIDTH - CAP
 
-private val MODE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
-private val LANGUAGE_ACTION = QuickAction.InsertKey(TextKeyData.LANGUAGE_SWITCH)
+/** The window between the frame's two rounded ends. */
+private const val WINDOW_LEFT = 95.7f
+private const val WINDOW_RIGHT = 379f
+
+private val PROFILE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
 private val MENU_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_ACTIONS_OVERFLOW)
 private val AGENT_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_AGENT_PANEL)
+private val VOICE_ACTION = QuickAction.InsertKey(TextKeyData.VOICE_INPUT)
 
 /**
- * The top of the hull: the app cap, three suggestions and MENU.
+ * The top of the hull: the app's name, three suggestions in a window, and VOICE.
  *
- * The suggestions get everything between the cap and MENU, 77% of the bar (the command strip gave
- * them 51% while typing). Voice, emoji and the clipboard live in the dock on this board. Tapping the
- * cap switches between Text and Code, holding it switches language, as MODE does on the strip.
- * [other] fills the middle when [content] is [HullBarContent.OTHER].
+ * Tapping the app's name opens MENU, or the question of an agent that waits for an answer; holding
+ * it switches between Text and Code. Holding VOICE opens voice history. [other] fills the window
+ * when [content] is [HullBarContent.OTHER].
  */
 @Composable
 internal fun RowScope.HullSmartbar(
@@ -115,8 +103,6 @@ internal fun RowScope.HullSmartbar(
     other: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
-    val font = remember { hullFont(context.assets) }
-    val measurer = rememberTextMeasurer(cacheSize = 64)
     val nlpManager by context.nlpManager()
     val editorInstance by context.editorInstance()
     val keyboardManager by context.keyboardManager()
@@ -131,20 +117,14 @@ internal fun RowScope.HullSmartbar(
     val showsSlots = content == HullBarContent.SUGGESTIONS
     var pressed by remember { mutableStateOf<String?>(null) }
 
-    val info = evaluator.editorInfo
-    val name = AppCap.name(info.packageName)
-    val field = AppCap.field(info.isRawInputEditor, info.inputAttributes.type, info.inputAttributes.variation)
+    val name = if (isAgentWaiting) "AGENT" else appShortName(evaluator.editorInfo.packageName) ?: "OMNI"
 
     fun run(action: QuickAction) {
         action.onPointerDown(context)
         action.onPointerUp(context)
     }
 
-    fun press(id: String) = { isDown: Boolean ->
-        pressed = if (isDown) id else null
-        if (isDown) FlorisImeService.inputFeedbackController()?.keyPress(TextKeyData.UNSPECIFIED)
-        Unit
-    }
+    fun press(id: String) = pressFeedback { pressed = if (it) id else null }
 
     fun holdCandidate(candidate: SuggestionCandidate): Boolean = when {
         // A recall entry (a plate, "No cams") is not a word to add to the dictionary.
@@ -157,45 +137,30 @@ internal fun RowScope.HullSmartbar(
     }
 
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-        Canvas(Modifier.fillMaxSize()) {
-            val scale = HullScale(size.width, size.height, top = 0f, bottom = BAR_HEIGHT)
-            val paths = HullPaths(scale)
-            HullPen(this, scale, measurer, font).run {
-                stroke(paths.svg("M441 1.5H449A24 24 0 0 1 473 25.5V50"), C.Slate, 1.5f)
-                val cap = paths.outline(c(0, 0, 28), c(62, 0, 1), c(62, 50, 1), c(11, 50), c(0, 50))
-                fill(cap, if (pressed == "app") Color.White else AppCap.color(info.packageName))
-                text(9f, 43f, 17f, name, C.Black, maxWidth = 50f)
-                text(56f, 22f, 9f, field, C.Black, Anchor.END)
-
-                val menu = paths.outline(
-                    c(434, 6, 1), c(465, 6, 17), c(465, 50, 1), c(442, 50), c(442, 44), c(434, 44),
-                )
-                val isMenuLit = isMenuOpen || isAgentWaiting || pressed == "menu"
-                fill(menu, if (isAgentWaiting) C.Coral else if (isMenuLit) C.Light else C.Slate)
-                text(
-                    461f, 43f, 11.5f, if (isAgentWaiting) "AGENT" else "MENU",
-                    if (isMenuLit) C.Black else C.Bright, Anchor.END,
-                )
-                if (showsSlots) {
-                    bracket(paths, 183f, 4f, 1, 1)
-                    bracket(paths, 320f, 4f, -1, 1)
-                    bracket(paths, 183f, 47f, 1, -1)
-                    bracket(paths, 320f, 47f, -1, -1)
-                    slot(slots[0], 121f, 106f, isPressed = pressed == "0")
-                    middleSlot(suggestions, pressed == "1")
-                    slot(slots[2], 378f, 100f, isPressed = pressed == "2")
-                }
+        val appColor = when {
+            pressed == "app" || isMenuOpen -> C.Bright
+            isAgentWaiting -> C.Coral
+            else -> C.Slate1
+        }
+        BarCanvas(appColor, C.Slate3, if (pressed == "voice") C.Bright else C.Deep) {
+            text(10f, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 58f)
+            text(465f, 40f, HullBoardArt.LABEL, "VOICE", if (pressed == "voice") C.Black else C.Bright, Anchor.END)
+            if (showsSlots) {
+                side(suggestions.left, 138f, pressed == "0")
+                middle(suggestions, pressed == "1")
+                side(suggestions.right, 337f, pressed == "2")
             }
         }
         Row(Modifier.fillMaxSize()) {
-            Box(
-                Modifier.weight(APP_END).fillMaxHeight().hullButton(
-                    "$name, switch between Text and Code", onDown = press("app"),
-                    onHold = { run(LANGUAGE_ACTION); true }, onTap = { run(MODE_ACTION) },
-                ),
-            )
             if (showsSlots) {
-                val widths = listOf(MIDDLE_START - APP_END, MIDDLE_END - MIDDLE_START, MENU_START - MIDDLE_END)
+                Box(
+                    Modifier.weight(CAP).fillMaxHeight().hullButton(
+                        "$name, menu", onDown = press("app"),
+                        onHold = { run(PROFILE_ACTION); true },
+                        onTap = { run(if (isAgentWaiting) AGENT_ACTION else MENU_ACTION) },
+                    ),
+                )
+                val widths = listOf(MIDDLE_START - CAP, MIDDLE_END - MIDDLE_START, VOICE_START - MIDDLE_END)
                 slots.forEachIndexed { i, candidate ->
                     if (candidate == null) {
                         Spacer(Modifier.weight(widths[i]))
@@ -210,56 +175,216 @@ internal fun RowScope.HullSmartbar(
                         )
                     }
                 }
+                Box(
+                    Modifier.weight(CAP).fillMaxHeight().hullButton(
+                        "Voice", onDown = press("voice"),
+                        onHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY; true },
+                        onTap = { run(VOICE_ACTION) },
+                    ),
+                )
             } else {
-                Row(Modifier.weight(MENU_START - APP_END).fillMaxHeight()) { other() }
+                // What others draw stays inside the window, clear of its rounded ends.
+                Box(
+                    Modifier.weight(WINDOW_LEFT).fillMaxHeight().hullButton(
+                        "$name, menu", onDown = press("app"),
+                        onHold = { run(PROFILE_ACTION); true },
+                        onTap = { run(if (isAgentWaiting) AGENT_ACTION else MENU_ACTION) },
+                    ),
+                )
+                Row(Modifier.weight(WINDOW_RIGHT - WINDOW_LEFT).fillMaxHeight()) { other() }
+                Box(
+                    Modifier.weight(HullGeometry.WIDTH - WINDOW_RIGHT).fillMaxHeight().hullButton(
+                        "Voice", onDown = press("voice"),
+                        onHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY; true },
+                        onTap = { run(VOICE_ACTION) },
+                    ),
+                )
             }
+        }
+    }
+}
+
+/**
+ * The same bar while voice runs: the frame's two ends stay where they are, light up
+ * ([voiceLight]), and hold the wave between them.
+ *
+ * Left cancels, right sends (or tries again after a failed take), the wave pauses and resumes, and
+ * the name at its end is the transcription provider, which a tap changes.
+ */
+@Composable
+internal fun HullVoiceBar(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val keyboardManager by context.keyboardManager()
+    val voiceManager by context.voiceManager()
+    val state by keyboardManager.activeState.collectAsState()
+    val provider by voiceManager.transcriptionProvider.collectAsState()
+    val isListening = state.isRecording
+    val isWorking = state.isTranscribing && !isListening
+    val isPaused = isListening && state.isPaused
+    var pressed by remember { mutableStateOf<String?>(null) }
+    val wave = remember { FloatArray(WAVE_BARS) }
+    var clock by remember { mutableLongStateOf(0L) }
+
+    // The wave moves on by one bar at a steady pace, newest loudness at the right.
+    LaunchedEffect(isListening, isPaused) {
+        if (!isListening) wave.fill(0f)
+        while (isListening && !isPaused) {
+            wave.copyInto(wave, 0, 1)
+            wave[wave.lastIndex] = sqrt(keyboardManager.whisperAmplitude.value.coerceIn(0f, 1f))
+            clock = SystemClock.uptimeMillis()
+            delay(WAVE_STEP_MS)
+        }
+    }
+    LaunchedEffect(isWorking) {
+        while (isWorking) withFrameMillis { clock = SystemClock.uptimeMillis() }
+    }
+
+    fun press(id: String) = pressFeedback { pressed = if (it) id else null }
+
+    Box(modifier.fillMaxSize()) {
+        val live = voiceLight(state) ?: C.Slate2
+        BarCanvas(
+            if (pressed == "left") C.Bright else live, live, if (pressed == "right") C.Bright else live,
+        ) {
+            val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
+            text(10f, 40f, HullBoardArt.LABEL, if (isListening || isWorking) "CANCEL" else "CLOSE", C.Black, maxWidth = 60f)
+            text(465f, 40f, HullBoardArt.LABEL, right, C.Black, Anchor.END)
+            when {
+                isWorking -> workingWave(clock)
+                isPaused -> text(207f, 33f, 24f, "PAUSED", C.Cyan, Anchor.MIDDLE)
+                isListening -> {
+                    clock // Redraws once per step: the array itself is not observable.
+                    listeningWave(wave)
+                }
+                else -> text(207f, 33f, 24f, "HISTORY", C.Bright, Anchor.MIDDLE)
+            }
+            if (!isWorking) text(372f, 32f, 15f, provider.shortName(), C.Slate1, Anchor.END, maxWidth = 48f)
+        }
+        Row(Modifier.fillMaxSize()) {
             Box(
-                Modifier.weight(HullGeometry.WIDTH - MENU_START).fillMaxHeight().hullButton(
-                    if (isAgentWaiting) "Agent question" else "Menu", onDown = press("menu"),
-                    onHold = { run(MENU_ACTION); true },
-                    onTap = { run(if (isAgentWaiting) AGENT_ACTION else MENU_ACTION) },
+                Modifier.weight(CAP).fillMaxHeight().hullButton(
+                    "Cancel voice", onDown = press("left"), onHold = { false },
+                    onTap = { keyboardManager.cancelVoiceInput() },
+                ),
+            )
+            Box(
+                Modifier.weight(PROVIDER_START - CAP).fillMaxHeight().hullButton(
+                    if (isListening) "Pause or resume" else "Voice history", onDown = {}, onHold = { false },
+                    onTap = {
+                        when {
+                            isWorking -> Unit
+                            isPaused -> keyboardManager.resumeVoiceCapture()
+                            isListening -> keyboardManager.pauseVoiceCapture()
+                            else -> keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY
+                        }
+                    },
+                ),
+            )
+            Box(
+                Modifier.weight(VOICE_START - PROVIDER_START).fillMaxHeight().hullButton(
+                    "Transcription by ${provider.shortName()}", onDown = press("provider"), onHold = { false },
+                    onTap = {
+                        val all = VoiceManager.TranscriptionProvider.entries
+                        if (!isWorking) voiceManager.setTranscriptionProvider(all[(provider.ordinal + 1) % all.size])
+                    },
+                ),
+            )
+            Box(
+                Modifier.weight(CAP).fillMaxHeight().hullButton(
+                    if (isListening) "Send" else "Try again", onDown = press("right"), onHold = { false },
+                    onTap = {
+                        when {
+                            isWorking -> Unit
+                            isListening -> keyboardManager.submitVoiceCapture()
+                            else -> keyboardManager.retryTranscription()
+                        }
+                    },
                 ),
             )
         }
     }
 }
 
-/** A double corner around the middle suggestion; [dx], [dy] point into the frame. */
-private fun HullPen.bracket(paths: HullPaths, x: Float, y: Float, dx: Int, dy: Int) {
-    stroke(paths.svg("M${x + dx * 14} ${y}H${x + dx * 7}Q$x $y $x ${y + dy * 7}V${y + dy * 13}"), C.Light, 3f)
-    val i = x + dx * 3.6f
-    val j = y + dy * 3.6f
-    stroke(paths.svg("M${x + dx * 14} ${j}H${x + dx * 9}Q$i $j $i ${y + dy * 9}V${y + dy * 13}"), C.Slate, 1.2f)
+private const val PROVIDER_START = 322f
+private const val WAVE_BARS = 34
+private const val WAVE_PITCH = 6.5f
+private const val WAVE_STEP_MS = 45L
+private const val WORK_LOOP_MS = 1_600L
+
+private fun VoiceManager.TranscriptionProvider.shortName(): String = when (this) {
+    VoiceManager.TranscriptionProvider.OPENAI_CLOUD -> "OPENAI"
+    VoiceManager.TranscriptionProvider.TITAN_LOCAL -> "TITAN"
+    VoiceManager.TranscriptionProvider.WEAKLING_LOCAL -> "WEAKLING"
 }
 
-private fun HullPen.slot(candidate: SuggestionCandidate?, x: Float, room: Float, isPressed: Boolean) {
-    candidate ?: return
-    text(x, 32f, 19f, candidate.text.toString(), if (isPressed) Color.White else C.Ink, Anchor.MIDDLE, maxWidth = room)
-    score(x - 24f, 40f, candidate.confidence, C.Slate, step = 5f, width = 3.4f)
+private fun HullPen.waveBar(i: Int, height: Float, color: Color) {
+    val x = WINDOW_LEFT + i * WAVE_PITCH
+    box(x, 25f - height / 2, x + 3.6f, 25f + height / 2, color)
 }
 
-private fun HullPen.middleSlot(suggestions: HullSuggestions, isPressed: Boolean) {
+private fun HullPen.listeningWave(wave: FloatArray) = wave.forEachIndexed { i, loudness ->
+    // The far end fades down into the frame's round corner.
+    val height = 2.5f + loudness * 29f * ((i + 1) / 6f).coerceAtMost(1f)
+    waveBar(i, height, if (height > 18f) C.Bright else C.Cyan)
+}
+
+/** A light runs through the window while the words are on their way. */
+private fun HullPen.workingWave(clock: Long) {
+    val at = (clock % WORK_LOOP_MS) / WORK_LOOP_MS.toFloat() * 1.1f
+    val count = ((WINDOW_RIGHT - WINDOW_LEFT) / WAVE_PITCH).toInt()
+    for (i in 0 until count) {
+        val distance = at - i / count.toFloat()
+        when {
+            abs(distance) < 0.04f -> waveBar(i, 26f, C.Bright)
+            abs(distance) < 0.09f -> waveBar(i, 14f, C.Bright)
+            else -> waveBar(i, 6f, if (distance > 0f) C.Peach else C.Slate4)
+        }
+    }
+}
+
+/** Paints the frame's top, in one drawing, and [content] over it. */
+@Composable
+private fun BarCanvas(app: Color, bar: Color, voice: Color, content: HullPen.() -> Unit) {
+    val context = LocalContext.current
+    val font = remember { hullFont(context.assets) }
+    val measurer = rememberTextMeasurer(cacheSize = 64)
+    // The shapes run on into the board below, which draws its own part of them.
+    Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
+        val paths = HullPaths(scale)
+        val frame = paths.svg(HullFrame.FRAME)
+        HullPen(this, scale, measurer, font).run {
+            box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, C.Black)
+            fill(paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP), app)
+            fill(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
+            fill(paths.svg(HullFrame.VOICE), voice)
+            content()
+        }
+    }
+}
+
+private fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
+    onDown(isDown)
+    if (isDown) FlorisImeService.inputFeedbackController()?.keyPress(TextKeyData.UNSPECIFIED)
+    Unit
+}
+
+private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: Boolean) {
+    val word = candidate?.text?.toString() ?: return
+    text(x, 35f, 21f, word, if (isPressed) C.Bright else C.Slate1, Anchor.MIDDLE, maxWidth = 72f)
+}
+
+/** The word space is about to commit; peach when that changes what was typed. */
+private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
     val word = suggestions.middle?.text?.toString() ?: suggestions.commits
-    if (word.isEmpty()) return
     val color = when {
         isPressed -> Color.White
-        suggestions.willFix -> C.Salmon
+        suggestions.willFix -> C.Peach
         // A prediction for the next word: nothing is committed yet, so it isn't lit.
         suggestions.commits.isEmpty() -> C.Ink
         else -> C.Bright
     }
-    text(251f, 31f, 25f, word, color, Anchor.MIDDLE, maxWidth = 122f)
-    val confidence = suggestions.middle?.confidence ?: return
-    score(217f, 39f, confidence, if (suggestions.willFix) C.Coral else C.Cyan, step = 7f, width = 5f)
-}
-
-/** Ten marks, as many lit as the engine is confident. */
-private fun HullPen.score(x: Float, y: Float, confidence: Double, color: Color, step: Float, width: Float) {
-    val lit = (confidence.coerceIn(0.0, 1.0) * 10).toInt()
-    for (i in 0..9) {
-        val h = if (i % 5 == 4) 5f else 3f
-        box(x + i * step, y, x + i * step + width, y + h, if (i < lit) color else C.Deep)
-    }
+    text(237.5f, 35f, 32f, word, color, Anchor.MIDDLE, maxWidth = 122f)
 }
 
 /**

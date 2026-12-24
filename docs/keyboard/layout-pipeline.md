@@ -116,7 +116,7 @@ the Text profile and other alphabets are untouched.
 
 | Shape | Modifier | Rows outside the letters |
 | --- | --- | --- |
-| `HULL` (default) | `qwerty_wide_mod_hull` | `⇥ , space . ↵` and a two-row dock, placed by its own table: [the hull board](hull-board.md) |
+| `HULL` (default) | `qwerty_wide_mod_hull` | `⇥ , space . ↵` and a one-row dock, placed by its own table: [the hull board](hull-board.md) |
 | `CLASSIC` | `qwerty_wide_mod` | `⇥ , space . ↵`, two utility rows |
 | `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ #+= 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
 | `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD #+= « ← ↑ ↓ → » paste | CTRL` |

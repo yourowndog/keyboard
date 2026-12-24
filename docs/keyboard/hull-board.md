@@ -3,9 +3,11 @@
 > Status: Canonical
 > Last verified: 2026-12-24
 
-`BoardShape.HULL` is the default Coding board. It is drawn as one chassis: special keys are cut
-from a hull that runs down the left side, and depth comes from overlap and black seams, not from
-gradients. The approved mockup is <https://claude.ai/artifact/DHtCjhP7jT7r31jpSAtj1b>.
+`BoardShape.HULL` is the default Coding board. Letters are type on black, with no key caps; each one
+still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
+name down the left side, round the corner under Tab, and along the bottom. The approved mockup is
+<https://claude.ai/artifact/LoP22AUPQko8UNCDgvHEXD>. The board it replaced (key caps cut from a
+chassis, 2026-12-22) is in git history before this one.
 
 The Text profile and other alphabets keep the ordinary boards. So does a Coding board whose rows
 do not match the hull (terminal rows hidden, developer row shown, a layout pack): `HullGeometry.place`
@@ -18,55 +20,57 @@ Everything is in `ime/text/keyboard/hull/`.
 | File | Holds |
 | --- | --- |
 | `HullGeometry.kt` | The table of visible and touch boxes, on a 475 by 390 sheet (about 1 unit = 1 dp on Sam's phone) |
-| `HullBoard.kt` | Outlines and drawing of the keys, the commit line and the instruments |
-| `HullArt.kt` | Palette, rounded outlines, text |
-| `HullSmartbar.kt` | App cap, three suggestions, MENU |
-| `HullReadout.kt` | Which suggestion goes where; typing speed, rhythm, tap drift |
-| `AppKeys.kt` | What the three app keys do in each app; the last plate |
+| `HullBoard.kt` | The frame's outline (`HullFrame`) and the drawing of every key |
+| `HullArt.kt` | Palette, paths, text |
+| `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
+| `HullSuggestions.kt` | Which suggestion goes where |
+| `AppKeys.kt` | Commands per app (not placed on this board yet) and the last plate |
 
 Layout files: `qwerty_wide_mod_hull` for the letters and `western_wide_mod_hull` for both symbol
 pages. `BoardShapeLayouts` swaps them in.
 
+## Drawing rules
+
+- **Curves only on the inside.** An IME window cannot be see-through in every app, so a rounded outer
+  corner shows as a black notch. The frame's outer edge is square to the screen and every curve faces
+  the board's own black.
+- Opaque paint only. The sheet is black, so the hull has no backdrop.
+- The frame changes thickness at its corners, and nothing crosses the letters.
+- One solid coral mass: Enter. Peach means "space will change this word" or, on Paste, "there is
+  something to paste". Cyan means on.
+- Never draw keys in the same graphics layer as `boardLight`: every light frame would redraw them all.
+
 ## Geometry
 
-The row solver cannot express this board: Ctrl is two rows tall, the arrows share a ring, and Enter
-bends into the dock. The solver still decides the window's height, so height preferences work.
-`HullGeometry.applyTo` then replaces the bounds the solver wrote. Width, spacing and per-key
-size customizations have no effect here.
+The row solver cannot express this board, so `HullGeometry.applyTo` replaces the bounds it wrote. The
+window is as tall as the sheet's proportions say (`KEYS_PER_BAR`, `BAR_PER_ROW`), scaled by the height
+preference. Row, width, spacing and per-key size customizations have no effect here.
 
-Touch boxes meet without gaps and run to the edges. `HullTest` checks that every point lands on a
-key for all three pages. The order of the dock keys in the layout files matters: up and down come
-before left and right, because their boxes overlap in the ring.
+Letters sit on a 47.5 pitch. Touch boxes meet without gaps and run to the edges. `HullTest` checks
+that every point lands on a key for all three pages.
 
 The first symbol page has four rows of characters where the letters have three, so its top three
 share the room of two.
 
-## What the parts say
+## What the parts do
 
-- **Commit line.** Runs from the middle suggestion to the window in the space bar. The middle
-  suggestion is always the word space will commit (`HullSuggestions`). Coral means space will change
-  the typed word.
-- **Telemetry strip.** Words per minute, whether a fix is coming, and where the last tap landed on
-  its key. A held modifier or caps lock takes the last label's place.
-- **Rhythm dots** left of A: the last eight characters, quicker lights more.
-- **Status lights** right of L: ADB (USB or wireless debugging is on), HOT (hotspot), LAN (the phone
-  is on Wi-Fi, Ethernet or a VPN).
-- **Shift dial.** Coral for one capital, a closed ring for caps lock. Hold still turns it (Ctrl, Alt, Esc).
-- **Delete fins.** Fill as the repeat runs or a delete swipe grows.
+- **App name.** Tap for MENU, hold to switch Text and Code. Says AGENT, in coral, while an agent
+  waits for an answer; a tap then opens the question. Hotspot and Dev options are in MENU.
+- **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). Peach
+  means space will change what was typed; grey means a prediction for the next word.
+- **VOICE.** Tap to talk, hold for voice history. While voice runs the frame's two round ends stay and
+  light up, cyan while listening and peach while transcribing, with the wave between them. Left
+  cancels, right sends, the wave pauses, and the provider's name switches provider.
+- **Shift** turns cyan and says CAPS, CTRL or ALT for what is latched. Hold still turns the dial.
+- **Delete bars** fill coral as the repeat runs or a delete swipe grows.
+- **Space** shows dots during a delete swipe or a cursor slide.
+- **Dock:** MOD, ESC, 123, left, right, EMOJI (hold for the clipboard), PASTE, CTRL. PASTE is dim when
+  the clipboard is empty.
 
-## Keys that changed
-
-- Home, End and the pipe key are gone. `|` is still a hold on V and on the symbol page.
-- Emoji and Voice moved from the smart bar to the dock. Hold Emoji for the clipboard, hold Voice for
-  voice history.
-- The app cap switches between Text and Code; hold it to switch language.
-- Hotspot and Dev are `TOGGLE_HOTSPOT` and `DEV_SETTINGS`.
-- The app keys are SPACE, UNDO and PASTE; in Termux `~/`, CTRL R and CTRL C; in Samsara LAST PLATE,
-  TODAY and CAPS. The last plate is kept in memory only.
-- The first app key sits right below the space bar, where most space taps landed on the board before
-  this one. It was SEL ALL, which cost Sam text. Never put a key there that can delete or select text.
+Never put a key under the space bar that can delete or select text. Most stray space taps land
+there, and SEL ALL in that place cost Sam text. `HullTest` guards it.
 
 ## Theme
 
-The hull paints itself with `HullColors`, so Snygg rules and key skins do not reach its keys. The
-backdrop, popups, board motion's opening sweep and the board light still apply.
+The hull paints itself with `HullColors`, so Snygg rules and key skins do not reach its keys. Popups,
+board motion's opening sweep and the board light still apply.
