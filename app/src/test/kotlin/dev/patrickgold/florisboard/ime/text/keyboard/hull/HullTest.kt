@@ -1,5 +1,7 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
@@ -217,5 +219,55 @@ class HullTest {
     fun `delete's bars fill as it repeats`() {
         fun lit(repeats: Int, isPressed: Boolean = true) = HullBoardArt.barsLit(repeats, isPressed, swipe = 0)
         assertEquals(listOf(0, 1, 2, 3, 3), listOf(lit(0, isPressed = false), lit(0), lit(3), lit(6), lit(40)))
+    }
+
+    @Test
+    fun `every look has its typefaces`() {
+        val fonts = File("src/main/assets/ime/theme/org.florisboard.themes/fonts")
+        for (look in HullLook.entries) {
+            for (face in with(look.type) { listOf(words, letters, digits) }) {
+                assertTrue(File(fonts, "$face.ttf").isFile, "$look: $face")
+            }
+        }
+    }
+
+    @Test
+    fun `every look can be read`() {
+        fun contrast(a: Color, b: Color): Float {
+            val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+            return (light + 0.05f) / (dark + 0.05f)
+        }
+        for (look in HullLook.entries) {
+            val p = look.paint
+            fun check(what: String, atLeast: Float, ink: Color, ground: Color) =
+                assertTrue(contrast(ink, ground) >= atLeast, "$look: $what is ${contrast(ink, ground)}")
+            check("letters", 10f, p.text, p.field)
+            check("numbers", 4.5f, p.num, p.field)
+            check("signs", 4.5f, p.sign, p.field)
+            check("suggestions", 4.5f, p.side, p.field)
+            check("held letter", 4f, p.heldInk, p.held)
+            check("app name", 4f, p.appInk, p.app)
+            check("VOICE", 4f, p.voiceInk, p.voice)
+            check("SHIFT", 4f, p.shiftInk, p.shift)
+            check("latched SHIFT", 4f, p.latchInk, p.latch)
+            check("TAB", 4f, p.tabInk, p.tab)
+            check("123", 4f, p.cornerInk, p.corner)
+            check("PASTE", 4f, p.pasteInk, p.paste)
+            check("EMOJI", 4f, p.word, p.cell)
+            check("Enter", 4f, p.liveInk, p.live)
+            check("a pressed key", 4f, p.onInk, p.on)
+            check("listening", 4f, p.liveInk, p.listen)
+            check("working", 4f, p.liveInk, p.work)
+        }
+    }
+
+    @Test
+    fun `nothing at rest has the colour that says space will change the word`() {
+        for (look in HullLook.entries) with(look.paint) {
+            val rest = listOf(
+                text, side, num, sign, app, edge, line, spine, voice, shift, corner, tab, space, stop, delete, cell, nav, paste, latch,
+            )
+            assertFalse(live in rest, "$look")
+        }
     }
 }

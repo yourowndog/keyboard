@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -52,9 +54,9 @@ import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
 import dev.patrickgold.florisboard.voiceManager
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sqrt
-import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullColors as C
 
 /** What the middle of the hull's smart bar holds. */
 internal enum class HullBarContent {
@@ -63,6 +65,9 @@ internal enum class HullBarContent {
 
     /** Something else brings its own content: autofill, a copied item, selection commands, an agent. */
     OTHER,
+
+    /** A swatch of each look, to pick one. */
+    LOOKS,
 }
 
 /** Whether the board now on screen is the hull, so the smart bar above it should match. */
@@ -86,6 +91,9 @@ private const val NAME_LEFT = 23f
 /** The window between the frame's two rounded ends. */
 private const val WINDOW_LEFT = 95.7f
 private const val WINDOW_RIGHT = 379f
+private const val WINDOW = "M91 7H384A17.5 17.5 0 0 1 384 42H91A17.5 17.5 0 0 1 91 7Z"
+
+private val SWATCH_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / HullLook.entries.size
 
 private val PROFILE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
 private val MENU_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_ACTIONS_OVERFLOW)
@@ -98,6 +106,10 @@ private val VOICE_ACTION = QuickAction.InsertKey(TextKeyData.VOICE_INPUT)
  * Tapping the app's name opens MENU, or the question of an agent that waits for an answer; holding
  * it switches between Text and Code. Holding VOICE opens voice history. [other] fills the window
  * when [content] is [HullBarContent.OTHER].
+ *
+ * While MENU is open the window shows a swatch of each [HullLook]. Tapping one paints the board in it
+ * and closes MENU, but leaves the swatches up, so that looks can be tried on the board itself. DONE
+ * brings the suggestions back; typing works meanwhile.
  */
 @Composable
 internal fun RowScope.HullSmartbar(
@@ -119,7 +131,12 @@ internal fun RowScope.HullSmartbar(
     val typed = editorContent.currentWordText
     val suggestions = remember(candidates, typed) { HullSuggestions.of(candidates, typed) }
     val slots = listOf(suggestions.left, suggestions.middle, suggestions.right)
-    val showsSlots = content == HullBarContent.SUGGESTIONS
+    val style = rememberHullStyle()
+    val paint = style.paint
+    val scope = rememberCoroutineScope()
+    var isPicking by remember { mutableStateOf(false) }
+    val shown = if (isPicking || isMenuOpen && !isAgentWaiting) HullBarContent.LOOKS else content
+    val showsSlots = shown == HullBarContent.SUGGESTIONS
     var pressed by remember { mutableStateOf<String?>(null) }
 
     val name = if (isAgentWaiting) "AGENT" else appShortName(evaluator.editorInfo.packageName) ?: "OMNI"
@@ -130,6 +147,12 @@ internal fun RowScope.HullSmartbar(
     }
 
     fun press(id: String) = pressFeedback { pressed = if (it) id else null }
+
+    fun pick(look: HullLook) {
+        isPicking = true
+        if (isMenuOpen) run(MENU_ACTION)
+        scope.launch { prefs.keyboard.hullLook.set(look) }
+    }
 
     fun holdCandidate(candidate: SuggestionCandidate): Boolean = when {
         // A recall entry (a plate, "No cams") is not a word to add to the dictionary.
@@ -145,9 +168,14 @@ internal fun RowScope.HullSmartbar(
     DisposableEffect(Unit) { onDispose { HullLink.clear(owner) } }
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         val appColor = when {
-            pressed == "app" || isMenuOpen -> C.Bright
-            isAgentWaiting -> C.Coral
-            else -> C.Slate2
+            pressed == "app" || isMenuOpen -> paint.on
+            isAgentWaiting || isPicking -> paint.live
+            else -> paint.app
+        }
+        val appInk = when (appColor) {
+            paint.on -> paint.onInk
+            paint.live -> paint.liveInk
+            else -> paint.appInk
         }
         // The tab of a held top-row letter stands in the window: what it would cut in two steps aside.
         val tab = HullHold.tab
@@ -156,10 +184,16 @@ internal fun RowScope.HullSmartbar(
         val willFix = showsSlots && suggestions.willFix && showsMiddle
         SideEffect { HullLink.set(owner, willFix, appColor) }
         BarCanvas(
-            appColor, if (willFix) C.Coral else C.Slate4, if (pressed == "voice") C.Bright else C.Deep, willFix = willFix,
+            style, appColor, if (willFix) paint.live else paint.line, if (pressed == "voice") paint.on else paint.voice,
+            willFix = willFix, isForeign = shown == HullBarContent.OTHER,
         ) {
-            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 43f)
-            text(465f, 40f, HullBoardArt.LABEL, "VOICE", if (pressed == "voice") C.Black else C.Bright, Anchor.END)
+            val word = if (isPicking) "DONE" else name
+            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, word, appInk, maxWidth = 43f)
+            squeezed(
+                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
+                if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
+            )
+            if (shown == HullBarContent.LOOKS) swatches(style.look)
             if (showsSlots) {
                 if (isFree(102f, 174f)) side(suggestions.left, 138f, pressed == "0")
                 if (showsMiddle) middle(suggestions, pressed == "1")
@@ -195,6 +229,27 @@ internal fun RowScope.HullSmartbar(
                         "Voice", onDown = press("voice"),
                         onHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY; true },
                         onTap = { run(VOICE_ACTION) },
+                    ),
+                )
+            } else if (shown == HullBarContent.LOOKS) {
+                Box(
+                    Modifier.weight(WINDOW_LEFT).fillMaxHeight().hullButton(
+                        if (isPicking) "Done" else "$name, menu", onDown = press("app"),
+                        onHold = { if (!isPicking) run(PROFILE_ACTION); !isPicking },
+                        onTap = { if (isPicking) isPicking = false else run(MENU_ACTION) },
+                    ),
+                )
+                for (look in HullLook.entries) {
+                    Box(
+                        Modifier.weight(SWATCH_PITCH).fillMaxHeight()
+                            .semantics { selected = look == style.look }
+                            .hullButton("${look.name} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
+                    )
+                }
+                Box(
+                    Modifier.weight(HullGeometry.WIDTH - WINDOW_RIGHT).fillMaxHeight().hullButton(
+                        if (isPicking) "Next look" else "Voice", onDown = press("voice"), onHold = { false },
+                        onTap = { if (isPicking) pick(style.look.next) else run(VOICE_ACTION) },
                     ),
                 )
             } else {
@@ -233,6 +288,8 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier) {
     val voiceManager by context.voiceManager()
     val state by keyboardManager.activeState.collectAsState()
     val provider by voiceManager.transcriptionProvider.collectAsState()
+    val style = rememberHullStyle()
+    val paint = style.paint
     val isListening = state.isRecording
     val isWorking = state.isTranscribing && !isListening
     val isPaused = isListening && state.isPaused
@@ -257,23 +314,28 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier) {
     fun press(id: String) = pressFeedback { pressed = if (it) id else null }
 
     Box(modifier.fillMaxSize()) {
-        val live = voiceLight(state) ?: C.Slate2
+        val live = voiceLight(state, paint)
+        val color = live ?: paint.app
+        val ink = if (live == null) paint.appInk else paint.liveInk
         BarCanvas(
-            if (pressed == "left") C.Bright else live, live, if (pressed == "right") C.Bright else live, isLive = true,
+            style, if (pressed == "left") paint.on else color, color, if (pressed == "right") paint.on else color, isLive = true,
         ) {
             val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
-            text(10f, 40f, HullBoardArt.LABEL, if (isListening || isWorking) "CANCEL" else "CLOSE", C.Black, maxWidth = 60f)
-            text(465f, 40f, HullBoardArt.LABEL, right, C.Black, Anchor.END)
+            val left = if (isListening || isWorking) "CANCEL" else "CLOSE"
+            squeezed(10f, 40f, HullBoardArt.LABEL, left, if (pressed == "left") paint.onInk else ink, maxWidth = 60f)
+            squeezed(
+                465f, 40f, HullBoardArt.LABEL, right, if (pressed == "right") paint.onInk else ink, maxWidth = 60f, Anchor.END,
+            )
             when {
                 isWorking -> workingWave(clock)
-                isPaused -> text(207f, 33f, 24f, "PAUSED", C.Cyan, Anchor.MIDDLE)
+                isPaused -> text(207f, 33f, 24f, "PAUSED", paint.listen, Anchor.MIDDLE)
                 isListening -> {
                     clock // Redraws once per step: the array itself is not observable.
                     listeningWave(wave)
                 }
-                else -> text(207f, 33f, 24f, "HISTORY", C.Bright, Anchor.MIDDLE)
+                else -> text(207f, 33f, 24f, "HISTORY", paint.text, Anchor.MIDDLE)
             }
-            if (!isWorking) text(372f, 32f, 15f, provider.shortName(), C.Slate1, Anchor.END, maxWidth = 48f)
+            if (!isWorking) text(372f, 32f, 15f, provider.shortName(), paint.side, Anchor.END, maxWidth = 48f)
         }
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -340,7 +402,7 @@ private fun HullPen.waveBar(i: Int, height: Float, color: Color) {
 private fun HullPen.listeningWave(wave: FloatArray) = wave.forEachIndexed { i, loudness ->
     // The far end fades down into the frame's round corner.
     val height = 2.5f + loudness * 29f * ((i + 1) / 6f).coerceAtMost(1f)
-    waveBar(i, height, if (height > 18f) C.Bright else C.Cyan)
+    waveBar(i, height, if (height > 18f) paint.text else paint.listen)
 }
 
 /** A light runs through the window while the words are on their way. */
@@ -350,9 +412,9 @@ private fun HullPen.workingWave(clock: Long) {
     for (i in 0 until count) {
         val distance = at - i / count.toFloat()
         when {
-            abs(distance) < 0.04f -> waveBar(i, 26f, C.Bright)
-            abs(distance) < 0.09f -> waveBar(i, 14f, C.Bright)
-            else -> waveBar(i, 6f, if (distance > 0f) C.Peach else C.Slate4)
+            abs(distance) < 0.04f -> waveBar(i, 26f, paint.text)
+            abs(distance) < 0.09f -> waveBar(i, 14f, paint.text)
+            else -> waveBar(i, 6f, if (distance > 0f) paint.work else paint.line)
         }
     }
 }
@@ -360,23 +422,25 @@ private fun HullPen.workingWave(clock: Long) {
 /** Paints the frame's top, in one drawing, and [content] over it. */
 @Composable
 private fun BarCanvas(
+    style: HullStyle,
     app: Color,
     bar: Color,
     voice: Color,
     willFix: Boolean = false,
     isLive: Boolean = false,
+    /** The window holds what others draw, in colours that count on a dark ground. */
+    isForeign: Boolean = false,
     content: HullPen.() -> Unit,
 ) {
-    val context = LocalContext.current
-    val font = remember { hullFont(context.assets) }
     val measurer = rememberTextMeasurer(cacheSize = 64)
     // The shapes run on into the board below, which draws its own part of them.
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
         val paths = HullPaths(scale)
         val frame = paths.svg(HullFrame.FRAME)
-        HullPen(this, scale, measurer, font).run {
-            box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, C.Black)
+        HullPen(this, scale, measurer, style).run {
+            box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, paint.field)
+            if (isForeign && paint.isLight) fill(paths.svg(WINDOW), paint.corner)
             with(HullBoardArt) {
                 appCorner(
                     paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP),
@@ -397,22 +461,36 @@ private fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
     Unit
 }
 
+/** One swatch per look: its field, frame, bar and live colour. The look in use stands taller. */
+private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexed { i, look ->
+    val x = WINDOW_LEFT + (i + 0.5f) * SWATCH_PITCH - 17f
+    val (top, bottom) = if (look == current) 10f to 40f else 17f to 33f
+    val p = look.paint
+    // The outline shows a field that is the same as the one it lies on.
+    box(x - 1.5f, top - 1.5f, x + 35.5f, bottom + 1.5f, if (look == current) paint.text else paint.line)
+    box(x, top, x + 34f, bottom, p.field)
+    box(x, top, x + 10f, bottom, p.shift)
+    box(x + 12f, top, x + 20f, bottom, p.space)
+    box(x + 22f, top, x + 26f, bottom, p.num)
+    box(x + 28f, top, x + 34f, bottom, p.live)
+}
+
 private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: Boolean) {
     val word = candidate?.text?.toString() ?: return
-    text(x, 35f, 21f, word, if (isPressed) C.Bright else C.Slate1, Anchor.MIDDLE, maxWidth = 72f)
+    text(x, 35f, 21f, word, if (isPressed) paint.text else paint.side, Anchor.MIDDLE, maxWidth = 72f)
 }
 
 /** The word space is about to commit; coral when that changes what was typed. */
 private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
     val word = suggestions.middle?.text?.toString() ?: suggestions.commits
     val color = when {
-        isPressed -> Color.White
-        suggestions.willFix -> C.Coral
+        isPressed -> paint.num
+        suggestions.willFix -> paint.live
         // A prediction for the next word: nothing is committed yet, so it isn't lit.
-        suggestions.commits.isEmpty() -> C.Ink
-        else -> C.Bright
+        suggestions.commits.isEmpty() -> paint.side
+        else -> paint.text
     }
-    text(237.5f, 35f, 32f, word, color, Anchor.MIDDLE, maxWidth = 122f)
+    text(237.5f, 35f, 31f, word, color, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
 }
 
 /**

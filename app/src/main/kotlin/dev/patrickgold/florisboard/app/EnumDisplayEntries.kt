@@ -29,6 +29,7 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.BoardShape
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullLook
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHistory
@@ -545,6 +546,40 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 key = BoardShape.CENTER_BAND,
                 label = stringRes(R.string.enum__board_shape__center_band),
                 description = stringRes(R.string.enum__board_shape__center_band__description),
+            )
+        }
+    },
+    HullLook::class to DEFAULT to {
+        listPrefEntries {
+            entry(
+                key = HullLook.OPS,
+                label = stringRes(R.string.enum__hull_look__ops),
+                description = stringRes(R.string.enum__hull_look__ops__description),
+            )
+            entry(
+                key = HullLook.REDLINE,
+                label = stringRes(R.string.enum__hull_look__redline),
+                description = stringRes(R.string.enum__hull_look__redline__description),
+            )
+            entry(
+                key = HullLook.REACTOR,
+                label = stringRes(R.string.enum__hull_look__reactor),
+                description = stringRes(R.string.enum__hull_look__reactor__description),
+            )
+            entry(
+                key = HullLook.FURNACE,
+                label = stringRes(R.string.enum__hull_look__furnace),
+                description = stringRes(R.string.enum__hull_look__furnace__description),
+            )
+            entry(
+                key = HullLook.DAYLIGHT,
+                label = stringRes(R.string.enum__hull_look__daylight),
+                description = stringRes(R.string.enum__hull_look__daylight__description),
+            )
+            entry(
+                key = HullLook.DEEP,
+                label = stringRes(R.string.enum__hull_look__deep),
+                description = stringRes(R.string.enum__hull_look__deep__description),
             )
         }
     },

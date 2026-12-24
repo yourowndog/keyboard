@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.rememberHullField
 import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import org.florisboard.lib.snygg.ui.uriOrNull
@@ -39,7 +40,7 @@ fun SystemUiIme() {
 
     val hasBackgroundImage = backgroundImage != null
     val useDarkIcons = if (backgroundImage == null) {
-        backgroundColor.luminance() >= 0.5
+        (rememberHullField() ?: backgroundColor).luminance() >= 0.5
     } else {
         false
     }
