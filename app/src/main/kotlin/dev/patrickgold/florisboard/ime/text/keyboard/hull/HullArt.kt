@@ -152,7 +152,7 @@ internal class HullPen(
         if (text.isEmpty()) return
         val squeeze = (maxWidth * u / measure(text, size, face).size.width).coerceIn(MIN_SQUEEZE, 1f)
         scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
-            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze, face)
+            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face)
         }
     }
 
@@ -177,6 +177,8 @@ internal class HullPen(
     private companion object {
         const val MIN_FIT = 0.62f
         const val MIN_SQUEEZE = 0.76f
+        /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
+        const val SLACK = 0.5f
         const val ZERO_WIDTH = 0.88f
 
         /** The type size that [HullType.drop] is given for. */
