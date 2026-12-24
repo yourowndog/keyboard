@@ -616,6 +616,11 @@ class KeyboardManager(
             clipboardManager.primaryClipFlow.collectLatestIn(scope) {
                 updateActiveEvaluators()
             }
+            // Moving to another app changes what its keys are (a terminal's dock, the app's name) even when
+            // nothing in the keyboard's own state changed.
+            editorInstance.activeInfoFlow.collectLatestIn(scope) {
+                updateActiveEvaluators()
+            }
             editorInstance.activeContentFlow.collectIn(scope) { content ->
                 LastPlate.observe(editorInstance.activeInfo.packageName, content.text)
                 resetSuggestions(content)
