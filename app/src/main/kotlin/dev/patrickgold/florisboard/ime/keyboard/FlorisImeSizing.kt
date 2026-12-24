@@ -42,6 +42,7 @@ import dev.patrickgold.florisboard.ime.keyboard.geometry.TextKeyboardGeometryBri
 import dev.patrickgold.florisboard.ime.keyboard.geometry.rememberGeometryPreferences
 import dev.patrickgold.florisboard.ime.smartbar.ExtendedActionsPlacement
 import dev.patrickgold.florisboard.ime.smartbar.SmartbarLayout
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.observeAsTransformingState
 import dev.patrickgold.florisboard.lib.util.ViewUtils
@@ -102,6 +103,9 @@ object FlorisImeSizing {
                 )
             }
         }
+        // The hull places its own keys on a sheet of fixed proportions, so its rows don't decide.
+        val isHull = remember(keyboard) { keyboard?.let { HullGeometry.isHull(it) } ?: false }
+        if (isHull) return smartbarHeight * HullGeometry.KEYS_PER_BAR
         // A sentinel keyboard has no rows to measure, and before the first evaluator update there is
         // no keyboard at all. Four canonical rows is what the loading and editing placeholders
         // occupy, and is the height the window has always reserved for them.

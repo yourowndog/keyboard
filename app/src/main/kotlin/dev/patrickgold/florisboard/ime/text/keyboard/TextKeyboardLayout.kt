@@ -104,7 +104,6 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBoard
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
-import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullReadout
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
@@ -1108,12 +1107,6 @@ private class TextKeyboardLayoutController(
                 popupUiController.show(key)
             }
             inputFeedbackController?.keyPress(key.computedData)
-            if (key.computedData.type == KeyType.CHARACTER && key.computedData.code != KeyCode.SPACE) {
-                val bounds = key.visibleBounds
-                HullReadout.onCharacterDown(
-                    drift = 2f * (event.getY(pointer.index) - bounds.top) / bounds.height.coerceAtLeast(1f) - 1f,
-                )
-            }
             BoardLight.onKeyDown(
                 key = key,
                 x = event.getX(pointer.index),

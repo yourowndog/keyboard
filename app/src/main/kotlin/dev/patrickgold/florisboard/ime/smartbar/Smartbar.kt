@@ -97,6 +97,8 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsRow
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.ToggleOverflowPanelAction
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.voice.VoiceManager
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullVoiceBar
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.rememberIsHull
 import dev.patrickgold.florisboard.ime.voice.visualizer.VoiceVisualizerRegistry
 import dev.patrickgold.florisboard.ime.voice.visualizer.VoiceVisualizerStyle
 import dev.patrickgold.florisboard.keyboardManager
@@ -342,6 +344,7 @@ fun Smartbar() {
     ) {
         if (activeState.imeUiMode == ImeUiMode.VOICE) {
             // Full-height Voice Visualizer
+            val isHull = rememberIsHull()
             val totalHeight = if (phraseRowEnabled == true) {
                 FlorisImeSizing.smartbarHeight * 2
             } else {
@@ -353,7 +356,7 @@ fun Smartbar() {
                     .fillMaxWidth()
                     .height(totalHeight),
             ) {
-                WhisperBar(modifier = Modifier.fillMaxSize())
+                if (isHull) HullVoiceBar() else WhisperBar(modifier = Modifier.fillMaxSize())
             }
         } else if (emojiSearchQuery != null) {
             SnyggBox(
