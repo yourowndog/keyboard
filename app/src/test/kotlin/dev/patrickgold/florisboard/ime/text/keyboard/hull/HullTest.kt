@@ -23,27 +23,37 @@ class HullTest {
     private companion object {
         val ROOT = File("src/main/assets/ime/keyboard/org.florisboard.layouts/layouts")
 
-        fun ids(path: String): List<List<Int>> =
+        fun ids(path: String, isTerminal: Boolean): List<List<Int>> =
             Json.parseToJsonElement(File(ROOT, "$path.json").readText()).jsonArray.map { row ->
-                row.jsonArray.map { idOf(it.jsonObject) }
+                row.jsonArray.map { idOf(it.jsonObject, isTerminal) }
             }
 
-        fun idOf(key: JsonObject): Int = key["code"]!!.jsonPrimitive.int
+        fun idOf(key: JsonObject, isTerminal: Boolean): Int {
+            if (key["$"]?.jsonPrimitive?.content != "terminal_selector") return key["code"]!!.jsonPrimitive.int
+            val picked = key[if (isTerminal) "terminal" else "default"] ?: return 0
+            return idOf(picked.jsonObject, isTerminal)
+        }
 
         /** Splices the modifier under the main layout the way `LayoutManager.mergeLayouts` does. */
-        fun page(main: String, modifier: String): List<List<Int>> {
-            val rows = ids(main)
-            val mod = ids(modifier)
+        fun page(main: String, modifier: String, isTerminal: Boolean = false): List<List<Int>> {
+            val rows = ids(main, isTerminal)
+            val mod = ids(modifier, isTerminal)
             val merged = mod.first().flatMap { if (it == 0) rows.last() else listOf(it) }
             return rows.dropLast(1) + listOf(merged) + mod.drop(1)
         }
 
         /** The letters' own last row is a placeholder that the modifier's first row replaces. */
-        val PAGES = mapOf(
-            "letters" to page("characters/qwerty_wide", "charactersMod/qwerty_wide_mod_hull"),
-            "symbols" to page("symbols/western_wide", "symbolsMod/western_wide_mod_hull"),
-            "symbols 2" to page("symbols2/western_wide", "symbols2Mod/western_wide_mod_hull"),
-        )
+        val PAGES = listOf(false, true).flatMap { isTerminal ->
+            val app = if (isTerminal) " in a terminal" else ""
+            listOf(
+                "letters$app" to page("characters/qwerty_wide", "charactersMod/qwerty_wide_mod_hull", isTerminal),
+                "numbers$app" to page("symbols/western_wide_hull", "symbolsMod/western_wide_mod_hull", isTerminal),
+                "signs$app" to page("symbols2/western_wide_hull", "symbols2Mod/western_wide_mod_hull", isTerminal),
+            )
+        }.toMap()
+
+        fun spotOf(page: List<List<Int>>, id: Int): HullBox =
+            HullGeometry.place(page)!!.flatten()[page.flatten().indexOf(id)].touch
 
         fun word(text: String, commits: Boolean = false): SuggestionCandidate =
             WordSuggestionCandidate(text = text, isEligibleForAutoCommit = commits, sourceProvider = null)
@@ -78,6 +88,7 @@ class HullTest {
             val all = rows.flatten()
             val codes = page.flatten()
             all.forEachIndexed { i, spot ->
+                if (codes[i] == 0) return@forEachIndexed
                 val y = (spot.visible.top + spot.visible.bottom) / 2
                 val hit = all.indexOfFirst { it.touch.contains(spot.visible.centerX, y) }
                 assertEquals(codes[i], codes[hit], name)
@@ -88,12 +99,10 @@ class HullTest {
     @Test
     fun `space and the arrows stay centred, and retired keys are gone`() {
         val page = PAGES.getValue("letters")
-        val spots = HullGeometry.place(page)!!
-        fun spot(id: Int) = spots.flatten()[page.flatten().indexOf(id)].touch
         val middle = HullGeometry.WIDTH / 2
-        assertEquals(middle, spot(KeyCode.SPACE).centerX, 0.5f)
-        assertEquals(middle, (spot(KeyCode.ARROW_LEFT).left + spot(KeyCode.ARROW_RIGHT).right) / 2, 0.5f)
-        assertEquals(0f, spot(KeyCode.TAB).left)
+        assertEquals(middle, spotOf(page, KeyCode.SPACE).centerX, 0.5f)
+        assertEquals(middle, (spotOf(page, KeyCode.ARROW_LEFT).left + spotOf(page, KeyCode.ARROW_RIGHT).right) / 2, 0.5f)
+        assertEquals(0f, spotOf(page, KeyCode.TAB).left)
         for (gone in listOf(KeyCode.MOVE_START_OF_LINE, KeyCode.MOVE_END_OF_LINE, '|'.code, KeyCode.VOICE_INPUT)) {
             assertFalse(gone in page.flatten())
         }
@@ -102,19 +111,59 @@ class HullTest {
     @Test
     fun `nothing under the space bar can delete, select or replace text`() {
         val safe = setOf(
-            KeyCode.ESCAPE, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT,
-            KeyCode.IME_UI_MODE_MEDIA, KeyCode.CLIPBOARD_PASTE,
+            '/'.code, '@'.code, ':'.code, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT,
+            KeyCode.ARROW_RIGHT, KeyCode.IME_UI_MODE_MEDIA, KeyCode.ESCAPE,
         )
         for ((name, page) in PAGES) {
-            val space = HullGeometry.place(page)!!.let { it[it.size - 2][2].touch }
+            // The number pad shortens the space bar, but a thumb still aims for where it was.
+            val space = spotOf(PAGES.getValue("letters"), KeyCode.SPACE)
             HullGeometry.place(page)!!.last().forEachIndexed { i, spot ->
                 val isUnder = spot.touch.left < space.right && spot.touch.right > space.left
-                if (isUnder) assertTrue(page.last()[i] in safe, "$name: ${page.last()[i]}")
+                if (page.last()[i] != 0 && isUnder) assertTrue(page.last()[i] in safe, "$name: ${page.last()[i]}")
             }
-            // Paste is the one that changes text, so it stays clear of where the thumb lands.
-            val paste = HullGeometry.place(page)!!.last()[page.last().indexOf(KeyCode.CLIPBOARD_PASTE)].touch
-            assertTrue(paste.left > space.right - 10f, name)
         }
+    }
+
+    @Test
+    fun `only a terminal has MOD, ESC and CTRL`() {
+        val special = setOf(KeyCode.TMUX_PREFIX, KeyCode.ESCAPE, KeyCode.CTRL)
+        for ((name, page) in PAGES) {
+            val expected = if ("terminal" in name) special else emptySet()
+            assertEquals(expected, page.last().toSet() intersect special, name)
+            assertEquals("terminal" !in name, KeyCode.IME_UI_MODE_MEDIA in page.last(), name)
+        }
+    }
+
+    @Test
+    fun `slash, at, colon and paste stay where they are on every page`() {
+        for (id in listOf('/'.code, '@'.code, ':'.code, KeyCode.CLIPBOARD_PASTE, KeyCode.ARROW_LEFT)) {
+            assertEquals(1, PAGES.values.map { spotOf(it, id) }.toSet().size, "$id moves")
+        }
+    }
+
+    @Test
+    fun `digits make a dial pad with keys larger than a letter's`() {
+        val page = PAGES.getValue("numbers")
+        fun digit(c: Char) = spotOf(page, c.code)
+        for (row in listOf("123", "456", "789")) {
+            assertEquals(1, row.map { digit(it).top }.toSet().size, row)
+            assertEquals(row.toList(), row.toList().sortedBy { digit(it).left })
+        }
+        for (c in '0'..'9') assertTrue(digit(c).width > HullGeometry.PITCH * 1.4f, "$c")
+        assertEquals(digit('8').left, digit('0').left)
+    }
+
+    @Test
+    fun `holding a letter gives a digit or a sign, and the second page has the rest`() {
+        assertEquals("1234567890", "qwertyuiop".map { HullHints.plain(it) }.joinToString(""))
+        assertEquals("!@#$%^&*()", "qwertyuiop".map { HullHints.shifted(it) }.joinToString(""))
+        assertNull(HullHints.plain('b'))
+        assertNull(HullHints.shifted('l'))
+
+        val held = ('a'..'z').flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
+        val shown = PAGES.values.flatten().flatten().filter { it > 32 }.map { it.toChar() }
+        val ascii = ('!'..'~').filter { !it.isLetter() }
+        assertEquals(emptyList(), ascii - held.toSet() - shown.toSet())
     }
 
     @Test

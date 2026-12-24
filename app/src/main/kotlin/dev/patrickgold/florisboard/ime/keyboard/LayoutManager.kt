@@ -34,6 +34,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullHints
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.devtools.LogTopic
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
@@ -370,7 +371,10 @@ class LayoutManager(context: Context) {
         }
 
         // Add hints to keys
-        if (keyboardMode == KeyboardMode.CHARACTERS && computedArrangement.isNotEmpty()) {
+        val isHull = modifierLayout != null && BoardShapeLayouts.isHullModifier(modifierToLoad?.name)
+        if (keyboardMode == KeyboardMode.CHARACTERS && isHull) {
+            for (row in computedArrangement) for (key in row) HullHints.applyTo(key)
+        } else if (keyboardMode == KeyboardMode.CHARACTERS && computedArrangement.isNotEmpty()) {
             val symbolsKeyboard = computeKeyboardAsync(KeyboardMode.SYMBOLS, subtype).await()
             val symbolsArrangement = symbolsKeyboard.arrangement
             // Which symbol row feeds which letter row is decided by role, not by row index. See
@@ -407,10 +411,10 @@ class LayoutManager(context: Context) {
             mode = keyboardMode,
             extendedPopupMapping = extendedPopups.await().onFailure {
                 flogWarning(LogTopic.LAYOUT_MANAGER) { it.toString() }
-            }.getOrNull()?.mapping,
+            }.getOrNull()?.mapping?.let { if (isHull) HullHints.popupsOf(it) else it },
             extendedPopupMappingDefault = extendedPopupsDefault.await().onFailure {
                 flogWarning(LogTopic.LAYOUT_MANAGER) { it.toString() }
-            }.getOrNull()?.mapping,
+            }.getOrNull()?.mapping?.let { if (isHull) HullHints.popupsOf(it) else it },
             semantics = semanticRows.build(),
         )
     }
@@ -565,7 +569,9 @@ class LayoutManager(context: Context) {
             KeyboardMode.SYMBOLS -> {
                 // The number row goes on top only for symbol pages without their own digits. The
                 // daily and Text pages lead with 1 to 0, and adding the row drew them twice.
-                val symbols = layoutFor(keyboardMode, subtype.layoutMap.symbols)
+                val symbols = BoardShapeLayouts.symbols(
+                    prefs.keyboard.boardShape.get(), layoutFor(keyboardMode, subtype.layoutMap.symbols),
+                )
                 if (prefs.keyboard.activeProfilePrefs().numberRow.get() &&
                     !ProfileLayouts.symbolsLeadWithDigits(symbols)
                 ) {
@@ -575,7 +581,10 @@ class LayoutManager(context: Context) {
                 modifier = LTN(LayoutType.SYMBOLS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.SYMBOLS2 -> {
-                main = LTN(LayoutType.SYMBOLS2, layoutFor(keyboardMode, subtype.layoutMap.symbols2))
+                val symbols2 = BoardShapeLayouts.symbols(
+                    prefs.keyboard.boardShape.get(), layoutFor(keyboardMode, subtype.layoutMap.symbols2),
+                )
+                main = LTN(LayoutType.SYMBOLS2, symbols2)
                 modifier = LTN(LayoutType.SYMBOLS2_MOD, extCoreLayout("default"))
             }
             KeyboardMode.SMARTBAR_CLIPBOARD_CURSOR_ROW -> {

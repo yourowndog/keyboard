@@ -79,6 +79,9 @@ class BoardShapeTest {
         assertEquals(BoardShape.HULL, BoardShape.Default)
         assertEquals(ecn("qwerty_wide_mod_hull"), BoardShapeLayouts.modifier(BoardShape.HULL, ecn("qwerty_wide_mod")))
         assertEquals(ecn("western_wide_mod_hull"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_wide_mod")))
+        assertEquals(ecn("western_wide_hull"), BoardShapeLayouts.symbols(BoardShape.HULL, ecn("western_wide")))
+        assertEquals(ecn("western_text"), BoardShapeLayouts.symbols(BoardShape.HULL, ecn("western_text")))
+        assertEquals(ecn("western_wide"), BoardShapeLayouts.symbols(BoardShape.CLASSIC, ecn("western_wide")))
         assertEquals(ecn("western_text_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_text_mod")))
         assertEquals(ecn("western_wide_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.CLASSIC, ecn("western_wide_mod")))
     }

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -60,6 +61,14 @@ internal class HullPaths(private val scale: HullScale) {
             translate(scale.x(x), scale.y(y))
             scale(scale.u, scale.u)
             translate(-x, -y)
+        })
+    }
+
+    /** SVG path data drawn around its own origin, [size] times as large, with that origin at ([x], [y]). */
+    fun around(data: String, x: Float, y: Float, size: Float): Path = PathParser().parsePathString(data).toPath().apply {
+        transform(Matrix().apply {
+            translate(scale.x(x), scale.y(y))
+            scale(scale.u * size, scale.u * size)
         })
     }
 
@@ -128,6 +137,31 @@ internal class HullPen(
         return layout.size.width / u
     }
 
+    /**
+     * A digit or sign with its middle at ([x], [y]), [size] being its type size. Signs that are specks
+     * in the face, or hang off the line, are drawn instead.
+     */
+    fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
+        val drawn = HullSigns.DRAWN[sign]
+        if (drawn == null) {
+            text(x, y + size * CAP_MIDDLE, size, sign, color, Anchor.MIDDLE)
+            return
+        }
+        // Drawn signs grow a little slower than type, or they turn into clubs.
+        val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
+        val path = HullPaths(scale).around(drawn.path, x, y, k)
+        if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
+    }
+
+    /** [text] from [x], squeezed to [maxWidth] at its full height, and only then set smaller. */
+    fun squeezed(x: Float, y: Float, size: Float, text: String, color: Color, maxWidth: Float) {
+        if (text.isEmpty()) return
+        val squeeze = (maxWidth * u / measure(text, size).size.width).coerceIn(MIN_SQUEEZE, 1f)
+        scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
+            HullPen(this, scale, measurer, font).text(x, y, size, text, color, maxWidth = maxWidth / squeeze)
+        }
+    }
+
     private fun measure(text: String, size: Float) = measurer.measure(
         text = text,
         style = TextStyle(fontFamily = font, fontSize = textUnit(size)),
@@ -140,5 +174,35 @@ internal class HullPen(
 
     private companion object {
         const val MIN_FIT = 0.62f
+        const val MIN_SQUEEZE = 0.76f
+
+        /** From the baseline to the middle of a capital, per unit of type size. */
+        const val CAP_MIDDLE = 0.36f
     }
+}
+
+/** Signs drawn by hand, around their own middle, at the size of a hint. */
+internal object HullSigns {
+    /** The type size the drawings below go with. */
+    const val BASE = 17f
+
+    class Drawn(val path: String, val stroke: Float? = null)
+
+    val DRAWN = mapOf(
+        "'" to Drawn("M-2.2 -5.5H2.2L1.4 5.5H-1.4Z"),
+        "\"" to Drawn("M-5.6 -5.5H-1.4L-2.1 5.5H-4.9ZM1.4 -5.5H5.6L4.9 5.5H2.1Z"),
+        "*" to Drawn("M0 -5.6V5.6M-4.9 -2.8L4.9 2.8M-4.9 2.8L4.9 -2.8", 2.5f),
+        "-" to Drawn("M-4.5 0H4.5", 2.6f),
+        "_" to Drawn("M-6 5H6", 2.4f),
+        "+" to Drawn("M-5 0H5M0 -5V5", 2.6f),
+        "=" to Drawn("M-4.8 -2.6H4.8M-4.8 2.6H4.8", 2.4f),
+        "~" to Drawn("M-5.5 1.6C-4 -2.8 -1.8 -2 0 0S4 2.8 5.5 -1.6", 2.5f),
+        "^" to Drawn("M-4.6 2.8L0 -3.2L4.6 2.8", 2.4f),
+        "<" to Drawn("M4 -5L-4 0L4 5", 2.2f),
+        ">" to Drawn("M-4 -5L4 0L-4 5", 2.2f),
+        "|" to Drawn("M0 -7V7", 2.4f),
+        "`" to Drawn("M-3.4 -3.6H0.6L3.4 3.6H1Z"),
+        "°" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z", 2f),
+        "•" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z"),
+    )
 }

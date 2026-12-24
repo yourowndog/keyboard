@@ -155,10 +155,11 @@ mode.
 
 ## Momentary symbol layer
 
-Press 123 and slide off it: the board shows the symbol page while the finger
-stays down. Lifting on a key types it and the board returns to letters
+The page behind 123 opens as the finger lands. While it stays down the other thumb can type on
+the page, and lifting 123 then returns to the letters: the quick way to type two to four digits.
+Or slide from 123 onto a key: lifting there types it and the board returns to letters
 (`MomentarySymbols`, `TextKeyboardLayout.finishMomentarySymbols`). Lifting on a
 page switch just returns. The key is looked up at the lift position on the
 board as it is then, because the pressed key may still belong to the letter
-page if the finger has not moved since the switch. A plain tap on 123 still
-switches pages.
+page if the finger has not moved since the switch. A plain tap on 123 leaves the
+page open.

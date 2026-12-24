@@ -1,17 +1,19 @@
 [
   [
-    { "$": "text_key", "code": -14, "label": "⇥" },
-    { "code": 0, "type": "placeholder" },
-    { "code": 10, "label": "enter", "groupId": 3, "type": "enter_editing" }
+    {"$": "text_key", "code": -14, "label": "⇥"},
+    {"code": 0, "type": "placeholder"},
+    {"code": 10, "label": "enter", "groupId": 3, "type": "enter_editing"}
   ],
   [
-    { "$": "text_key", "code": -400, "label": "MOD" },
-    { "$": "navigation", "code": -15, "label": "ESC" },
-    { "$": "text_key", "code": -201, "label": "ABC", "type": "system_gui" },
-    { "$": "navigation", "code": -21 },
-    { "$": "navigation", "code": -22 },
-    { "$": "text_key", "code": -212, "label": "ime_ui_mode_media", "type": "system_gui" },
-    { "$": "text_key", "code": -33, "label": "clipboard_paste", "type": "system_gui" },
-    { "$": "text_key", "code": -1, "label": "CTRL", "type": "modifier" }
+    {"$": "terminal_selector", "terminal": {"$": "text_key", "code": -400, "label": "MOD"}},
+    {"$": "text_key", "code": -201, "label": "ABC", "type": "system_gui"},
+    {"$": "text_key", "code": 47, "label": "/"},
+    {"$": "text_key", "code": 64, "label": "@"},
+    {"$": "navigation", "code": -21},
+    {"$": "navigation", "code": -22},
+    {"$": "text_key", "code": 58, "label": ":"},
+    {"$": "terminal_selector", "terminal": {"$": "navigation", "code": -15, "label": "ESC"}, "default": {"$": "text_key", "code": -212, "label": "ime_ui_mode_media", "type": "system_gui"}},
+    {"$": "terminal_selector", "terminal": {"$": "text_key", "code": -1, "label": "CTRL", "type": "modifier"}},
+    {"$": "text_key", "code": -33, "label": "clipboard_paste", "type": "system_gui"}
   ]
 ]

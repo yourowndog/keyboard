@@ -1187,6 +1187,15 @@
         "modifier": "org.florisboard.layouts:western_wide_mod"
       },
       {
+        "id": "western_wide_hull",
+        "label": "Western numbers, one hull",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr",
+        "modifier": "org.florisboard.layouts:western_wide_mod_hull"
+      },
+      {
         "id": "western_text",
         "label": "Western Text",
         "authors": [
@@ -1321,6 +1330,15 @@
         ],
         "direction": "ltr",
         "modifier": "org.florisboard.layouts:western_wide_mod"
+      },
+      {
+        "id": "western_wide_hull",
+        "label": "Western symbols, one hull",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr",
+        "modifier": "org.florisboard.layouts:western_wide_mod_hull"
       }
     ],
     "symbols2Mod": [

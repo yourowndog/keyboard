@@ -29,6 +29,7 @@ import dev.patrickgold.florisboard.ime.text.keyboard.AutoTextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.MultiTextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.AppKeyData
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.TerminalSelector
 import org.florisboard.lib.android.reader
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -56,6 +57,7 @@ val DefaultJsonConfig = Json {
             subclass(CharWidthSelector::class, CharWidthSelector.serializer())
             subclass(KanaSelector::class, KanaSelector.serializer())
             subclass(AppKeyData::class, AppKeyData.serializer())
+            subclass(TerminalSelector::class, TerminalSelector.serializer())
             defaultDeserializer { TextKeyData.serializer() }
         }
         polymorphic(KeyData::class) {

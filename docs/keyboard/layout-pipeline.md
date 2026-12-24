@@ -111,7 +111,7 @@ digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
 `prefs.keyboard.boardShape` (Settings > Keyboard > Board shape) picks how the daily board
 arranges its terminal keys. `BoardShapeLayouts` swaps only the `qwerty_wide_mod` modifier
-(and, for the five-row shape, the number row; for the hull, the symbol pages' modifier); the letters and plates never change, and
+(and, for the five-row shape, the number row; for the hull, the symbol pages and what holding a letter types); the letters never change, and
 the Text profile and other alphabets are untouched.
 
 | Shape | Modifier | Rows outside the letters |

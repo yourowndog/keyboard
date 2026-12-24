@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -78,6 +80,9 @@ private const val MIDDLE_START = 182f
 private const val MIDDLE_END = 293f
 private const val VOICE_START = HullGeometry.WIDTH - CAP
 
+/** Where the app's name starts, clear of the strip at the screen's edge. */
+private const val NAME_LEFT = 23f
+
 /** The window between the frame's two rounded ends. */
 private const val WINDOW_LEFT = 95.7f
 private const val WINDOW_RIGHT = 379f
@@ -136,19 +141,29 @@ internal fun RowScope.HullSmartbar(
         }
     }
 
+    val owner = remember { Any() }
+    DisposableEffect(Unit) { onDispose { HullLink.clear(owner) } }
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         val appColor = when {
             pressed == "app" || isMenuOpen -> C.Bright
             isAgentWaiting -> C.Coral
-            else -> C.Slate1
+            else -> C.Slate2
         }
-        BarCanvas(appColor, C.Slate3, if (pressed == "voice") C.Bright else C.Deep) {
-            text(10f, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 58f)
+        // The tab of a held top-row letter stands in the window: what it would cut in two steps aside.
+        val tab = HullHold.tab
+        fun isFree(left: Float, right: Float) = tab?.isOver(left, right) != true
+        val showsMiddle = isFree(MIDDLE_START, MIDDLE_END)
+        val willFix = showsSlots && suggestions.willFix && showsMiddle
+        SideEffect { HullLink.set(owner, willFix, appColor) }
+        BarCanvas(
+            appColor, if (willFix) C.Coral else C.Slate4, if (pressed == "voice") C.Bright else C.Deep, willFix = willFix,
+        ) {
+            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, name, C.Black, maxWidth = 43f)
             text(465f, 40f, HullBoardArt.LABEL, "VOICE", if (pressed == "voice") C.Black else C.Bright, Anchor.END)
             if (showsSlots) {
-                side(suggestions.left, 138f, pressed == "0")
-                middle(suggestions, pressed == "1")
-                side(suggestions.right, 337f, pressed == "2")
+                if (isFree(102f, 174f)) side(suggestions.left, 138f, pressed == "0")
+                if (showsMiddle) middle(suggestions, pressed == "1")
+                if (isFree(301f, 373f)) side(suggestions.right, 337f, pressed == "2")
             }
         }
         Row(Modifier.fillMaxSize()) {
@@ -244,7 +259,7 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         val live = voiceLight(state) ?: C.Slate2
         BarCanvas(
-            if (pressed == "left") C.Bright else live, live, if (pressed == "right") C.Bright else live,
+            if (pressed == "left") C.Bright else live, live, if (pressed == "right") C.Bright else live, isLive = true,
         ) {
             val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
             text(10f, 40f, HullBoardArt.LABEL, if (isListening || isWorking) "CANCEL" else "CLOSE", C.Black, maxWidth = 60f)
@@ -344,7 +359,14 @@ private fun HullPen.workingWave(clock: Long) {
 
 /** Paints the frame's top, in one drawing, and [content] over it. */
 @Composable
-private fun BarCanvas(app: Color, bar: Color, voice: Color, content: HullPen.() -> Unit) {
+private fun BarCanvas(
+    app: Color,
+    bar: Color,
+    voice: Color,
+    willFix: Boolean = false,
+    isLive: Boolean = false,
+    content: HullPen.() -> Unit,
+) {
     val context = LocalContext.current
     val font = remember { hullFont(context.assets) }
     val measurer = rememberTextMeasurer(cacheSize = 64)
@@ -355,7 +377,13 @@ private fun BarCanvas(app: Color, bar: Color, voice: Color, content: HullPen.() 
         val frame = paths.svg(HullFrame.FRAME)
         HullPen(this, scale, measurer, font).run {
             box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, C.Black)
-            fill(paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP), app)
+            with(HullBoardArt) {
+                appCorner(
+                    paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP),
+                    paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullGeometry.KEYS_TOP),
+                    app.takeIf { isLive }, app, willFix,
+                )
+            }
             fill(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
             fill(paths.svg(HullFrame.VOICE), voice)
             content()
@@ -374,12 +402,12 @@ private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: B
     text(x, 35f, 21f, word, if (isPressed) C.Bright else C.Slate1, Anchor.MIDDLE, maxWidth = 72f)
 }
 
-/** The word space is about to commit; peach when that changes what was typed. */
+/** The word space is about to commit; coral when that changes what was typed. */
 private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
     val word = suggestions.middle?.text?.toString() ?: suggestions.commits
     val color = when {
         isPressed -> Color.White
-        suggestions.willFix -> C.Peach
+        suggestions.willFix -> C.Coral
         // A prediction for the next word: nothing is committed yet, so it isn't lit.
         suggestions.commits.isEmpty() -> C.Ink
         else -> C.Bright
