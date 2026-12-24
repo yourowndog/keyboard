@@ -90,7 +90,7 @@ enum class HullLook {
                 cellInk = Color(0xFF7DFF9B), word = Color(0xFF7DFF9B), nav = Color(0xFF0A4A1B),
                 navInk = Color(0xFFD8FFE0), paste = Color(0xFF0F6B28), held = Color(0xFF0F6B28),
                 dim = Color(0xFF1C7A38), dimHint = Color(0xFF0F4A20), on = Color(0xFFD8FFE0),
-                latch = Color(0xFF39FF6A), listen = Color(0xFF39FF6A), work = Color(0xFF7DFF9B),
+                latch = Color(0xFFD8FFE0), listen = Color(0xFF39FF6A), work = Color(0xFF7DFF9B),
                 shiftInk = Color(0xFFD8FFE0), cornerInk = Color(0xFFD8FFE0), deleteInk = Color(0xFFD8FFE0),
                 pasteInk = Color(0xFFD8FFE0), halo = Color(0xFF000000),
                 hasSlab = true,
