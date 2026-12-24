@@ -157,7 +157,7 @@ mode.
 
 The page behind 123 opens as the finger lands. While it stays down the other thumb can type on
 the page, and lifting 123 then returns to the letters: the quick way to type two to four digits.
-Or slide off 123: the finger Lifting on a key types it and the board returns to letters
+Or slide from 123 onto a key: lifting there types it and the board returns to letters
 (`MomentarySymbols`, `TextKeyboardLayout.finishMomentarySymbols`). Lifting on a
 page switch just returns. The key is looked up at the lift position on the
 board as it is then, because the pressed key may still belong to the letter
