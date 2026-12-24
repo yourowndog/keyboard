@@ -1,7 +1,7 @@
 # The Hull Board
 
 > Status: Canonical
-> Last verified: 2026-12-22
+> Last verified: 2026-12-24
 
 `BoardShape.HULL` is the default Coding board. It is drawn as one chassis: special keys are cut
 from a hull that runs down the left side, and depth comes from overlap and black seams, not from
@@ -61,8 +61,10 @@ share the room of two.
   voice history.
 - The app cap switches between Text and Code; hold it to switch language.
 - Hotspot and Dev are `TOGGLE_HOTSPOT` and `DEV_SETTINGS`.
-- The app keys are SEL ALL, UNDO and PASTE; in Termux CTRL C, CTRL R and `~/`; in Samsara LAST PLATE,
+- The app keys are SPACE, UNDO and PASTE; in Termux `~/`, CTRL R and CTRL C; in Samsara LAST PLATE,
   TODAY and CAPS. The last plate is kept in memory only.
+- The first app key sits right below the space bar, where most space taps landed on the board before
+  this one. It was SEL ALL, which cost Sam text. Never put a key there that can delete or select text.
 
 ## Theme
 
