@@ -190,5 +190,8 @@ internal object HullSigns {
         "<" to Drawn("M4 -5L-4 0L4 5", 2.2f),
         ">" to Drawn("M-4 -5L4 0L-4 5", 2.2f),
         "|" to Drawn("M0 -7V7", 2.4f),
+        "`" to Drawn("M-3.4 -3.6H0.6L3.4 3.6H1Z"),
+        "°" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z", 2f),
+        "•" to Drawn("M-3 0A3 3 0 1 0 3 0A3 3 0 1 0 -3 0Z"),
     )
 }

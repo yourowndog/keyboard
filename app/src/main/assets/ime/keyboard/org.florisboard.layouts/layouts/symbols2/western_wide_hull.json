@@ -29,7 +29,7 @@
     {"$": "text_key", "code": 247, "label": "÷"},
     {"$": "text_key", "code": 177, "label": "±"},
     {"$": "text_key", "code": 8776, "label": "≈"},
-    {"$": "text_key", "code": 8482, "label": "™"},
+    {"$": "text_key", "code": 163, "label": "£"},
     {"$": "text_key", "code": 169, "label": "©"},
     {"code": -7, "label": "delete", "type": "enter_editing"}
   ],
