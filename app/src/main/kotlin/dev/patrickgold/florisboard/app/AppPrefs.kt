@@ -1244,6 +1244,12 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                 entry.reset()
             }
 
+            // Three looks were redrawn on 2026-12-24 and renamed after what they became.
+            "keyboard__hull_look" -> {
+                val renamed = HullLook.renamed(entry.rawValue)
+                if (renamed != null) entry.transform(rawValue = renamed.name) else entry.keepAsIs()
+            }
+
             //Migrate one hand mode prefs keep until: 0.7 dev cycle
             "keyboard__one_handed_mode" -> {
                 if (entry.rawValue == "OFF") {

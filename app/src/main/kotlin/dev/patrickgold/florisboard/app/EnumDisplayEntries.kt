@@ -562,14 +562,14 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 description = stringRes(R.string.enum__hull_look__redline__description),
             )
             entry(
-                key = HullLook.REACTOR,
-                label = stringRes(R.string.enum__hull_look__reactor),
-                description = stringRes(R.string.enum__hull_look__reactor__description),
+                key = HullLook.MATRIX,
+                label = stringRes(R.string.enum__hull_look__matrix),
+                description = stringRes(R.string.enum__hull_look__matrix__description),
             )
             entry(
-                key = HullLook.FURNACE,
-                label = stringRes(R.string.enum__hull_look__furnace),
-                description = stringRes(R.string.enum__hull_look__furnace__description),
+                key = HullLook.HOTROD,
+                label = stringRes(R.string.enum__hull_look__hotrod),
+                description = stringRes(R.string.enum__hull_look__hotrod__description),
             )
             entry(
                 key = HullLook.DAYLIGHT,
@@ -577,9 +577,9 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 description = stringRes(R.string.enum__hull_look__daylight__description),
             )
             entry(
-                key = HullLook.DEEP,
-                label = stringRes(R.string.enum__hull_look__deep),
-                description = stringRes(R.string.enum__hull_look__deep__description),
+                key = HullLook.VAPOR,
+                label = stringRes(R.string.enum__hull_look__vapor),
+                description = stringRes(R.string.enum__hull_look__vapor__description),
             )
         }
     },

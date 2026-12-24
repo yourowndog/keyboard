@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Test
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -244,6 +245,10 @@ class HullTest {
             check("letters", 10f, p.text, p.field)
             check("numbers", 4.5f, p.num, p.field)
             check("signs", 4.5f, p.sign, p.field)
+            // What moves behind them stays outside this outline.
+            check("letters in their outline", 10f, p.text, p.halo)
+            check("signs in their outline", 4.5f, p.sign, p.halo)
+            check("large digits", 4.5f, p.pad, p.halo)
             check("suggestions", 4.5f, p.side, p.field)
             check("held letter", 4f, p.heldInk, p.held)
             check("app name", 4f, p.appInk, p.app)
@@ -253,6 +258,7 @@ class HullTest {
             check("TAB", 4f, p.tabInk, p.tab)
             check("123", 4f, p.cornerInk, p.corner)
             check("PASTE", 4f, p.pasteInk, p.paste)
+            check("PASTE with nothing to paste", 2.8f, p.pasteOff, p.cell)
             check("EMOJI", 4f, p.word, p.cell)
             check("Enter", 4f, p.liveInk, p.live)
             check("a pressed key", 4f, p.onInk, p.on)
@@ -268,6 +274,38 @@ class HullTest {
                 text, side, num, sign, app, edge, line, spine, voice, shift, corner, tab, space, stop, delete, cell, nav, paste, latch,
             )
             assertFalse(live in rest, "$look")
+        }
+    }
+
+    @Test
+    fun `a stored look keeps its place when it was renamed`() {
+        assertEquals(HullLook.MATRIX, HullLook.renamed("REACTOR"))
+        assertEquals(HullLook.HOTROD, HullLook.renamed("FURNACE"))
+        assertEquals(HullLook.VAPOR, HullLook.renamed("DEEP"))
+        for (look in HullLook.entries) assertNull(HullLook.renamed(look.name))
+    }
+
+    @Test
+    fun `typing fills a scene's energy and stopping empties it`() {
+        var energy = 0f
+        repeat(120) { energy = SceneClock.energyAfter(energy, dt = 0.05f, keys = if (it % 3 == 0) 1 else 0) }
+        assertTrue(energy > 0.8f, "$energy")
+        repeat(120) { energy = SceneClock.energyAfter(energy, dt = 0.05f, keys = 0) }
+        assertTrue(energy < 0.01f, "$energy")
+    }
+
+    @Test
+    fun `a glitch covers the board and leaves letters, digits and signs readable`() {
+        val readable = listOf(54f..68f, 72f..118f, 133f..146f, 148f..193f, 208f..221f, 223f..264f, 284f..333f)
+        for (seed in 1..20) {
+            val tears = HullGlitch.tears(seed, HullGeometry.KEYS_TOP, HullGeometry.BOTTOM)
+            assertEquals(HullGeometry.KEYS_TOP, tears.first().top)
+            assertEquals(HullGeometry.BOTTOM, tears.last().bottom)
+            tears.zipWithNext { a, b -> assertEquals(a.bottom, b.top) }
+            for (tear in tears) {
+                val cutsText = readable.any { tear.top < it.endInclusive && tear.bottom > it.start }
+                if (cutsText) assertTrue(abs(tear.dx) <= HullGlitch.READABLE, "seed $seed: ${tear.top} moves ${tear.dx}")
+            }
         }
     }
 }

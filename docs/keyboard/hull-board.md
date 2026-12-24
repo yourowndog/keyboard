@@ -94,11 +94,31 @@ there, and SEL ALL in that place cost Sam text. `HullTest` guards it.
 
 ## Looks
 
-`HullLook` has six: Ops (the launcher's slate, coral and cyan), Redline, Reactor, Furnace, Daylight (a
-light board) and Deep. A look is paint and typefaces only; places, sizes and touch are shared. Faces
-differ in how large they look, so `HullType` scales each to the board's sizes. To add one, add an entry,
-its fonts with their licences in the theme's `fonts` folder, and a name in `EnumDisplayEntries`;
-`HullTest` checks its contrast.
+`HullLook` has six. A look is paint, typefaces, a dress and a moving scene; places, sizes and touch are
+shared. Sam asked for the middle of the board to be alive, and for three looks to go all the way:
+
+| Look | What it is | Scene behind the letters | A tapped key |
+|---|---|---|---|
+| Ops | the launcher's slate, coral, cyan | orbits and a radar sweep | crosshair |
+| Redline | greys and one red | rev counter, driven by typing speed | brackets |
+| Matrix | terminal in green phosphor | running code; the picture glitches | ring, then flying code |
+| Hot rod | candy apple red, black, chrome | flames with a gold pinstripe, sparks | backfire |
+| Daylight | light road map | a marker driving a route | ring |
+| Vapor | vaporwave and Windows 95 | sun, running grid, palms | trail of windows |
+
+- **Scene** (`HullScene`, `HullScenes.kt`): the only layer that is redrawn per frame. Frame and keys are
+  textures above it, with the field's colour in their seams.
+- **Halo**: letters, digits and signs have an outline in `HullPaint.halo` that keeps the scene off them.
+  Figures do not belong in a scene, they read as hints.
+- **Dress** (`HullDress`): scanlines, lacquer and chrome, or Windows bevels on the solid parts.
+- **Clock** (`SceneClock`): about 20 frames a second, 30 while typing. It stops 45 seconds after the last
+  key, while the keyboard is hidden, and when Board motion or the system's animations are off.
+- **Glitch** (`HullGlitch`, Matrix only): starts after 1.5 seconds without a key and any key ends it.
+  Rows of text move 4 units at most; only the gaps between them tear.
+
+Faces differ in how large they look, so `HullType` scales each to the board's sizes. To add a look, add an
+entry with its scene, its fonts with their licences in the theme's `fonts` folder, and a name in
+`EnumDisplayEntries`; `HullTest` checks its contrast. A renamed look needs a line in `HullLook.renamed`.
 
 Snygg rules and key skins do not reach the hull's keys, and MENU, emoji and clipboard keep the theme's
 colours. Of the ordinary popups only Enter's strip is used. Board motion's opening sweep and the board
