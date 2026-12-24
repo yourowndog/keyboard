@@ -58,8 +58,16 @@ internal object HullLink {
     /** The colour of the block under the app's name. */
     var appColor by mutableStateOf(HullColors.Slate2)
 
-    fun set(willFix: Boolean, appColor: Color) {
+    /** The bar now on screen. While one bar replaces another, the old one must not clear what the new one set. */
+    private var owner: Any? = null
+
+    fun set(owner: Any, willFix: Boolean, appColor: Color) {
+        this.owner = owner
         this.willFix = willFix
         this.appColor = appColor
+    }
+
+    fun clear(owner: Any) {
+        if (this.owner === owner) set(owner, willFix = false, HullColors.Slate2)
     }
 }

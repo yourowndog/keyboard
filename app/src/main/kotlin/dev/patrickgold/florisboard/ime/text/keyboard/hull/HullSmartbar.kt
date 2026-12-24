@@ -141,7 +141,8 @@ internal fun RowScope.HullSmartbar(
         }
     }
 
-    DisposableEffect(Unit) { onDispose { HullLink.set(false, C.Slate2) } }
+    val owner = remember { Any() }
+    DisposableEffect(Unit) { onDispose { HullLink.clear(owner) } }
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         val appColor = when {
             pressed == "app" || isMenuOpen -> C.Bright
@@ -153,7 +154,7 @@ internal fun RowScope.HullSmartbar(
         fun isFree(left: Float, right: Float) = tab?.isOver(left, right) != true
         val showsMiddle = isFree(MIDDLE_START, MIDDLE_END)
         val willFix = showsSlots && suggestions.willFix && showsMiddle
-        SideEffect { HullLink.set(willFix, appColor) }
+        SideEffect { HullLink.set(owner, willFix, appColor) }
         BarCanvas(
             appColor, if (willFix) C.Coral else C.Slate4, if (pressed == "voice") C.Bright else C.Deep, willFix = willFix,
         ) {
