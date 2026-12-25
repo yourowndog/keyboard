@@ -72,7 +72,7 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
             val (sky, hall, wave) = pictures
             layer(sky, HullTilt.x * -12, HullTilt.y * 7)
             // The door stands a little to the left, clear of the hyphen.
-            val (dx, dy) = HullTilt.x * 1.5f - 4 to HullTilt.y * -2
+            val (dx, dy) = HullTilt.x - 4 to HullTilt.y * -2
             layer(hall, dx, dy)
             layer(wave, dx, dy, (1 + sin(now.t / WAVE_S * 2 * PI.toFloat())) / 2)
         }
@@ -86,17 +86,23 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
             val y = SHORE + (i + noise(i, 1)) * (NEAR - SHORE) / GLINTS
             val depth = (y - SHORE) / (NEAR - SHORE)
             val x = W / 2 - 4 - HullTilt.x * (6 + 22 * depth) + (noise(i, 2) - 0.5f) * (26 + 60 * depth)
-            val half = 2 + 7 * noise(i, 3) * (0.4f + depth)
+            // Not on the steps of the door.
+            if (y < STEPS && abs(x - W / 2 + 4) < 24) continue
+            val half = 1.5f + 6 * noise(i, 3) * (0.4f + depth)
+            val thick = 0.3f + 0.4f * noise(i, 4)
             val isBehind = isNearLetter(x, y, 20f) || isNearHint(x, y, 14f)
             // Each one is lit from some angles and not from others.
             val lit = (0.5f + 0.5f * sin(i * 2.4f + HullTilt.x * 9)) * (1 - depth * 0.5f)
-            box(x - half, y - 0.55f, x + half, y + 0.55f, GLINT.copy(alpha = lit * if (isBehind) 0.12f else 0.6f))
+            val light = GLINT.copy(alpha = lit * if (isBehind) 0.08f else 0.4f)
+            box(x - half, y - thick / 2, x + half, y + thick / 2, light)
+            box(x - half * 0.6f, y - thick, x + half * 0.6f, y + thick, light)
         }
     }
 
     private companion object {
         const val GLINTS = 46
         const val SHORE = 168f
+        const val STEPS = 188f
         const val NEAR = 262f
         val GLINT = Color(0xFFFFD9B8)
 
@@ -138,7 +144,7 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
 
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
-        val x = W / 2 + HullTilt.x * 260
+        val x = W / 2 + HullTilt.x * 130
         stroke(
             etching,
             Brush.linearGradient(
@@ -161,7 +167,7 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
         const val X = W / 2
         const val Y = 166f
         const val R = 104f
-        val ETCHED = Color(0xFF111A28)
+        val ETCHED = Color(0xFF1B2C40)
         val LIT = Color(0xFF3E6388)
         val TICK = Color(0xFF46536F)
     }
@@ -258,9 +264,18 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         return TOP - 10 + (at - round) * period * speed to speed
     }
 
-    /** Where a character of the rain would touch a letter or a sign, or hang from one like a tail. */
-    private fun isBehind(x: Float, y: Float) =
-        LETTERS.any { abs(it.first - x) < 20 && abs(it.second - y) < 28 } || isNearHint(x, y, 16f)
+    /**
+     * The rows in which each column shows its characters: not where one would touch a letter or a sign, and
+     * only three or more together, because a single one looks like an accent.
+     */
+    private val open: List<Set<Int>> = List(COLUMNS + 1) { column ->
+        val x = column * STEP
+        val rows = (0..(LAST / ROW).toInt()).filter { row ->
+            val y = row * ROW
+            y > TOP + 4 && LETTERS.none { abs(it.first - x) < 20 && abs(it.second - y) < 28 } && !isNearHint(x, y, 15f)
+        }.toSet()
+        rows.filter { row -> (row - 2..row).any { first -> (first..first + 2).all { it in rows } } }.toSet()
+    }
 
     private fun HullPen.strand(column: Int, t: Float) {
         val (head, _) = drop(column, t) ?: return
@@ -270,7 +285,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         for (k in 0 until length) {
             val row = first - k
             val y = row * ROW
-            if (y < TOP + 4 || y > LAST || isBehind(x, y)) continue
+            if (row !in open[column]) continue
             // Some characters change while they are lit.
             val pick = noise(column * 31 + row, if (noise(column, row) > 0.7f) floor(t * 5).toInt() else 3)
             val shade = if (k == 0) 0 else 1 + min(SHADES.size - 2, k * (SHADES.size - 1) / length)

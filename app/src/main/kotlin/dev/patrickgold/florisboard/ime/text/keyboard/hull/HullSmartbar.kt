@@ -493,7 +493,7 @@ private fun BarCanvas(
             sheen(
                 listOf(
                     SheenPiece(SheenPiece.APP, paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP), isTiled = true),
-                    SheenPiece(SheenPiece.BAR, paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP)),
+                    SheenPiece(SheenPiece.BAR, paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), takesLine = true),
                     SheenPiece(SheenPiece.VOICE, paths.svg(HullFrame.VOICE), isTiled = true),
                 ),
             )

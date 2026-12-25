@@ -31,8 +31,8 @@ internal sealed interface HullSheen {
     companion object {
         /** A soft shine with a hard line in it. */
         val POLISHED = Band(130f, -1f to 0f, -0.2f to 0.24f, 0.2f to 0.2f, 1f to 0f, hasLine = true)
-        val SATIN = Band(46f, -1f to 0f, -0.35f to 0.24f, 0.35f to 0.24f, 1f to 0f)
-        val BRUSHED = Band(60f, -1f to 0f, -0.55f to 0.12f, -0.4f to 0.24f, -0.2f to 0.16f, 0f to 0.28f, 0.25f to 0.16f, 0.4f to 0.22f, 1f to 0f)
+        val SATIN = Band(62f, -1f to 0f, -0.3f to 0.32f, 0.3f to 0.32f, 1f to 0f)
+        val BRUSHED = Band(60f, -1f to 0f, -0.55f to 0.18f, -0.4f to 0.32f, -0.2f to 0.24f, 0f to 0.4f, 0.25f to 0.24f, 0.4f to 0.32f, 1f to 0f)
         val SOFT = Band(90f, -1f to 0f, 0f to 0.26f, 1f to 0f)
 
         internal val LINE = Band(5f, -1f to 0f, 0f to 0.5f, 1f to 0f)
@@ -64,7 +64,13 @@ internal sealed interface HullSheen {
 }
 
 /** One part of the frame. Neighbours have different [id]s, so that the light breaks at the joint between them. */
-internal class SheenPiece(val id: Int, val path: Path, val isTiled: Boolean = false) {
+internal class SheenPiece(
+    val id: Int,
+    val path: Path,
+    val isTiled: Boolean = false,
+    /** Whether there is room for a hard line beside its sign. */
+    val takesLine: Boolean = isTiled,
+) {
     companion object {
         const val APP = 0
         const val BAR = 1
@@ -95,7 +101,7 @@ internal fun HullPen.sheen(pieces: List<SheenPiece>) {
     }
     if (!band.hasLine) return
     dodging {
-        for (piece in pieces) fill(piece.path, band(HullSheen.LINE, middle + jog(piece)))
+        for (piece in pieces) if (piece.takesLine) fill(piece.path, band(HullSheen.LINE, middle + jog(piece)))
         sheet(HullSheen.shade)
     }
 }
@@ -137,7 +143,7 @@ private fun HullPen.glaze(middle: Float) {
 }
 
 /** How far the light goes to each side, how it leans, and how far along the outlines and over the tiles it reaches. */
-private const val TRAVEL = 330f
+private const val TRAVEL = 215f
 private const val SLANT = 0.3f
 private const val EDGE_REACH = 95f
 private const val GLAZE_REACH = 95f

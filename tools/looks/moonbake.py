@@ -31,7 +31,7 @@ for name, src, gain, knee, top, tint in (('sky', 'msky', .92, .38, .60, ROSE), (
         door = np.clip((a[..., :3].min(-1) - .62) / .1, 0, 1)[..., None]
         y, x = (np.mgrid[0:a.shape[0], 0:a.shape[1]] / np.array(a.shape[:2])[:, None, None])[..., None]
         door = door * (y < .36) * (abs(x - .5) < .03)
-        rgb = rgb * (1 - door) + a[..., :3] * np.array([1, .86, .74], np.float32) * door
+        rgb = rgb * (1 - door) + a[..., :3] * np.stack([np.ones_like(y), .78 + 1.3 * (y - .26), .56 + 2.2 * (y - .26)], -1)[..., 0, :] * door
     else:
         # The moon: a body dark enough for white letters, a rim lit from the dusk side, and a warm glow around it.
         y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32)
@@ -42,6 +42,7 @@ for name, src, gain, knee, top, tint in (('sky', 'msky', .92, .38, .60, ROSE), (
         rgb = rgb * (1 - body * .88) + face * body * .88
         side = np.clip(.35 + .65 * (760 - x) / 211, 0, 1)
         rim = np.exp(-np.abs(d - 208.5) / 2.6) * side + .35 * np.exp(-np.clip(208.5 - d, 0, None) / 22) * (d < 209) * side
+        rim = rim * np.clip((268 - y) / 60, .2, 1)  # it fades before it comes to the signs over the middle row
         halo = np.exp(-np.clip(d - 211, 0, None) / 38) * (d >= 211) * .34
         rgb = rgb + (np.array([1, .80, .66], np.float32) - rgb) * np.clip(rim, 0, 1)[..., None] + (np.array([1, .60, .56], np.float32) - rgb) * halo[..., None]
     out = np.concatenate([rgb, a[..., 3:]], -1)
