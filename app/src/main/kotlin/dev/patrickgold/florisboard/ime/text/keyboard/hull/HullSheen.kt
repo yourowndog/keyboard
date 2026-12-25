@@ -15,8 +15,12 @@ import kotlin.math.abs
 
 /** How a look's solid parts answer light that glides over them as the phone is tilted ([HullTilt]). */
 internal sealed interface HullSheen {
-    /** A band of light: how strong it is at places from its middle, both 0 to 1, and how far it reaches in units. */
-    class Band(val reach: Float, vararg val stops: Pair<Float, Float>) : HullSheen
+    /**
+     * A band of light: how strong it is at places from its middle, both 0 to 1, and how far it reaches in
+     * units. It is weak enough for words to stand in. One [hasLine] has a hard line in its middle too,
+     * which goes out under them.
+     */
+    class Band(val reach: Float, vararg val stops: Pair<Float, Float>, val hasLine: Boolean = false) : HullSheen
 
     /** Only the outlines light up. */
     class Edge(val color: Color) : HullSheen
@@ -26,12 +30,14 @@ internal sealed interface HullSheen {
 
     companion object {
         /** A soft shine with a hard line in it. */
-        val POLISHED = Band(130f, -1f to 0f, -0.3f to 0.24f, -0.04f to 0.2f, 0f to 0.5f, 0.04f to 0.2f, 1f to 0f)
+        val POLISHED = Band(130f, -1f to 0f, -0.2f to 0.24f, 0.2f to 0.2f, 1f to 0f, hasLine = true)
         val SATIN = Band(46f, -1f to 0f, -0.35f to 0.24f, 0.35f to 0.24f, 1f to 0f)
-        val BRUSHED = Band(60f, -1f to 0f, -0.55f to 0.12f, -0.4f to 0.3f, -0.2f to 0.2f, 0f to 0.38f, 0.25f to 0.22f, 0.4f to 0.3f, 1f to 0f)
+        val BRUSHED = Band(60f, -1f to 0f, -0.55f to 0.12f, -0.4f to 0.24f, -0.2f to 0.16f, 0f to 0.28f, 0.25f to 0.16f, 0.4f to 0.22f, 1f to 0f)
         val SOFT = Band(90f, -1f to 0f, 0f to 0.26f, 1f to 0f)
 
-        /** Where words and signs stand on the frame, in design units: the light goes out under them. */
+        internal val LINE = Band(5f, -1f to 0f, 0f to 0.5f, 1f to 0f)
+
+        /** Where words and signs stand on the frame, in design units: a hard line goes out under them. */
         private val LABELS = listOf(
             Rect(8f, 24f, 56f, 43f), Rect(417f, 24f, 473f, 43f), Rect(8f, 254f, 54f, 273f), Rect(24f, 311f, 62f, 330f),
             Rect(5f, 352f, 62f, 381f), Rect(108f, 353f, 131f, 381f), Rect(154f, 353f, 179f, 381f), Rect(301f, 353f, 317f, 381f),
@@ -81,15 +87,22 @@ internal fun HullPen.sheen(pieces: List<SheenPiece>) {
         return
     }
     if (!BlendMode.ColorDodge.isSupported()) return
-    canvas.saveLayer(Rect(0f, 0f, scale.width, scale.height), Paint().apply { blendMode = BlendMode.ColorDodge })
-    for (piece in pieces) {
-        if (sheen is HullSheen.Glaze && piece.isTiled) {
-            clipped(piece.path) { glaze(middle) }
-        } else {
-            fill(piece.path, band(sheen as? HullSheen.Band ?: HullSheen.SOFT, middle + jog(piece)))
+    val band = sheen as? HullSheen.Band ?: HullSheen.SOFT
+    dodging {
+        for (piece in pieces) {
+            if (sheen is HullSheen.Glaze && piece.isTiled) clipped(piece.path) { glaze(middle) } else fill(piece.path, band(band, middle + jog(piece)))
         }
     }
-    sheet(HullSheen.shade)
+    if (!band.hasLine) return
+    dodging {
+        for (piece in pieces) fill(piece.path, band(HullSheen.LINE, middle + jog(piece)))
+        sheet(HullSheen.shade)
+    }
+}
+
+private inline fun HullPen.dodging(draw: () -> Unit) {
+    canvas.saveLayer(Rect(0f, 0f, scale.width, scale.height), Paint().apply { blendMode = BlendMode.ColorDodge })
+    draw()
     canvas.restore()
 }
 
@@ -117,7 +130,7 @@ private fun HullPen.glaze(middle: Float) {
             val near = 1 - abs(x + size / 2 - light) / GLAZE_REACH
             val catches = HullScene.noise(column, row + 50)
             if (near <= 0 || catches < 0.3f) continue
-            val strength = near * (0.1f + 0.5f * catches * catches)
+            val strength = near * (0.08f + 0.42f * catches * catches)
             box(x + 0.7f, y + 0.7f, x + size - 0.7f, y + size - 0.7f, Color(strength, strength, strength))
         }
     }

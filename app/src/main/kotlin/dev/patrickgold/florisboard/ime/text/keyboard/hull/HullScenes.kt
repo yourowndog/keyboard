@@ -161,7 +161,7 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
         const val X = W / 2
         const val Y = 166f
         const val R = 104f
-        val ETCHED = Color(0xFF0B1019)
+        val ETCHED = Color(0xFF111A28)
         val LIT = Color(0xFF3E6388)
         val TICK = Color(0xFF46536F)
     }
@@ -254,13 +254,13 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         val at = t / period + noise(column, 60)
         val round = floor(at)
         if (noise(column, 100 + round.toInt() % 977) > RAINING) return null
-        val speed = 95f + 75f * noise(column, 20)
+        val speed = 65f + 50f * noise(column, 20)
         return TOP - 10 + (at - round) * period * speed to speed
     }
 
     /** Where a character of the rain would touch a letter or a sign, or hang from one like a tail. */
     private fun isBehind(x: Float, y: Float) =
-        LETTERS.any { abs(it.first - x) < 20 && abs(it.second - y) < 31 } || isNearHint(x, y, 16f)
+        LETTERS.any { abs(it.first - x) < 20 && abs(it.second - y) < 28 } || isNearHint(x, y, 16f)
 
     private fun HullPen.strand(column: Int, t: Float) {
         val (head, _) = drop(column, t) ?: return
@@ -302,14 +302,14 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         const val ROW = 12.5f
         const val LAST = 270f
         /** How many of the columns have a drop in them. */
-        const val RAINING = 0.42f
+        const val RAINING = 0.72f
         const val KANA = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾂﾃﾅﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ"
         /** Dense ones only: nothing that looks like a sign on the keys. */
         const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
         const val CIPHER_MS = 55f
         const val AFTER_TAP_MS = 240f
         const val FLARE_MS = 230f
-        val SHADES = listOf(0xFFC9FFD6, 0xFF35D964, 0xFF1FA84A, 0xFF16752F, 0xFF0F4F21, 0xFF0A3516).map { Color(it) }
+        val SHADES = listOf(0xFFC9FFD6, 0xFF39E06A, 0xFF25BD52, 0xFF1C9340, 0xFF14682D, 0xFF0C421C).map { Color(it) }
         val GLOW = Color(0xFF39FF6A)
         val CIPHER = Color(0xFF1FBF4E)
         val FLARE = Color(0xFFB9FFC9)
