@@ -109,10 +109,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
 
     if (!isPreview) {
         SideEffect {
-            for (cap in art.caps) {
-                val accent = cap.accent
-                if (accent != null) BoardLight.keyAccents[cap.key] = accent else BoardLight.keyAccents.remove(cap.key)
-            }
+            // The crosshair is the only answer to a tap here: no key asks for the older coloured ripple.
+            for (cap in art.caps) BoardLight.keyAccents.remove(cap.key)
         }
     }
     DrainDelete()
@@ -241,7 +239,6 @@ internal class HullCap(
     val rest: Path? = null,
     val color: Color = Color.Unspecified,
     /** The colour this key ripples in when tapped, or null for the plain ones. */
-    val accent: Color? = null,
 ) {
     enum class Kind { CHARACTER, PAGE, SPECIAL }
 }
@@ -315,15 +312,15 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private fun cap(id: Int, key: TextKey, spot: HullSpot, row: Int, index: Int, count: Int, look: HullPaint): HullCap {
         val b = spot.visible
         fun make(
-            kind: HullCap.Kind, pressed: Path, rest: Path? = null, color: Color = Color.Unspecified, accent: Color? = null,
-        ) = HullCap(id, key, spot, kind, row, index, pressed, rest, color, accent)
+            kind: HullCap.Kind, pressed: Path, rest: Path? = null, color: Color = Color.Unspecified,
+        ) = HullCap(id, key, spot, kind, row, index, pressed, rest, color)
 
         fun framed(
-            l: Float, t: Float, r: Float, color: Color, accent: Color? = null,
+            l: Float, t: Float, r: Float, color: Color,
             kind: HullCap.Kind = HullCap.Kind.SPECIAL,
         ): HullCap {
             val rest = paths.cut(frame, l, t, r, if (row == shiftRow) 278f else HullGeometry.BOTTOM)
-            return make(kind, rest, rest, color, accent)
+            return make(kind, rest, rest, color)
         }
 
         if (row < shiftRow || row == shiftRow && index in 1 until count - 1) {
@@ -339,7 +336,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         if (row == shiftRow && index == 0) {
             val isShift = id == KeyCode.SHIFT
             return framed(
-                0f, 182f, 68f, look.shift, if (isShift) look.num else null,
+                0f, 182f, 68f, look.shift,
                 if (isShift) HullCap.Kind.SPECIAL else HullCap.Kind.PAGE,
             )
         }
@@ -347,24 +344,24 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             paths.svg("M$l ${CELL_TOP}H${r}V${HullGeometry.BOTTOM}H${l}Z").let { make(kind, it, it, look.cell) }
 
         /** The arrows' cell and Paste stand higher than the rest of the dock, with one round shoulder each. */
-        fun raised(outer: Float, inner: Float, color: Color, accent: Color? = null): HullCap {
+        fun raised(outer: Float, inner: Float, color: Color): HullCap {
             val turn = if (outer < inner) 10f else -10f
             val sweep = if (outer < inner) 1 else 0
             return paths.svg(
                 "M$outer ${HullGeometry.BOTTOM}V349A10 10 0 0 $sweep ${outer + turn} 339H${inner}V${HullGeometry.BOTTOM}Z",
-            ).let { make(HullCap.Kind.SPECIAL, it, it, color, accent) }
+            ).let { make(HullCap.Kind.SPECIAL, it, it, color) }
         }
         return when (id) {
             KeyCode.TAB -> tab.let { make(HullCap.Kind.SPECIAL, it, it, look.tab) }
-            KeyCode.TMUX_PREFIX -> framed(0f, 280.5f, 39.5f, look.corner, look.live)
+            KeyCode.TMUX_PREFIX -> framed(0f, 280.5f, 39.5f, look.corner)
             KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS ->
-                if (isMod) framed(42f, 337f, 95f, look.corner, look.num) else framed(0f, 280.5f, 95f, look.corner, look.num)
-            KeyCode.CLIPBOARD_PASTE -> raised(405f, HullGeometry.WIDTH, look.paste, look.live)
+                if (isMod) framed(42f, 337f, 95f, look.corner) else framed(0f, 280.5f, 95f, look.corner)
+            KeyCode.CLIPBOARD_PASTE -> raised(405f, HullGeometry.WIDTH, look.paste)
             KeyCode.DELETE -> bars.fold(Path()) { all, bar -> all.apply { addPath(bar) } }
-                .let { make(HullCap.Kind.SPECIAL, it, it, look.delete, look.live) }
+                .let { make(HullCap.Kind.SPECIAL, it, it, look.delete) }
             KeyCode.SPACE -> make(HullCap.Kind.SPECIAL, spaceRun(spot, true), spaceRun(spot, false), look.space)
             KeyCode.ENTER -> paths.svg("M407 283H450A25 25 0 0 1 450 333H407Z")
-                .let { make(HullCap.Kind.SPECIAL, it, it, look.live, look.live) }
+                .let { make(HullCap.Kind.SPECIAL, it, it, look.live) }
             // Between the two halves of the arrows' cell runs a slot, with the cursor in it.
             KeyCode.ARROW_LEFT -> raised(191.25f, 233.5f, look.nav)
             KeyCode.ARROW_RIGHT -> raised(283.75f, 241.5f, look.nav)

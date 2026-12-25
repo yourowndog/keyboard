@@ -111,7 +111,7 @@ move by themselves, nothing a grown-up would hide.
 
 - **Scene** (`HullScene`, `HullScenes.kt`): the only layer that is redrawn per frame. Frame and keys are
   textures above it, with the field's colour in their seams.
-- **Tap**: a crosshair that closes on the key, the same in every look (`HullScene.crosshair`). Its arms stay clear
+- **Tap**: no key uses the older coloured ripple; instead a crosshair that closes on the key, the same in every look (`HullScene.crosshair`). Its arms stay clear
   of the letters beside it, and in the live colour, so that they do not read as hyphens.
 - **Pictures** (`PictureScene`): `looks/<name>0..2.webp`, three moments of one place faded into each other over 36
   seconds. The sources and how to make them again are in `tools/looks`. They are dark, or light, enough by
