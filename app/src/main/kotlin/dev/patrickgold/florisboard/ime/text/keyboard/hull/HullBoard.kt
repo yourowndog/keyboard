@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -312,7 +313,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         SheenPiece(SheenPiece.VOICE, voice, isTiled = true),
     ) + caps.mapNotNull { cap ->
         val isCorner = cap.id == KeyCode.SHIFT || cap.id == KeyCode.VIEW_SYMBOLS || cap.id == KeyCode.VIEW_CHARACTERS
-        cap.rest?.let { SheenPiece(SheenPiece.KEYS + cap.row * 20 + cap.index, it, isTiled = isCorner, takesLine = isCorner || cap.id == KeyCode.SPACE) }
+        // 123 runs on under Tab, which has a light of its own.
+        val shape = cap.rest?.let { if (isCorner && cap.id != KeyCode.SHIFT) Path().apply { op(it, tab, PathOperation.Difference) } else it }
+        shape?.let { SheenPiece(SheenPiece.KEYS + cap.row * 20 + cap.index, it, isTiled = isCorner, takesLine = isCorner || cap.id == KeyCode.SPACE) }
     }
 
     /** The keys that are letters, for a scene that passes in front of them. */
