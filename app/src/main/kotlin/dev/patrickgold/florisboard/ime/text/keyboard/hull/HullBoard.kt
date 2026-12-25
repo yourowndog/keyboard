@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -307,10 +306,13 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         }
     }
 
-    /** Everything solid, in one piece: what light glides over ([sheen]). */
-    val solids: Path = caps.fold(Path().apply { op(frame, voice, PathOperation.Union) }) { all, cap ->
-        val shape = cap.rest?.takeIf { cap.kind != HullCap.Kind.CHARACTER } ?: return@fold all
-        Path().apply { op(all, shape, PathOperation.Union) }
+    /** Everything solid: what light glides over ([sheen]). */
+    val solids: List<SheenPiece> = listOf(
+        SheenPiece(SheenPiece.APP, app, isTiled = true), SheenPiece(SheenPiece.SPINE, spine, isTiled = true),
+        SheenPiece(SheenPiece.VOICE, voice, isTiled = true),
+    ) + caps.mapNotNull { cap ->
+        val isCorner = cap.id == KeyCode.SHIFT || cap.id == KeyCode.VIEW_SYMBOLS || cap.id == KeyCode.VIEW_CHARACTERS
+        cap.rest?.let { SheenPiece(SheenPiece.KEYS + cap.row * 20 + cap.index, it, isTiled = isCorner) }
     }
 
     /** The keys that are letters, for a scene that passes in front of them. */

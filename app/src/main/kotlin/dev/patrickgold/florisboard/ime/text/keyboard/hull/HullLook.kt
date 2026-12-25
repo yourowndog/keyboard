@@ -57,12 +57,12 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
-                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFF909090), live = Color(0xFFFF2A1F),
+                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFB0B0B0), live = Color(0xFFFF2A1F),
                 app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
-                line = Color(0xFF333333), spine = Color(0xFF5E5E5E), voice = Color(0xFF5E5E5E),
-                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF6E6E6E), shiftInk = Color(0xFFFFFFFF),
-                corner = Color(0xFFBDBDBD), tab = Color(0xFF5E5E5E), tabInk = Color(0xFFFFFFFF),
-                space = Color(0xFFF4F4F4), stop = Color(0xFF8C8C8C), delete = Color(0xFF6E6E6E),
+                line = Color(0xFF333333), spine = Color(0xFF4A4A4C), voice = Color(0xFF4A4A4C),
+                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF4A4A4C), shiftInk = Color(0xFFFFFFFF),
+                corner = Color(0xFFBDBDBD), tab = Color(0xFF3E3E40), tabInk = Color(0xFFFFFFFF),
+                space = Color(0xFFF4F4F4), stop = Color(0xFF8C8C8C), delete = Color(0xFF4A4A4C),
                 deleteInk = Color(0xFFFFFFFF), cell = Color(0xFF333333), cellInk = Color(0xFFFFFFFF),
                 word = Color(0xFFFFFFFF), nav = Color(0xFF4A4A4A), navInk = Color(0xFFFFFFFF),
                 paste = Color(0xFFF4F4F4), held = Color(0xFF5E5E5E), dim = Color(0xFF5E5E5E),
@@ -70,6 +70,7 @@ enum class HullLook {
                 listen = Color(0xFFFF2A1F), work = Color(0xFFD9D9D9),
             )
         }
+        override val sheen get() = HullSheen.SATIN
         override val pictures get() = List(3) { "carbon$it" }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = RedlineScene(scale, pictures)
     },
@@ -98,6 +99,7 @@ enum class HullLook {
             )
         }
         override val dress get() = HullDress.PHOSPHOR
+        override val sheen get() = HullSheen.Edge(Color(0xFFA8FFC0))
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = MatrixScene(scale)
     },
     /** Black silk under one red light. */
@@ -127,6 +129,7 @@ enum class HullLook {
             )
         }
         override val dress get() = HullDress.EDGED
+        override val sheen get() = HullSheen.Edge(Color(0xFFFF2A3C))
         override val pictures get() = List(3) { "silk$it" }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
             PictureScene(scale, pictures, veil = 0.5f, cross = Color(0xFFFF4A56), isBlade = true)
@@ -156,7 +159,8 @@ enum class HullLook {
                 onInk = Color(0xFFFFFFFF), latchInk = Color(0xFFFFFFFF),
             )
         }
-        override val pictures get() = List(3) { "dial$it" }
+        override val sheen get() = HullSheen.BRUSHED
+        override val pictures get() = List(5) { "dial$it" }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
             PictureScene(scale, pictures, veil = 0.35f, cross = Color(0xFFC4321C))
     },
@@ -170,7 +174,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF1E1746), text = Color(0xFFFFFFFF), side = Color(0xFFD9C8F2),
-                num = Color(0xFFA8E6FF), sign = Color(0xFFFFD9C2), live = Color(0xFFF08DB4),
+                num = Color(0xFFD6F6FF), sign = Color(0xFFFFD9C2), live = Color(0xFFF08DB4),
                 app = Color(0xFF8F78B8), appInk = Color(0xFF140A30), edge = Color(0xFFFFD0B0),
                 line = Color(0xFF6E57A6), spine = Color(0xFF8F78B8), voice = Color(0xFF8F78B8),
                 voiceInk = Color(0xFF140A30), shift = Color(0xFF8F78B8), corner = Color(0xFF8F78B8),
@@ -187,6 +191,7 @@ enum class HullLook {
             )
         }
         override val dress get() = HullDress.TILED
+        override val sheen get() = HullSheen.Glaze
         override val pictures get() = listOf("sky", "hall0", "hall1")
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
             DreamScene(scale, pictures)
@@ -197,6 +202,9 @@ enum class HullLook {
 
     /** What the solid parts are made of. */
     internal open val dress: HullDress get() = HullDress.PLAIN
+
+    /** How the solid parts answer the light. */
+    internal open val sheen: HullSheen get() = HullSheen.POLISHED
 
     /** The names of the pictures it stands on, in the theme's `looks` folder, if any. */
     internal open val pictures: List<String> get() = emptyList()

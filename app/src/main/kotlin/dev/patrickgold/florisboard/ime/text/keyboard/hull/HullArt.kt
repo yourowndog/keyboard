@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextMeasurer
@@ -71,7 +70,7 @@ internal class HullPen(
     private val scope: DrawScope,
     val scale: HullScale,
     private val measurer: TextMeasurer,
-    private val style: HullStyle,
+    val style: HullStyle,
 ) {
     val paint get() = style.paint
     val dress get() = style.dress
@@ -99,18 +98,19 @@ internal class HullPen(
 
     fun stroke(path: Path, brush: Brush, width: Float) = scope.drawPath(path, brush, style = Stroke(width * u))
 
-    /** [path] in [brush], mixed with what is there by [blend]. */
-    fun blend(path: Path, brush: Brush, blend: BlendMode) = scope.drawPath(path, brush, blendMode = blend)
+    /** [picture] over the whole sheet, the smart bar's part included. */
+    fun sheet(picture: ImageBitmap) = scope.drawImage(
+        picture, dstOffset = IntOffset(0, scale.y(0f).roundToInt()),
+        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(0f)).roundToInt()),
+    )
 
     /** A [picture] that is larger than the keys' part of the sheet, in the middle of it and moved by ([dx], [dy]) units. */
     fun layer(picture: ImageBitmap, dx: Float, dy: Float, alpha: Float = 1f) {
-        val w = HullGeometry.WIDTH * picture.width / LAYER_WIDTH
-        val h = w * picture.height / picture.width
-        val left = (HullGeometry.WIDTH - w) / 2 + dx
-        val top = (HullGeometry.KEYS_TOP + HullGeometry.BOTTOM - h) / 2 + dy
-        scope.translate(scale.x(left), scale.y(top)) {
-            scale(scale.sx * w / picture.width, scale.sy * h / picture.height, pivot = Offset.Zero) { drawImage(picture, alpha = alpha) }
-        }
+        // As large as covers the height with some to spare, and never stretched: a moon has to be round.
+        val k = scale.sy * LAYER_HEIGHT / picture.height
+        val left = (scale.x(HullGeometry.WIDTH) - picture.width * k) / 2 + dx * scale.sx
+        val top = scale.y((HullGeometry.KEYS_TOP + HullGeometry.BOTTOM - LAYER_HEIGHT) / 2 + dy)
+        scope.translate(left, top) { scale(k, k, pivot = Offset.Zero) { drawImage(picture, alpha = alpha) } }
     }
 
     /** [picture] over the keys' part of the sheet. */
@@ -235,8 +235,8 @@ internal class HullPen(
         /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
         const val SLACK = 0.5f
 
-        /** The width in px of a picture that would just fill the sheet. */
-        const val LAYER_WIDTH = 1440f
+        /** How high a layer is, in units. The keys' part of the sheet has 340. */
+        const val LAYER_HEIGHT = 358f
 
         /** The type size that [HullType.drop] is given for. */
         const val LETTER_SIZE = 42f

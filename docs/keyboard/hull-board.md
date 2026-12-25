@@ -114,9 +114,10 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
   textures above it, with the field's colour in their seams.
 - **Tap**: no key uses the older coloured ripple; instead a crosshair that closes on the key, the same in every look (`HullScene.crosshair`). Its arms stay clear
   of the letters beside it, and in the live colour, so that they do not read as hyphens.
-- **Tilt** (`HullTilt`): the gravity sensor, 30 times a second, only while the scene's clock runs. `sheen` slides a
-  band of light over everything solid, by color dodge, so black seams and dark type stay as they are.
-- **Pictures** (`lit`): `looks/<name>0..2.webp`, one place lit from the left, from above and from the right, faded
+- **Tilt** (`HullTilt`): the gravity sensor, 30 times a second, only while the scene's clock runs. `HullSheen` is
+  how a look's frame answers: polished, satin, brushed, only its edges, or glazed tiles. It breaks at the joints and
+  goes out under labels. Color dodge only makes paint lighter, so black seams and dark type stay as they are.
+- **Pictures** (`lit`): `looks/<name>0..n.webp`, one place lit from the left round to the right, faded
   into each other by the tilt. Vapor's (`DreamScene`) are layers instead: the sky moves against the hall. The
   sources are in `tools/looks`. They are dark, or light, enough by themselves: letters have no outline.
 - **Decrypting** (`MatrixScene.drawOver`, `SceneStir`): all letters when the board opens, under half a second; a typed

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullScene.Companion.noise
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
@@ -70,15 +71,35 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
         if (pictures.size == 3) {
             val (sky, hall, wave) = pictures
             layer(sky, HullTilt.x * -12, HullTilt.y * 7)
-            val (dx, dy) = HullTilt.x * 2 to HullTilt.y * -2
+            // The door stands a little to the left, clear of the hyphen.
+            val (dx, dy) = HullTilt.x * 1.5f - 4 to HullTilt.y * -2
             layer(hall, dx, dy)
             layer(wave, dx, dy, (1 + sin(now.t / WAVE_S * 2 * PI.toFloat())) / 2)
         }
-        if (now.isPad) box(0f, TOP, W, BOTTOM, paint.field.copy(alpha = 0.5f))
+        if (now.isPad) box(0f, TOP, W, BOTTOM, paint.field.copy(alpha = 0.5f)) else glints()
         crosshair(now, CROSS)
     }
 
+    /** Moonlight on the water. It runs against the tilt, and goes out behind letters and signs. */
+    private fun HullPen.glints() {
+        for (i in 0 until GLINTS) {
+            val y = SHORE + (i + noise(i, 1)) * (NEAR - SHORE) / GLINTS
+            val depth = (y - SHORE) / (NEAR - SHORE)
+            val x = W / 2 - 4 - HullTilt.x * (6 + 22 * depth) + (noise(i, 2) - 0.5f) * (26 + 60 * depth)
+            val half = 2 + 7 * noise(i, 3) * (0.4f + depth)
+            val isBehind = isNearLetter(x, y, 20f) || isNearHint(x, y, 14f)
+            // Each one is lit from some angles and not from others.
+            val lit = (0.5f + 0.5f * sin(i * 2.4f + HullTilt.x * 9)) * (1 - depth * 0.5f)
+            box(x - half, y - 0.55f, x + half, y + 0.55f, GLINT.copy(alpha = lit * if (isBehind) 0.12f else 0.6f))
+        }
+    }
+
     private companion object {
+        const val GLINTS = 46
+        const val SHORE = 168f
+        const val NEAR = 262f
+        val GLINT = Color(0xFFFFD9B8)
+
         /** From one state of the water to the other and back. */
         const val WAVE_S = 7f
         val CROSS = Color(0xFFFFC2D8)
@@ -92,24 +113,26 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
 internal class OpsScene(scale: HullScale) : HullScene(scale) {
     private val etching = HullPaths(scale).svg(
         buildString {
-            fun ring(x: Float, y: Float, rx: Float, ry: Float) = append("M${x - rx} ${y}A$rx $ry 0 1 0 ${x + rx} ${y}A$rx $ry 0 1 0 ${x - rx} ${y}Z")
-            ring(X, Y, R, R)
+            // The sheet is stretched to the screen: this keeps the globe round.
+            val k = scale.sx / scale.sy
+            fun ring(rx: Float, ry: Float) = append("M${X - rx} ${Y}A$rx ${ry * k} 0 1 0 ${X + rx} ${Y}A$rx ${ry * k} 0 1 0 ${X - rx} ${Y}Z")
+            ring(R, R)
             // Meridians and parallels.
-            for (i in 1..4) ring(X, Y, R * sin(i * PI.toFloat() / 10), R)
-            append("M$X ${Y - R}V${Y + R}")
+            for (i in 1..4) ring(R * sin(i * PI.toFloat() / 10), R)
+            append("M$X ${Y - R * k}V${Y + R * k}")
             for (i in -4..4) {
                 val a = i * PI.toFloat() / 10
                 val half = R * cos(a)
-                append("M${X - half} ${Y + R * sin(a)}H${X + half}")
+                append("M${X - half} ${Y + R * k * sin(a)}H${X + half}")
             }
             // A scale around it, and the track of something in orbit.
             for (i in 0 until 120) {
                 val a = i * PI.toFloat() / 60
                 val far = if (i % 10 == 0) R + 16 else R + 11
-                append("M${X + cos(a) * (R + 7)} ${Y + sin(a) * (R + 7)}L${X + cos(a) * far} ${Y + sin(a) * far}")
+                append("M${X + cos(a) * (R + 7)} ${Y + sin(a) * (R + 7) * k}L${X + cos(a) * far} ${Y + sin(a) * far * k}")
             }
-            ring(X, Y, R + 92, 34f)
-            ring(X, Y, R + 98, 37f)
+            ring(R + 92, 34f)
+            ring(R + 98, 37f)
         },
     )
 
@@ -179,7 +202,7 @@ internal class RedlineScene(scale: HullScale, private val pictures: List<ImageBi
  * ([drawOver]). While somebody types, the rain leaves the letters alone.
  */
 internal class MatrixScene(scale: HullScale) : HullScene(scale) {
-    private val strands = Glyphs(KANA, 11.5f, SHADES, isMirrored = true, glows = true)
+    private val strands = Glyphs(KANA, 12.5f, SHADES, isMirrored = true, glows = true)
     private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER, FLARE), isMirrored = false)
 
     /** Characters in a few shades, side by side in one picture. */
@@ -235,15 +258,19 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         return TOP - 10 + (at - round) * period * speed to speed
     }
 
+    /** Where a character of the rain would touch a letter or a sign, or hang from one like a tail. */
+    private fun isBehind(x: Float, y: Float) =
+        LETTERS.any { abs(it.first - x) < 20 && abs(it.second - y) < 31 } || isNearHint(x, y, 16f)
+
     private fun HullPen.strand(column: Int, t: Float) {
         val (head, _) = drop(column, t) ?: return
         val x = column * STEP
-        val length = 9 + (noise(column, 21) * 6).toInt()
+        val length = 8 + (noise(column, 21) * 5).toInt()
         val first = floor(head / ROW).toInt()
         for (k in 0 until length) {
             val row = first - k
             val y = row * ROW
-            if (y < TOP + 4 || y > LAST || isNearLetter(x, y, 17f) || isNearHint(x, y, 13f)) continue
+            if (y < TOP + 4 || y > LAST || isBehind(x, y)) continue
             // Some characters change while they are lit.
             val pick = noise(column * 31 + row, if (noise(column, row) > 0.7f) floor(t * 5).toInt() else 3)
             val shade = if (k == 0) 0 else 1 + min(SHADES.size - 2, k * (SHADES.size - 1) / length)
@@ -275,7 +302,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         const val ROW = 12.5f
         const val LAST = 270f
         /** How many of the columns have a drop in them. */
-        const val RAINING = 0.62f
+        const val RAINING = 0.42f
         const val KANA = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾂﾃﾅﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ"
         /** Dense ones only: nothing that looks like a sign on the keys. */
         const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
