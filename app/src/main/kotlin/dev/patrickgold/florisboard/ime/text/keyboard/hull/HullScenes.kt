@@ -69,8 +69,8 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
         box(0f, TOP, W, BOTTOM, paint.field)
         if (pictures.size == 3) {
             val (sky, hall, wave) = pictures
-            layer(sky, HullTilt.x * -10, HullTilt.y * 7)
-            val (dx, dy) = HullTilt.x * 5 to HullTilt.y * -2
+            layer(sky, HullTilt.x * -12, HullTilt.y * 7)
+            val (dx, dy) = HullTilt.x * 2 to HullTilt.y * -2
             layer(hall, dx, dy)
             layer(wave, dx, dy, (1 + sin(now.t / WAVE_S * 2 * PI.toFloat())) / 2)
         }
