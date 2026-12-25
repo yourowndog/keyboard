@@ -135,7 +135,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
         return BoardMotion.phaseAt(reach, elapsed)
     }
 
-    val scene = remember(scale, style) { style.look.scene(scale) }
+    val scene = remember(scale, style) { style.look.scene(scale, style.pictures) }
     val clock = rememberSceneClock(style, isPreview)
     val texture = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     val live = moment.live
@@ -159,6 +159,11 @@ internal fun BoxWithConstraintsScope.HullBoard(
                     val phase = phaseOf(cap)
                     if (phase == BoardMotion.Phase.DARK) continue
                     with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT, held) }
+                }
+            }
+            if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl) {
+                Canvas(Modifier.fillMaxSize()) {
+                    with(scene) { HullPen(this@Canvas, scale, measurer, style).drawOver(clock.moment(scale, art), art.letters) }
                 }
             }
             Canvas(Modifier.fillMaxSize()) {
@@ -255,6 +260,9 @@ internal object HullFrame {
     /** The voice cap closes the window on the right and runs on down the edge as a rule. */
     const val VOICE = "M374 0H475V200H471V58A10 10 0 0 0 461 48H374V42H384A17.5 17.5 0 0 0 384 7H374Z"
 
+    /** The round shoulders of the arrows' cell and of Paste, which stand higher than the dock. */
+    const val SHOULDERS = "M191 390V349A10 10 0 0 1 201 339H274A10 10 0 0 1 284 349V390M405 390V349A10 10 0 0 1 415 339H475"
+
     /** Tab nests inside 123: two bands turning the same corner. It ends in a cut, where the band goes on. */
     const val TAB = "M18.5 280.5H66V313A32 32 0 0 0 72 331.65V338H48.5A30 30 0 0 1 18.5 308Z"
 
@@ -298,6 +306,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             }
         }
     }
+
+    /** The keys that are letters, for a scene that passes in front of them. */
+    val letters = if (isLetters) caps.filter { it.kind == HullCap.Kind.CHARACTER && it.row <= shiftRow } else emptyList()
 
     private fun box(b: HullBox) = "M${b.left} ${b.top}H${b.right}V${b.bottom}H${b.left}Z"
 
@@ -382,7 +393,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private fun spaceEdges(isPressed: Boolean) = if (isPressed) 290f to 326f else 295f to 321f
 
     fun hasHint(cap: HullCap): Boolean =
-        isLetters && cap.kind == HullCap.Kind.CHARACTER && cap.row <= shiftRow && cap.key.hintedLabel != null
+        isLetters && cap.kind == HullCap.Kind.CHARACTER && cap.row <= shiftRow + 1 && cap.key.hintedLabel != null
 
     /** Delete: a head that points back at the word, then two bars, the last in two parts. */
     private val bars get() = BARS.map { paths.svg(it) }
@@ -397,9 +408,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     /** The field, and the parts of the frame that are not keys: under the app name, the spine, the right-hand rule. */
     fun HullPen.frame(live: Color?, corner: Color, willFix: Boolean) {
         // The seams between the parts are the field's colour: the scene stays out of them.
+        edgeLight(frame, voice)
         fill(frame, paint.field)
         fill(voice, paint.field)
-        fill(deleteBack, paint.field)
+        if (!paint.isLight) fill(deleteBack, paint.field)
         appCorner(app, edge, live, corner, willFix)
         solid(spine, paint.spine, HullPart.FRAME)
         solid(voice, live ?: paint.voice, HullPart.FRAME)
@@ -430,46 +442,58 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val bottom = touch.bottom
         val label = cap.key.label.orEmpty()
         if (isPressed) solid(cap.pressed, paint.on) else cap.rest?.let { solid(it, cap.color) }
-        val signHalo = if (isPressed) 0f else SIGN_HALO
         fun ink(rest: Color) = if (isPressed) paint.onInk else rest
         val code = cap.id
         when {
             cap.row > shiftRow + 1 -> sign(label, x, 367f, 31f, ink(paint.cellInk))
             isPad && code in '0'.code..'9'.code ->
-                sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad), if (isPressed) 0f else LETTER_HALO)
+                sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
             isPad && label == "." -> box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
-            cap.row > shiftRow -> when (label) {
-                "," -> fill(comma, ink(paint.sign))
-                "." -> box(x - 3.5f, 313f, x + 3.5f, 320.5f, ink(paint.sign))
-                else -> text(x, 322f, 38f, label, ink(paint.sign), Anchor.MIDDLE)
-            }
+            cap.row > shiftRow -> mark(cap, if (held == null) ink(paint.text) else paint.dim)
             !isLetters -> sign(
-                label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign), signHalo,
+                label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign),
             )
         }
-        if (!isLetters || cap.row > shiftRow) return
+        if (!isLetters || cap.row > shiftRow + 1) return
 
         val isCovered = held != null && HullTab.over(held).covers(cap)
-        if (!isCovered) letter(cap, if (held == null) ink(paint.text) else paint.dim, if (isPressed) 0f else LETTER_HALO)
+        if (!isCovered && cap.row <= shiftRow) letter(cap, if (held == null) ink(paint.text) else paint.dim)
         if (isPressed) return
         val top = cap.spot.visible.top - 2f
         if (now.isCtrl) {
             // Ctrl is latched: the hint says what the chord does, and the rest go blank.
             CtrlReveal.plateLabel(cap.key.computedData.code)
-                ?.let { text(x, top + 18f, 15f, it, paint.side, Anchor.MIDDLE, halo = SIGN_HALO) }
+                ?.let { text(x, top + 18f, 15f, it, paint.side, Anchor.MIDDLE) }
             return
         }
         cap.key.hintedLabel?.let {
             val isEnd = cap.row == 0 && cap.index == 9
             val y = top + if (cap.row == 0) 10f else 12f
-            sign(it, x + if (isEnd) 10f else 16f, y, HullSigns.BASE, if (held == null) hintColor(it) else paint.dimHint, SIGN_HALO)
+            sign(it, x + if (isEnd) 10f else 16f, y, HullSigns.BASE, if (held == null) hintColor(it) else paint.dimHint)
         }
     }
 
-    private fun HullPen.letter(cap: HullCap, color: Color, halo: Float = 0f) = squeezed(
-        cap.spot.visible.centerX, cap.spot.touch.bottom - if (cap.row == shiftRow) 23f else 21f, 42f,
-        cap.key.label.orEmpty(), color, maxWidth = 42f, Anchor.MIDDLE, Face.LETTER, halo,
-    )
+    private fun HullPen.letter(cap: HullCap, color: Color) {
+        val label = cap.key.label.orEmpty()
+        val isCapital = label.firstOrNull()?.isUpperCase() == true && type.capitalScale < 1f
+        squeezed(
+            // A wide Q would lean on the frame.
+            cap.spot.visible.centerX + if (isCapital && cap.row == 0 && cap.index == 0) 2f else 0f,
+            cap.spot.touch.bottom - if (cap.row == shiftRow) 23f else 21f,
+            if (isCapital) 42f * type.capitalScale else 42f, label, color, maxWidth = 42f, Anchor.MIDDLE, Face.LETTER,
+        )
+    }
+
+    /** The comma, the quote or the full stop beside the space bar. */
+    private fun HullPen.mark(cap: HullCap, color: Color) {
+        val x = cap.spot.visible.centerX
+        when (val label = cap.key.label.orEmpty()) {
+            "," -> fill(comma, color)
+            "." -> box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
+            "'" -> sign(label, x - 3.5f, 308f, 27f, color)
+            else -> text(x, 322f, 38f, label, color, Anchor.MIDDLE)
+        }
+    }
 
     /** On the pad, ! and ( keep clear of the frame, and ? stands under the signs above it. */
     private fun padShift(cap: HullCap) = when {
@@ -491,17 +515,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val color = hintColor(label)
         val (l, t, r, b) = tab.box
         val top = cap.spot.visible.top
-        val foot = top + 70f // Clear of the descenders of g, j, p, q and y.
-        val isWindow = dress == HullDress.WINDOWS
-        if (isWindow) bevel(paths.svg(box(HullBox(l, top, r, foot))), paint.held, SHADE, Color.White)
-        else fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), paint.held)
-        letter(cap, paint.heldInk)
+        val isMark = cap.row > shiftRow
+        val foot = if (isMark) 335f else top + 70f // Clear of the descenders of g, j, p, q and y.
+        fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), paint.held)
+        if (isMark) mark(cap, paint.heldInk) else letter(cap, paint.heldInk)
         // P stands beside the right-hand rule: no sliver of it between the two.
         if (cap.row == 0 && cap.index == 9) box(r, HullGeometry.KEYS_TOP, 471f, 67f, paint.field)
-        if (isWindow) {
-            heldWindow(tab.box, label, charge, isTaken)
-            return
-        }
         fun shape(d: Float) = paths.svg(
             "M${l + d} ${b - d}V${t + 18}A${18 - d} ${18 - d} 0 0 1 ${l + 18} ${t + d}H${r - d}V${b - d}Z",
         )
@@ -515,25 +534,6 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         for (i in 0 until HullHold.STEPS) {
             val x = l + 4 + i * (step + 2)
             box(x, b - 9.5f, x + step, b - 4f, if (i < charge) color else paint.dimHint)
-        }
-    }
-
-    /** The same tab as a small dialog, with the gauge as its progress bar. */
-    private fun HullPen.heldWindow(at: HullBox, label: String, charge: Int, isTaken: Boolean) {
-        val (l, t, r, b) = at
-        val shape = paths.svg(box(at))
-        stroke(shape, paint.field, 4f)
-        bevel(shape, paint.held, Color.White, SHADE)
-        val title = paint.navInk
-        box(l + 3, t + 3, r - 3, t + 12, if (isTaken) paint.live else title)
-        box(r - 11, t + 4.5f, r - 4.5f, t + 10.5f, paint.held)
-        stroke(paths.svg("M${r - 9.5f} ${t + 5.5f}l3.5 4m0 -4l-3.5 4"), paint.heldInk, 1.2f)
-        sign(label, (l + r) / 2, (t + b) / 2 + if (isTaken) 5 else 1, 30f, if (isTaken) Color(0xFFC2187A) else title)
-        if (isTaken) return
-        val step = (r - l - 8 - 2 * (HullHold.STEPS - 1)) / HullHold.STEPS
-        for (i in 0 until HullHold.STEPS) {
-            val x = l + 4 + i * (step + 2)
-            box(x, b - 9.5f, x + step, b - 4f, if (i < charge) title else paint.stop)
         }
     }
 
@@ -555,13 +555,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             else -> cap.color
         }
         val part = when (cap.id) {
-            KeyCode.SHIFT -> HullPart.FRAME
-            KeyCode.SPACE -> HullPart.SPACE
-            KeyCode.CLIPBOARD_PASTE -> HullPart.PASTE
-            KeyCode.TMUX_PREFIX, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS -> HullPart.CORNER
-            else -> HullPart.KEY
+            KeyCode.SPACE, KeyCode.DELETE -> HullPart.BAR
+            KeyCode.ESCAPE, KeyCode.CTRL, KeyCode.IME_UI_MODE_MEDIA -> HullPart.KEY
+            KeyCode.CLIPBOARD_PASTE -> if (isEmptyPaste) HullPart.KEY else HullPart.FRAME
+            else -> HullPart.FRAME
         }
-        if (cap.id == KeyCode.DELETE) bars.forEach { solid(it, color) } else if (shape != null) solid(shape, color, part)
+        if (cap.id == KeyCode.DELETE) bars.forEach { solid(it, color, part) } else if (shape != null) solid(shape, color, part)
         fun ink(rest: Color) = if (isPressed) paint.onInk else if (isOn) paint.latchInk else rest
         fun word(word: String, x: Float, width: Float, rest: Color = paint.word) =
             squeezed(x, 374f, LABEL, word, ink(rest), maxWidth = width, Anchor.MIDDLE)
@@ -593,16 +592,15 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.ESCAPE -> word("ESC", 349.9f, 26f)
             KeyCode.CTRL -> word("CTRL", 385.5f, 29f)
             KeyCode.IME_UI_MODE_MEDIA -> word("EMOJI", 368f, 56f)
-            KeyCode.CLIPBOARD_PASTE -> word("PASTE", 440f, 58f, if (isEmptyPaste) paint.pasteOff else paint.pasteInk)
+            KeyCode.CLIPBOARD_PASTE -> word("PASTE", 440f, 54f, if (isEmptyPaste) paint.pasteOff else paint.pasteInk)
             KeyCode.DELETE -> stroke(deleteCross, paint.deleteInk, CROSS)
             KeyCode.SPACE -> {
                 // The stops light up while space is about to change the word.
                 val (t, b) = spaceEdges(isPressed)
                 val right = cap.spot.touch.right
                 val stop = if (now.willFix) paint.live else if (isPressed) paint.on else paint.stop
-                solid(paths.svg("M${right - 25} ${t}H${right - 15}V${b}H${right - 25}Z"), stop)
-                solid(paths.svg("M${right - 12} ${t}H${right - 8}V${b}H${right - 12}Z"), stop)
-                if (dress == HullDress.WINDOWS) progress(cap.spot.touch.left + 30, t, right - 28, b, isPressed)
+                solid(paths.svg("M${right - 25} ${t}H${right - 15}V${b}H${right - 25}Z"), stop, part)
+                solid(paths.svg("M${right - 12} ${t}H${right - 8}V${b}H${right - 12}Z"), stop, part)
             }
             KeyCode.ENTER -> {
                 // GO, SEARCH, SEND: when the app names what Enter does, the key says so.
@@ -612,17 +610,6 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             }
             KeyCode.ARROW_LEFT -> fill(arrowLeft, ink(paint.navInk))
             KeyCode.ARROW_RIGHT -> fill(arrowRight, ink(paint.navInk))
-        }
-    }
-
-    /** The space bar as a progress bar. */
-    private fun HullPen.progress(l: Float, t: Float, r: Float, b: Float, isPressed: Boolean) {
-        box(l + 2, t + 2, r - 2, b - 2, paint.stop)
-        box(l + 3, t + 3, r - 3, b - 3, Color.White)
-        var x = l + 5
-        while (x + 10 < r - 3) {
-            box(x, t + 5, x + 10, b - 5, if (isPressed) paint.live else paint.navInk)
-            x += 13f
         }
     }
 
@@ -681,10 +668,6 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
 
         /** Between Tab and the band around it. */
         private const val SEAM = 3f
-
-        /** Outlines that keep the scene off letters, large digits and small signs. */
-        private const val LETTER_HALO = 7f
-        private const val SIGN_HALO = 4.6f
 
         /** Width of the line scored into Shift. */
         private const val SCORE = 1.4f

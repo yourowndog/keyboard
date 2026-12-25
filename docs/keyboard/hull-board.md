@@ -1,7 +1,7 @@
 # The Hull Board
 
 > Status: Canonical
-> Last verified: 2026-12-24
+> Last verified: 2026-12-25
 
 `BoardShape.HULL` is the default Coding board. Letters are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
@@ -85,6 +85,8 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 - **Delete** has a head with a cross and two bars behind it, which light up one by one as the repeat runs or a delete swipe grows.
 - **Space** shows dots during a delete swipe or a cursor slide. Holding it does nothing more: on the
   other boards it hides the modifier rows, and this board is not a hull without its dock.
+- **Marks.** Beside the space bar: comma (hold for `;`), quote (hold for `"`) and full stop (hold for `?`). The quote key
+  took the left fifth of the space bar, where 2 of 849 recorded presses landed.
 - **Dock:** 123, `/`, `@`, left, right, `:`, EMOJI, PASTE. Holding EMOJI or PASTE opens the clipboard.
   PASTE is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123, and
   ESC and CTRL take EMOJI's place. Elsewhere hold Shift for Ctrl and slide it left for Escape.
@@ -94,27 +96,33 @@ there, and SEL ALL in that place cost Sam text. `HullTest` guards it.
 
 ## Looks
 
-`HullLook` has six. A look is paint, typefaces, a dress and a moving scene; places, sizes and touch are
-shared. Sam asked for the middle of the board to be alive, and for three looks to go all the way:
+`HullLook` has six. A look is paint, typefaces, a dress and a scene; places, sizes and touch are shared.
+Sam types on this at the bank: a look may be rich, but it is **understated**. No fireworks, no props that
+move by themselves, nothing a grown-up would hide.
 
-| Look | What it is | Scene behind the letters | A tapped key |
-|---|---|---|---|
-| Ops | the launcher's slate, coral, cyan | orbits and a radar sweep | crosshair |
-| Redline | greys and one red | rev counter, driven by typing speed | brackets |
-| Matrix | terminal in green phosphor | running code; the picture glitches | ring, then flying code |
-| Hot rod | candy apple red, black, chrome | flames with a gold pinstripe, sparks | backfire |
-| Daylight | light road map | a marker driving a route | ring |
-| Vapor | vaporwave and Windows 95 | sun, running grid, palms | trail of windows |
+| Look | What it is | Behind the letters |
+|---|---|---|
+| Ops | the launcher's slate, coral, cyan | a ruler over the space bar that marks the tapped column |
+| Redline | greys and one red | a thin row of shift lights that fills with typing speed |
+| Matrix | terminal in green phosphor | a few dim strands of code; the letters decrypt into place |
+| Crimson | black silk under one red light | rendered cloth |
+| Geneva | silver watch dial, blued steel frame; the light look | rendered metal |
+| Vapor | a flooded hall in a dream, frame in its tiles | rendered room, dusk on the left and night on the right |
 
 - **Scene** (`HullScene`, `HullScenes.kt`): the only layer that is redrawn per frame. Frame and keys are
   textures above it, with the field's colour in their seams.
-- **Halo**: letters, digits and signs have an outline in `HullPaint.halo` that keeps the scene off them.
-  Figures do not belong in a scene, they read as hints.
-- **Dress** (`HullDress`): scanlines, lacquer and chrome, or Windows bevels on the solid parts.
+- **Tap**: a crosshair that closes on the key, the same in every look (`HullScene.crosshair`). Its arms stay clear
+  of the letters beside it, and in the live colour, so that they do not read as hyphens.
+- **Pictures** (`PictureScene`): `looks/<name>0..2.webp`, three moments of one place faded into each other over 36
+  seconds. The sources and how to make them again are in `tools/looks`. They are dark, or light, enough by
+  themselves: letters have no outline.
+- **Decrypting** (`MatrixScene.drawOver`, `SceneStir`): all letters when the board opens, under half a second; a typed
+  letter for 240 ms after it; a few after a glitch. Any key ends it. Only dense characters, none that look like a sign.
+- **Dress** (`HullDress`): a rim of phosphor, red light along the frame's inside, or tiles.
 - **Clock** (`SceneClock`): about 20 frames a second, 30 while typing. It stops 45 seconds after the last
   key, while the keyboard is hidden, and when Board motion or the system's animations are off.
 - **Glitch** (`HullGlitch`, Matrix only): starts after 1.5 seconds without a key and any key ends it.
-  Rows of text move 4 units at most; only the gaps between them tear.
+  Rows of text move 2 units at most, the gaps between them 12.
 
 Faces differ in how large they look, so `HullType` scales each to the board's sizes. To add a look, add an
 entry with its scene, its fonts with their licences in the theme's `fonts` folder, and a name in

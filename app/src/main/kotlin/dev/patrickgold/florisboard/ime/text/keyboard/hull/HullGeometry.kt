@@ -68,9 +68,10 @@ internal object HullGeometry {
 
     private val TAB = spot(0f, SPACE_TOP, SIDE, DOCK_TOP)
     private val COMMA = spot(SIDE, SPACE_TOP, SIDE + PITCH, DOCK_TOP)
+    private val QUOTE = spot(SIDE + PITCH, SPACE_TOP, SIDE + PITCH * 2, DOCK_TOP)
     private val PERIOD = spot(RIGHT - PITCH, SPACE_TOP, RIGHT, DOCK_TOP)
     private val ENTER = spot(RIGHT, SPACE_TOP, WIDTH, DOCK_TOP)
-    private fun space(right: Float) = spot(SIDE + PITCH, SPACE_TOP, right, DOCK_TOP)
+    private fun space(left: Float, right: Float) = spot(left, SPACE_TOP, right, DOCK_TOP)
 
     /** The page key, 123 or ABC, wherever the keys below say it is. */
     private val PAGE_KEYS = setOf(KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS)
@@ -109,11 +110,16 @@ internal object HullGeometry {
     /** Where every key of [rows] (ids, see [idsOf]) sits, or null if this is not a hull board. */
     fun place(rows: List<List<Int>>): List<List<HullSpot>>? {
         val isPad = isPad(rows)
-        val sizes = if (isPad) listOf(8, 8, 7, 6, DOCK_COUNT) else listOf(10, 9, 9, 5, DOCK_COUNT)
-        if (rows.map { it.size } != sizes) return null
+        if (rows.size != 5) return null
         val (last, space, dock) = rows.takeLast(3)
+        // Beside the letters stands a quote key. Of Sam's space presses 2 in 849 fell that far to the left.
+        val hasQuote = '\''.code in space
+        val sizes = if (isPad) listOf(8, 8, 7, 6, DOCK_COUNT) else listOf(10, 9, 9, if (hasQuote) 6 else 5, DOCK_COUNT)
+        if (rows.map { it.size } != sizes) return null
         val lower = if (isPad) {
             listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '0'.code, '.'.code, KeyCode.ENTER)
+        } else if (hasQuote) {
+            listOf(KeyCode.TAB, ','.code, '\''.code, KeyCode.SPACE, '.'.code, KeyCode.ENTER)
         } else {
             listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '.'.code, KeyCode.ENTER)
         }
@@ -138,7 +144,7 @@ internal object HullGeometry {
                 )
                 add(
                     listOf(
-                        TAB, COMMA, space(PAD_ZERO), spot(PAD_ZERO, SPACE_TOP, PAD_ZERO + PAD_PITCH, DOCK_TOP),
+                        TAB, COMMA, space(SIDE + PITCH, PAD_ZERO), spot(PAD_ZERO, SPACE_TOP, PAD_ZERO + PAD_PITCH, DOCK_TOP),
                         spot(PAD_ZERO + PAD_PITCH, SPACE_TOP, RIGHT, DOCK_TOP), ENTER,
                     ),
                 )
@@ -146,7 +152,10 @@ internal object HullGeometry {
                 UPPER.forEachIndexed { r, row -> add(cells(row, UPPER.getOrNull(r + 1)?.top ?: ROW_3)) }
                 // Whatever leads the row (Shift, or the symbol pages' page key) sits in the frame.
                 add(listOf(SHIFT) + cells(Row(LAST_ROW_COUNT, SIDE, ROW_3), SPACE_TOP) + DELETE)
-                add(listOf(TAB, COMMA, space(RIGHT - PITCH), PERIOD, ENTER))
+                add(
+                    if (hasQuote) listOf(TAB, COMMA, QUOTE, space(QUOTE.touch.right, PERIOD.touch.left), PERIOD, ENTER)
+                    else listOf(TAB, COMMA, space(COMMA.touch.right, PERIOD.touch.left), PERIOD, ENTER),
+                )
             }
             add(
                 dock.map { id ->

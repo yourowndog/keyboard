@@ -197,7 +197,7 @@ internal fun RowScope.HullSmartbar(
             val word = if (isPicking) "DONE" else name
             if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, word, appInk, maxWidth = 43f)
             squeezed(
-                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.title else "VOICE",
+                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
                 if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
             )
             if (shown == HullBarContent.LOOKS) swatches(style.look)
@@ -262,7 +262,7 @@ internal fun RowScope.HullSmartbar(
                     Box(
                         Modifier.weight(SWATCH_PITCH).fillMaxHeight()
                             .semantics { selected = look == style.look }
-                            .hullButton("${look.title} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
+                            .hullButton("${look.name} look", onDown = press("look"), onHold = { false }, onTap = { pick(look) }),
                     )
                 }
                 Box(
@@ -430,7 +430,7 @@ private fun HullPen.waveBar(i: Int, height: Float, color: Color) {
 private fun HullPen.listeningWave(wave: FloatArray) = wave.forEachIndexed { i, loudness ->
     // The far end fades down into the frame's round corner.
     val height = 2.5f + loudness * 29f * ((i + 1) / 6f).coerceAtMost(1f)
-    waveBar(i, height, if (height > 18f) paint.text else paint.listen)
+    waveBar(i, height, if (height > 18f) paint.text else paint.wave)
 }
 
 /** A light runs through the window while the words are on their way. */
@@ -471,6 +471,7 @@ private fun BarCanvas(
         val frame = paths.svg(HullFrame.FRAME)
         HullPen(this, scale, measurer, style).run {
             box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, paint.field)
+            edgeLight(frame, paths.svg(HullFrame.VOICE))
             if (isForeign && paint.isLight) fill(paths.svg(WINDOW), paint.corner)
             with(HullBoardArt) {
                 appCorner(
@@ -508,7 +509,7 @@ private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexe
 
 private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: Boolean) {
     val word = candidate?.text?.toString() ?: return
-    text(x, 35f, 21f, word, if (isPressed) paint.text else paint.side, Anchor.MIDDLE, maxWidth = 72f, face = sideFace)
+    text(x, 35f, 21f, word, if (isPressed) paint.text else paint.side, Anchor.MIDDLE, maxWidth = 72f)
 }
 
 /** The word space is about to commit; coral when that changes what was typed. */

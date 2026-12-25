@@ -3,14 +3,13 @@ package dev.patrickgold.florisboard.ime.text.keyboard.hull
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
@@ -19,9 +18,10 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
-import kotlin.math.PI
-import kotlin.math.tan
+import kotlin.math.roundToInt
 
 /** Builds px paths from design units. */
 internal class HullPaths(private val scale: HullScale) {
@@ -43,13 +43,11 @@ internal class HullPaths(private val scale: HullScale) {
     }
 
     /** SVG path data drawn around its own origin, [size] times as large, with that origin at ([x], [y]). */
-    fun around(data: String, x: Float, y: Float, size: Float, skew: Float = 0f): Path =
+    fun around(data: String, x: Float, y: Float, size: Float): Path =
         PathParser().parsePathString(data).toPath().apply {
             transform(Matrix().apply {
                 translate(scale.x(x), scale.y(y))
                 scale(scale.u * size, scale.u * size)
-                // Leans the drawing over by [skew] degrees.
-                if (skew != 0f) values[Matrix.SkewX] = values[Matrix.ScaleX] * tan(skew * PI.toFloat() / 180f)
             })
         }
 
@@ -74,8 +72,17 @@ internal class HullPen(
 ) {
     val paint get() = style.paint
     val dress get() = style.dress
-    val sideFace get() = style.type.sides
+    val type get() = style.type
     val paths by lazy(LazyThreadSafetyMode.NONE) { HullPaths(scale) }
+
+    /** The joints of the tiles a [HullDress.TILED] frame is laid in, four to a letter's width. */
+    val tiles by lazy(LazyThreadSafetyMode.NONE) {
+        val size = HullGeometry.PITCH / 4
+        paths.svg(
+            (0..40).joinToString("") { "M${it * size} 0V${HullGeometry.BOTTOM}" } +
+                (0..32).joinToString("") { "M0 ${it * size + 2}H${HullGeometry.WIDTH}" },
+        )
+    }
     private val u get() = scale.u
     @PublishedApi
     internal val canvas get() = scope.drawContext.canvas
@@ -85,22 +92,19 @@ internal class HullPen(
     fun stroke(path: Path, color: Color, width: Float = 1f) =
         scope.drawPath(path, color, style = Stroke(width * u))
 
-    /** A line with round joins, as wide as a halo needs. */
-    private fun halo(path: Path, width: Float) = scope.drawPath(
-        path, paint.halo, style = Stroke(width * u, join = StrokeJoin.Round, cap = StrokeCap.Square),
+    fun stroke(path: Path, brush: Brush, width: Float) = scope.drawPath(path, brush, style = Stroke(width * u))
+
+    /** [picture] over the keys' part of the sheet. */
+    fun picture(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
+        picture, dstOffset = IntOffset(0, scale.y(HullGeometry.KEYS_TOP).roundToInt()),
+        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(HullGeometry.KEYS_TOP)).roundToInt()),
+        alpha = alpha,
     )
 
     /** Only what falls inside [path]. */
     inline fun clipped(path: Path, draw: () -> Unit) {
         canvas.save()
         canvas.clipPath(path)
-        draw()
-        canvas.restore()
-    }
-
-    inline fun moved(dx: Float, dy: Float, draw: () -> Unit) {
-        canvas.save()
-        canvas.translate(dx * scale.u, dy * scale.u)
         draw()
         canvas.restore()
     }
@@ -127,8 +131,6 @@ internal class HullPen(
         anchor: Anchor = Anchor.START,
         maxWidth: Float = Float.POSITIVE_INFINITY,
         face: Face = Face.WORD,
-        /** Width of the outline that keeps the scene off the text, or 0 for none. */
-        halo: Float = 0f,
     ): Float {
         if (text.isEmpty()) return 0f
         var layout = measure(text, size, face)
@@ -147,12 +149,7 @@ internal class HullPen(
             Anchor.END -> layout.size.width.toFloat()
         }
         val at = Offset(left, scale.y(y + style.type.drop * size / LETTER_SIZE) - layout.firstBaseline)
-        val label = paint.labelHalo.takeIf { face == Face.WORD && color == paint.appInk }
-        if (halo > 0f || label != null) {
-            val width = if (halo > 0f) halo else LABEL_HALO
-            scope.drawText(layout, label ?: paint.halo, at, drawStyle = Stroke(width * u, join = StrokeJoin.Round))
-        }
-        scope.drawText(layout, color, at, drawStyle = Fill)
+        scope.drawText(layout, color, at)
         return layout.size.width / u
     }
 
@@ -160,18 +157,16 @@ internal class HullPen(
      * A digit or sign with its middle at ([x], [y]), [size] being its type size. Signs are drawn, in one
      * hand for all looks; digits, and signs without a drawing, are set in the look's face.
      */
-    fun sign(sign: String, x: Float, y: Float, size: Float, color: Color, halo: Float = 0f) {
+    fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
         val drawn = HullSigns.DRAWN[sign]
         if (drawn == null) {
             val baseline = y + size * style.type.digitMiddle
-            text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT, halo = halo)
+            text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT)
             return
         }
         // Drawn signs grow a little slower than type, or they turn into clubs.
         val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
-        val skew = if (sign in UPRIGHT) 0f else style.type.signSkew
-        val path = paths.around(drawn.path, x, y, k, skew)
-        if (halo > 0f) halo(path, halo + (drawn.stroke ?: 0f) * k)
+        val path = paths.around(drawn.path, x, y, k)
         if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
     }
 
@@ -185,12 +180,11 @@ internal class HullPen(
         maxWidth: Float,
         anchor: Anchor = Anchor.START,
         face: Face = Face.WORD,
-        halo: Float = 0f,
     ) {
         if (text.isEmpty()) return
         val squeeze = (maxWidth * u / measure(text, size, face).size.width).coerceIn(MIN_SQUEEZE, 1f)
         scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
-            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face, halo)
+            HullPen(this, scale, measurer, style).text(x, y, size, text, color, anchor, maxWidth / squeeze + SLACK, face)
         }
     }
 
@@ -217,10 +211,6 @@ internal class HullPen(
         const val MIN_SQUEEZE = 0.76f
         /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
         const val SLACK = 0.5f
-        const val LABEL_HALO = 5f
-
-        /** Signs that are slanted by themselves, or have nothing to slant. */
-        val UPRIGHT = setOf("/", ":")
 
         /** The type size that [HullType.drop] is given for. */
         const val LETTER_SIZE = 42f
@@ -235,6 +225,7 @@ internal object HullSigns {
     class Drawn(val path: String, val stroke: Float? = null)
 
     val DRAWN = mapOf(
+        ";" to Drawn("M-1.7 -4.5H1.7V-1.1H-1.7ZM-1.7 1.8H1.7V4.6L-.2 8H-2.4L-1.7 4.8Z"),
         "'" to Drawn("M-2.2 -5.5H2.2L1.4 5.5H-1.4Z"),
         "\"" to Drawn("M-5.6 -5.5H-1.4L-2.1 5.5H-4.9ZM1.4 -5.5H5.6L4.9 5.5H2.1Z"),
         "*" to Drawn("M0 -5.6V5.6M-4.9 -2.8L4.9 2.8M-4.9 2.8L4.9 -2.8", 2.5f),
