@@ -246,9 +246,9 @@ class HullTest {
     }
 
     @Test
-    fun `every look has its three pictures, if it has any`() {
+    fun `every look has its pictures, and no picture is left over`() {
         val folder = File("src/main/assets/ime/theme/org.florisboard.themes/looks")
-        val wanted = HullLook.entries.mapNotNull { it.picture }.flatMap { name -> (0..2).map { "$name$it.webp" } }
+        val wanted = HullLook.entries.flatMap { it.pictures }.map { "$it.webp" }
         assertEquals(wanted.sorted(), folder.list()!!.sorted())
     }
 
@@ -259,6 +259,19 @@ class HullTest {
         assertEquals(ids.size, unsettled(share = 1f, age = 0f))
         assertEquals(0, unsettled(share = 1f, age = SceneStir.LENGTH_MS))
         assertTrue(unsettled(share = 0.2f, age = 0f) in 1..12)
+    }
+
+    @Test
+    fun `the light follows the phone, and a phone that lies still asks for no frames`() {
+        fun hold(across: Float) = repeat(60) { HullTilt.update(across, along = 8f) }
+        hold(across = 0f)
+        assertEquals(0f, HullTilt.x, 0.02f)
+        hold(across = -9f)
+        assertEquals(1f, HullTilt.x, 0.02f)
+        val still = HullTilt.x to HullTilt.y
+        HullTilt.update(-9.01f, along = 8.01f)
+        assertEquals(still, HullTilt.x to HullTilt.y)
+        hold(across = 0f)
     }
 
     @Test

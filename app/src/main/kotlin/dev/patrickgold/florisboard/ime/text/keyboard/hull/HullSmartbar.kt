@@ -485,6 +485,14 @@ private fun BarCanvas(
             content()
         }
     }
+    // On its own, so that the light can move without setting any type again.
+    Canvas(Modifier.fillMaxSize().clipToBounds()) {
+        val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
+        HullPen(this, scale, measurer, style).run {
+            sheen(paths.svg(HullFrame.FRAME))
+            sheen(paths.svg(HullFrame.VOICE))
+        }
+    }
 }
 
 private fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
@@ -521,13 +529,6 @@ private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
         // A prediction for the next word: nothing is committed yet, so it isn't lit.
         suggestions.commits.isEmpty() -> paint.side
         else -> paint.text
-    }
-    if (paint.hasSlab && suggestions.willFix && !isPressed) {
-        // Measured by drawing it once: the block goes under the word that is then set on it.
-        val width = text(237.5f, 35f, 31f, word, color, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
-        box(237.5f - width / 2 - 7, 10f, 237.5f + width / 2 + 7, 39f, paint.live)
-        text(237.5f, 35f, 31f, word, paint.liveInk, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
-        return
     }
     text(237.5f, 35f, 31f, word, color, Anchor.MIDDLE, maxWidth = 122f, face = Face.LETTER)
 }

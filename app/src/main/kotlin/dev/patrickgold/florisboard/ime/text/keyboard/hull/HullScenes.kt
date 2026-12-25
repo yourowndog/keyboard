@@ -5,14 +5,18 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullScene.Companion.noise
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val W = HullGeometry.WIDTH
@@ -22,9 +26,23 @@ private const val BOTTOM = HullGeometry.BOTTOM
 /** The thin line between the letters and the space row, where a scene may say something. */
 private const val RULE = 278f
 
+/** There and back again, for light that drifts by itself. */
+private const val SWAY_S = 36f
+
+/** One place lit from the left, from above and from the right: the light follows the phone ([HullTilt]), and drifts a little. */
+private fun HullPen.lit(pictures: List<ImageBitmap>, now: SceneMoment) {
+    if (pictures.size < 2) return
+    val light = (HullTilt.x + 0.3f * sin(now.t / SWAY_S * 2 * PI.toFloat())).coerceIn(-1f, 1f)
+    val at = (light + 1) / 2 * (pictures.size - 1)
+    val first = min(at.toInt(), pictures.size - 2)
+    picture(pictures[first])
+    val share = at - first
+    if (share > 0.01f) picture(pictures[first + 1], share)
+}
+
 /**
- * A still picture whose light moves, very slowly: three renders of one place, faded into each other. The
- * pictures are darkest where the letters stand, so nothing needs to be drawn round the type.
+ * A still picture whose light moves with the phone. The pictures are darkest where the letters stand, so
+ * nothing needs to be drawn round the type.
  */
 internal class PictureScene(
     scale: HullScale,
@@ -36,27 +54,76 @@ internal class PictureScene(
 ) : HullScene(scale) {
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
-        if (pictures.isNotEmpty()) {
-            val at = (1 - sin(now.t / SWAY_S * 2 * PI.toFloat() + PI.toFloat() / 2)) / 2 * (pictures.size - 1)
-            val first = min(at.toInt(), pictures.size - 2)
-            picture(pictures[first])
-            val share = at - first
-            if (share > 0.01f) picture(pictures[first + 1], share)
-        }
+        lit(pictures, now)
         if (now.isPad) box(0f, TOP, W, BOTTOM, paint.field.copy(alpha = veil))
         crosshair(now, cross, isBlade)
     }
+}
+
+/**
+ * A flooded hall under a moon far too large. The sky lies behind the hall, and the two move apart as the
+ * phone is tilted, so that the screen is a window.
+ */
+internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitmap>) : HullScene(scale) {
+    override fun HullPen.draw(now: SceneMoment) {
+        box(0f, TOP, W, BOTTOM, paint.field)
+        if (pictures.size == 3) {
+            val (sky, hall, wave) = pictures
+            layer(sky, HullTilt.x * -10, HullTilt.y * 7)
+            val (dx, dy) = HullTilt.x * 5 to HullTilt.y * -2
+            layer(hall, dx, dy)
+            layer(wave, dx, dy, (1 + sin(now.t / WAVE_S * 2 * PI.toFloat())) / 2)
+        }
+        if (now.isPad) box(0f, TOP, W, BOTTOM, paint.field.copy(alpha = 0.5f))
+        crosshair(now, CROSS)
+    }
 
     private companion object {
-        /** There and back again. */
-        const val SWAY_S = 36f
+        /** From one state of the water to the other and back. */
+        const val WAVE_S = 7f
+        val CROSS = Color(0xFFFFC2D8)
     }
 }
 
-/** A ruler over the space bar. The tapped key's column lights up on it. */
+/**
+ * A ruler over the space bar, on which the tapped key's column lights up. Behind the letters a globe is
+ * etched into the black: it shows only where the light falls, and that depends on how the phone is held.
+ */
 internal class OpsScene(scale: HullScale) : HullScene(scale) {
+    private val etching = HullPaths(scale).svg(
+        buildString {
+            fun ring(x: Float, y: Float, rx: Float, ry: Float) = append("M${x - rx} ${y}A$rx $ry 0 1 0 ${x + rx} ${y}A$rx $ry 0 1 0 ${x - rx} ${y}Z")
+            ring(X, Y, R, R)
+            // Meridians and parallels.
+            for (i in 1..4) ring(X, Y, R * sin(i * PI.toFloat() / 10), R)
+            append("M$X ${Y - R}V${Y + R}")
+            for (i in -4..4) {
+                val a = i * PI.toFloat() / 10
+                val half = R * cos(a)
+                append("M${X - half} ${Y + R * sin(a)}H${X + half}")
+            }
+            // A scale around it, and the track of something in orbit.
+            for (i in 0 until 120) {
+                val a = i * PI.toFloat() / 60
+                val far = if (i % 10 == 0) R + 16 else R + 11
+                append("M${X + cos(a) * (R + 7)} ${Y + sin(a) * (R + 7)}L${X + cos(a) * far} ${Y + sin(a) * far}")
+            }
+            ring(X, Y, R + 92, 34f)
+            ring(X, Y, R + 98, 37f)
+        },
+    )
+
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
+        val x = W / 2 + HullTilt.x * 260 + 60 * sin(now.t / SWAY_S * 2 * PI.toFloat())
+        stroke(
+            etching,
+            Brush.linearGradient(
+                listOf(ETCHED, LIT, ETCHED),
+                start = Offset(scale.x(x - 150), scale.y(120f)), end = Offset(scale.x(x + 150), scale.y(210f)),
+            ),
+            0.9f,
+        )
         for (i in 0..RULED) {
             if (now.isPad) break
             val x = HullGeometry.PITCH * 1.5f + i * HullGeometry.PITCH / 5
@@ -68,14 +135,20 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
 
     private companion object {
         const val RULED = 35
+        const val X = W / 2
+        const val Y = 166f
+        const val R = 104f
+        val ETCHED = Color(0xFF0B1019)
+        val LIT = Color(0xFF3E6388)
         val TICK = Color(0xFF46536F)
     }
 }
 
-/** Shift lights: one thin row over the space bar that fills with the speed of the typing. */
-internal class RedlineScene(scale: HullScale) : HullScene(scale) {
+/** Black carbon, and shift lights: one thin row over the space bar that fills with the speed of the typing. */
+internal class RedlineScene(scale: HullScale, private val pictures: List<ImageBitmap>) : HullScene(scale) {
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
+        lit(pictures, now)
         val pitch = (RIGHT - LEFT) / LIGHTS
         val lit = (now.energy * LIGHTS).toInt()
         for (i in 0 until LIGHTS) {
@@ -101,18 +174,19 @@ internal class RedlineScene(scale: HullScale) : HullScene(scale) {
 }
 
 /**
- * A few strands of code, running down between the letters. The letters themselves are the show: they
- * decrypt into place when the board opens, when it has been quiet for a while, and for an instant after
- * they were typed ([drawOver]).
+ * Code that rains, and the letters are part of it: a drop that falls past a letter sets it looking for its
+ * shape for an instant. They also decrypt when the board opens, after a glitch, and when they were typed
+ * ([drawOver]). While somebody types, the rain leaves the letters alone.
  */
 internal class MatrixScene(scale: HullScale) : HullScene(scale) {
-    private val strands = Glyphs(KANA, 11f, SHADES, isMirrored = true)
-    private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER), isMirrored = false)
+    private val strands = Glyphs(KANA, 11.5f, SHADES, isMirrored = true, glows = true)
+    private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER, FLARE), isMirrored = false)
 
     /** Characters in a few shades, side by side in one picture. */
-    private inner class Glyphs(val characters: String, size: Float, shades: List<Color>, isMirrored: Boolean) {
-        private val width = (size * 1.1f * scale.u).toInt().coerceAtLeast(4)
-        private val height = (size * 1.2f * scale.u).toInt().coerceAtLeast(4)
+    private inner class Glyphs(val characters: String, size: Float, shades: List<Color>, isMirrored: Boolean, glows: Boolean = false) {
+        // Room for the glow around the first shade.
+        private val width = (size * (if (glows) 2.2f else 1.1f) * scale.u).toInt().coerceAtLeast(4)
+        private val height = (size * (if (glows) 2.2f else 1.2f) * scale.u).toInt().coerceAtLeast(4)
         private val atlas = Bitmap.createBitmap(width * characters.length, height * shades.size, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = android.graphics.Canvas(bitmap)
             val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -122,6 +196,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             }
             shades.forEachIndexed { s, shade ->
                 ink.color = shade.toArgb()
+                if (glows && s == 0) ink.setShadowLayer(size * 0.45f * scale.u, 0f, 0f, GLOW.toArgb()) else ink.clearShadowLayer()
                 characters.forEachIndexed { c, character ->
                     canvas.save()
                     canvas.translate((c + 0.5f) * width, (s + 0.5f) * height + ink.textSize * 0.36f)
@@ -146,55 +221,70 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
 
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
-        if (!now.isPad) for (column in COLUMNS) strand(column, now.t)
+        if (!now.isPad) for (column in 1..COLUMNS) strand(column, now.t)
         crosshair(now, paint.live)
     }
 
+    /** Where the drop in [column] is, and how fast it falls, or null while there is none. */
+    private fun drop(column: Int, t: Float): Pair<Float, Float>? {
+        val period = 5f + 4f * noise(column, 40)
+        val at = t / period + noise(column, 60)
+        val round = floor(at)
+        if (noise(column, 100 + round.toInt() % 977) > RAINING) return null
+        val speed = 95f + 75f * noise(column, 20)
+        return TOP - 10 + (at - round) * period * speed to speed
+    }
+
     private fun HullPen.strand(column: Int, t: Float) {
-        val x = column * HullGeometry.PITCH
-        val length = 7 + (noise(column, 20) * 5).toInt()
-        val span = ROWS + length + 4
-        val head = floor(t * (2 + noise(column, 40) * 2) + noise(column, 60) * span).toInt() % span
+        val (head, _) = drop(column, t) ?: return
+        val x = column * STEP
+        val length = 9 + (noise(column, 21) * 6).toInt()
+        val first = floor(head / ROW).toInt()
         for (k in 0 until length) {
-            val row = head - k
-            val y = 74 + row * ROW
-            if (row !in 0 until ROWS || isNearHint(x, y)) continue
+            val row = first - k
+            val y = row * ROW
+            if (y < TOP + 4 || y > LAST || isNearLetter(x, y, 17f) || isNearHint(x, y, 13f)) continue
             // Some characters change while they are lit.
-            val pick = noise(column * 31 + row, if (noise(column, row) > 0.8f) floor(t * 4).toInt() else 3)
-            val shade = if (isNearLetter(x, y)) BEHIND else min(3, ((1 - k / length.toFloat()) * 4).toInt())
+            val pick = noise(column * 31 + row, if (noise(column, row) > 0.7f) floor(t * 5).toInt() else 3)
+            val shade = if (k == 0) 0 else 1 + min(SHADES.size - 2, k * (SHADES.size - 1) / length)
             with(strands) { draw(pick, shade, x, y) }
         }
     }
 
     override fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) {
-        if (now.taps.isEmpty() && now.stir == null) return
+        val isQuiet = now.energy < 0.2f && now.taps.isEmpty()
         for (cap in letters) {
-            if (cap.key.isPressed || cap === HullHold.tab?.cap) continue
+            if (cap.key.isPressed || HullHold.tab != null) continue
             val seed = cap.row * 10 + cap.index
-            val typed = now.taps.lastOrNull { it.key === cap.spot.touch && it.ageMs < AFTER_TAP_MS }?.ageMs
-            val stirred = now.stir?.takeIf { it.reaches(seed) }?.ageMs
-            val age = typed ?: stirred ?: continue
             val x = cap.spot.visible.centerX
             val bottom = cap.spot.touch.bottom
+            val typed = now.taps.lastOrNull { it.key === cap.spot.touch && it.ageMs < AFTER_TAP_MS }?.ageMs
+            val stirred = now.stir?.takeIf { it.reaches(seed) }?.ageMs
+            val rained = if (isQuiet) drop((x / STEP).roundToInt(), now.t)?.let { (y, speed) -> (y - (bottom - 45)) / speed * 1000 } else null
+            val age = typed ?: stirred ?: rained?.takeIf { it in 0f..FLARE_MS } ?: continue
             box(x - 18, bottom - 56, x + 18, bottom - 9, paint.field)
-            with(ciphers) { draw(noise(seed, (age / CIPHER_MS).toInt() + 1), 0, x, bottom - 33) }
+            val isFlare = typed == null && stirred == null
+            with(ciphers) { draw(noise(seed, (age / CIPHER_MS).toInt() + 1), if (isFlare) 1 else 0, x, bottom - 33) }
         }
     }
 
     private companion object {
-        /** Midway between the letters of the outer rows, clear of the frame. */
-        val COLUMNS = listOf(2, 3, 6, 7, 8)
-        const val ROWS = 16
+        /** Half a key: every column runs through the letters of one or two rows and between those of the others. */
+        const val STEP = HullGeometry.PITCH / 2
+        const val COLUMNS = 19
         const val ROW = 12.5f
+        const val LAST = 270f
+        /** How many of the columns have a drop in them. */
+        const val RAINING = 0.62f
         const val KANA = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾂﾃﾅﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ"
         /** Dense ones only: nothing that looks like a sign on the keys. */
         const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
         const val CIPHER_MS = 55f
         const val AFTER_TAP_MS = 240f
-        const val BEHIND = 4
-        val SHADES = listOf(0xFF0A3516, 0xFF0E4A20, 0xFF13652C, 0xFF1C9A40, 0xFF07290F).map { Color(it) }
+        const val FLARE_MS = 230f
+        val SHADES = listOf(0xFFC9FFD6, 0xFF35D964, 0xFF1FA84A, 0xFF16752F, 0xFF0F4F21, 0xFF0A3516).map { Color(it) }
+        val GLOW = Color(0xFF39FF6A)
         val CIPHER = Color(0xFF1FBF4E)
-        fun isNearLetter(x: Float, y: Float) = isNearLetter(x, y, 17f)
-        fun isNearHint(x: Float, y: Float) = isNearHint(x, y, 17f)
+        val FLARE = Color(0xFFB9FFC9)
     }
 }

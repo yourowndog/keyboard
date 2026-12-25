@@ -47,7 +47,7 @@ enum class HullLook {
         }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = OpsScene(scale)
     },
-    /** Greys, and one red that means something: Enter, a fix, and the last shift lights. */
+    /** Greys on black carbon, and one red that means something: Enter, a fix, and the last shift lights. */
     REDLINE {
         override val type by lazy {
             HullType(
@@ -57,7 +57,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
-                num = Color(0xFFBDBDBD), sign = Color(0xFF8C8C8C), live = Color(0xFFFF2A1F),
+                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFF909090), live = Color(0xFFFF2A1F),
                 app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
                 line = Color(0xFF333333), spine = Color(0xFF5E5E5E), voice = Color(0xFF5E5E5E),
                 voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF6E6E6E), shiftInk = Color(0xFFFFFFFF),
@@ -70,7 +70,8 @@ enum class HullLook {
                 listen = Color(0xFFFF2A1F), work = Color(0xFFD9D9D9),
             )
         }
-        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = RedlineScene(scale)
+        override val pictures get() = List(3) { "carbon$it" }
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = RedlineScene(scale, pictures)
     },
     /** A terminal in green phosphor. Its letters decrypt into place, and a little code runs between them. */
     MATRIX {
@@ -94,7 +95,6 @@ enum class HullLook {
                 latch = Color(0xFF1FA84A), listen = Color(0xFF1FA84A), work = Color(0xFF7DFF9B),
                 shiftInk = Color(0xFFD8FFE0), cornerInk = Color(0xFFD8FFE0), deleteInk = Color(0xFFD8FFE0),
                 pasteInk = Color(0xFFD8FFE0),
-                hasSlab = true,
             )
         }
         override val dress get() = HullDress.PHOSPHOR
@@ -117,7 +117,7 @@ enum class HullLook {
                 tab = Color(0xFF12060A), tabInk = Color(0xFFD59A9A), space = Color(0xFF6A1624),
                 stop = Color(0xFFA02234), delete = Color(0xFF3A0F18), cell = Color(0xFF12060A),
                 cellInk = Color(0xFFF3D9D9), word = Color(0xFFD59A9A), nav = Color(0xFF1E0A0E),
-                navInk = Color(0xFFF3D9D9), paste = Color(0xFF4A0E1A), held = Color(0xFF2A0A10),
+                navInk = Color(0xFFF3D9D9), paste = Color(0xFF4A0E1A), held = Color(0xFF6B1522),
                 dim = Color(0xFF6E4A4C), dimHint = Color(0xFF4A2A2D), on = Color(0xFFFFF1F0),
                 latch = Color(0xFFB80A1C), listen = Color(0xFFB80A1C), work = Color(0xFF8C1626),
                 liveInk = Color(0xFFFFFFFF), shiftInk = Color(0xFFF3D9D9), cornerInk = Color(0xFFF3D9D9),
@@ -127,7 +127,7 @@ enum class HullLook {
             )
         }
         override val dress get() = HullDress.EDGED
-        override val picture get() = "silk"
+        override val pictures get() = List(3) { "silk$it" }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
             PictureScene(scale, pictures, veil = 0.5f, cross = Color(0xFFFF4A56), isBlade = true)
     },
@@ -156,11 +156,11 @@ enum class HullLook {
                 onInk = Color(0xFFFFFFFF), latchInk = Color(0xFFFFFFFF),
             )
         }
-        override val picture get() = "dial"
+        override val pictures get() = List(3) { "dial$it" }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
             PictureScene(scale, pictures, veil = 0.35f, cross = Color(0xFFC4321C))
     },
-    /** A flooded hall in a dream, dusk on one side and night on the other. The frame is laid in its tiles. */
+    /** A flooded hall in a dream, with a door that stands alone before a moon far too large. The frame is laid in its tiles. */
     VAPOR {
         override val type by lazy {
             HullType(
@@ -187,9 +187,9 @@ enum class HullLook {
             )
         }
         override val dress get() = HullDress.TILED
-        override val picture get() = "hall"
+        override val pictures get() = listOf("sky", "hall0", "hall1")
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
-            PictureScene(scale, pictures, veil = 0.5f, cross = Color(0xFFF08DB4))
+            DreamScene(scale, pictures)
     };
 
     internal abstract val type: HullType
@@ -198,10 +198,10 @@ enum class HullLook {
     /** What the solid parts are made of. */
     internal open val dress: HullDress get() = HullDress.PLAIN
 
-    /** The name of the pictures it stands on, in the theme's `looks` folder, or null for a plain field. */
-    internal open val picture: String? get() = null
+    /** The names of the pictures it stands on, in the theme's `looks` folder, if any. */
+    internal open val pictures: List<String> get() = emptyList()
 
-    /** What is behind the letters, with the [picture]s if it has any. */
+    /** What is behind the letters, with the [pictures] if it has any. */
     internal abstract fun scene(scale: HullScale, pictures: List<ImageBitmap>): HullScene
 
     /** The look after this one, for stepping through them. */
@@ -282,8 +282,6 @@ internal class HullPaint(
     val pasteOff: Color = side,
     /** The low bars of the wave while voice listens. */
     val wave: Color = listen,
-    /** The word that space will fix stands on a block of [live], instead of being set in it. */
-    val hasSlab: Boolean = false,
 ) {
     val isLight = field.luminance() > 0.5f
 }
@@ -316,13 +314,12 @@ internal class HullStyle(val look: HullLook, assets: AssetManager) {
     val letters = family(assets, type.letters)
     val digits = family(assets, type.digits)
 
-    /** The look's picture at three moments, or none. Read when the scene is made: only the board needs them. */
+    /** The look's pictures, or none. Read when the scene is made: only the board needs them. */
     val pictures: List<ImageBitmap> by lazy {
-        val name = look.picture ?: return@lazy emptyList()
         // A missing picture leaves the plain field.
         runCatching {
-            List(PICTURES) { i ->
-                assets.open("$LOOKS/$name$i.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+            look.pictures.map { name ->
+                assets.open("$LOOKS/$name.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
             }
         }.getOrDefault(emptyList())
     }
@@ -330,7 +327,6 @@ internal class HullStyle(val look: HullLook, assets: AssetManager) {
     private companion object {
         const val FONTS = "ime/theme/org.florisboard.themes/fonts"
         const val LOOKS = "ime/theme/org.florisboard.themes/looks"
-        const val PICTURES = 3
 
         /** The bundled face, or the system's sans where its file is missing. */
         fun family(assets: AssetManager, name: String): FontFamily = runCatching {

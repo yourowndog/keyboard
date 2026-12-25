@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import kotlinx.coroutines.delay
@@ -161,6 +162,7 @@ internal class SceneClock {
         try {
             while (true) {
                 val isMoving = BoardMotion.enabled && ValueAnimator.areAnimatorsEnabled()
+                HullTilt.isAwake = BoardLight.isWindowShown && isMoving
                 if (!BoardLight.isWindowShown || !isMoving) {
                     HullGlitch.seed = 0
                     delay(HIDDEN_POLL_MS)
@@ -187,13 +189,14 @@ internal class SceneClock {
                 if (HullGlitch.seed > GLITCH_STEPS) {
                     HullGlitch.seed = 0
                     glitchAt = now + nextGlitch()
-                    // Afterwards a few letters have to find their shape again.
-                    stir(now, share = 0.2f)
+                    // Afterwards some letters have to find their shape again.
+                    stir(now, share = 0.3f)
                 }
                 if (stir?.let { now - it.at > SceneStir.LENGTH_MS } == true) stir = null
                 frame++
                 if (now - activeAt > IDLE_MS && HullGlitch.seed == 0 && stir == null) {
                     // Asleep until the next key, or until the keyboard has been away and come back.
+                    HullTilt.isAwake = false
                     while (BoardLight.isWindowShown && BoardLight.tapSerial == seenTaps) {
                         withTimeoutOrNull(HIDDEN_POLL_MS) { snapshotFlow { BoardLight.tapSerial }.first { it != seenTaps } }
                     }
@@ -207,6 +210,7 @@ internal class SceneClock {
             }
         } finally {
             HullGlitch.seed = 0
+            HullTilt.isAwake = false
         }
     }
 
@@ -242,6 +246,10 @@ internal fun rememberSceneClock(style: HullStyle, isPreview: Boolean): SceneCloc
     val clock = remember { SceneClock() }
     val hasGlitch = style.dress == HullDress.PHOSPHOR
     LaunchedEffect(hasGlitch, isPreview) { if (!isPreview) clock.run(hasGlitch) }
+    if (!isPreview) {
+        val context = LocalContext.current
+        LaunchedEffect(context) { HullTilt.follow(context) }
+    }
     return clock
 }
 

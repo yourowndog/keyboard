@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -176,6 +177,9 @@ internal fun BoxWithConstraintsScope.HullBoard(
                 }
             }
         }
+        if (!isPreview) {
+            Canvas(Modifier.fillMaxSize()) { HullPen(this, scale, measurer, style).sheen(art.solids) }
+        }
     }
     if (held != null) {
         // Not clipped: over the top row the tab stands in the smart bar's window.
@@ -238,7 +242,6 @@ internal class HullCap(
     /** What the key looks like at rest, when it is part of the frame or a solid shape. */
     val rest: Path? = null,
     val color: Color = Color.Unspecified,
-    /** The colour this key ripples in when tapped, or null for the plain ones. */
 ) {
     enum class Kind { CHARACTER, PAGE, SPECIAL }
 }
@@ -302,6 +305,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 if (id != 0) add(cap(id, keyboard.arrangement[r][k], spots[r][k], r, k, row.size, look))
             }
         }
+    }
+
+    /** Everything solid, in one piece: what light glides over ([sheen]). */
+    val solids: Path = caps.fold(Path().apply { op(frame, voice, PathOperation.Union) }) { all, cap ->
+        val shape = cap.rest?.takeIf { cap.kind != HullCap.Kind.CHARACTER } ?: return@fold all
+        Path().apply { op(all, shape, PathOperation.Union) }
     }
 
     /** The keys that are letters, for a scene that passes in front of them. */
