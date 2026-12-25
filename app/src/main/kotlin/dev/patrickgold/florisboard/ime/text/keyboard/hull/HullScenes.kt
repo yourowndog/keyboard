@@ -117,30 +117,7 @@ internal class DreamScene(scale: HullScale, private val pictures: List<ImageBitm
  * etched into the black: it shows only where the light falls, and that depends on how the phone is held.
  */
 internal class OpsScene(scale: HullScale) : HullScene(scale) {
-    private val etching = HullPaths(scale).svg(
-        buildString {
-            // The sheet is stretched to the screen: this keeps the globe round.
-            val k = scale.sx / scale.sy
-            fun ring(rx: Float, ry: Float) = append("M${X - rx} ${Y}A$rx ${ry * k} 0 1 0 ${X + rx} ${Y}A$rx ${ry * k} 0 1 0 ${X - rx} ${Y}Z")
-            ring(R, R)
-            // Meridians and parallels.
-            for (i in 1..4) ring(R * sin(i * PI.toFloat() / 10), R)
-            append("M$X ${Y - R * k}V${Y + R * k}")
-            for (i in -4..4) {
-                val a = i * PI.toFloat() / 10
-                val half = R * cos(a)
-                append("M${X - half} ${Y + R * k * sin(a)}H${X + half}")
-            }
-            // A scale around it, and the track of something in orbit.
-            for (i in 0 until 120) {
-                val a = i * PI.toFloat() / 60
-                val far = if (i % 10 == 0) R + 16 else R + 11
-                append("M${X + cos(a) * (R + 7)} ${Y + sin(a) * (R + 7) * k}L${X + cos(a) * far} ${Y + sin(a) * far * k}")
-            }
-            ring(R + 92, 34f)
-            ring(R + 98, 37f)
-        },
-    )
+    private val etching = HullPaths(scale).svg(etching(scale))
 
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
@@ -162,13 +139,37 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
         crosshair(now, paint.num)
     }
 
-    private companion object {
-        const val RULED = 35
-        const val X = W / 2
-        const val Y = 166f
-        const val R = 104f
-        val ETCHED = Color(0xFF1B2C40)
-        val LIT = Color(0xFF3E6388)
+    internal companion object {
+        /** The globe as path data. */
+        fun etching(scale: HullScale) = buildString {
+            // The sheet is stretched to the screen: this keeps the globe round.
+            val k = scale.sx / scale.sy
+            fun ring(rx: Float, ry: Float) = append("M${X - rx} ${Y}A$rx ${ry * k} 0 1 0 ${X + rx} ${Y}A$rx ${ry * k} 0 1 0 ${X - rx} ${Y}Z")
+            ring(R, R)
+            // Meridians and parallels.
+            for (i in 1..4) ring(R * sin(i * PI.toFloat() / 10), R)
+            append("M$X ${Y - R * k}V${Y + R * k}")
+            for (i in -4..4) {
+                val a = i * PI.toFloat() / 10
+                val half = R * cos(a)
+                append("M${X - half} ${Y + R * k * sin(a)}H${X + half}")
+            }
+            // A scale around it, and the track of something in orbit.
+            for (i in 0 until 120) {
+                val a = i * PI.toFloat() / 60
+                val far = if (i % 10 == 0) R + 16 else R + 11
+                append("M${X + cos(a) * (R + 7)} ${Y + sin(a) * (R + 7) * k}L${X + cos(a) * far} ${Y + sin(a) * far * k}")
+            }
+            ring(R + 92, 34f)
+            ring(R + 98, 37f)
+        }
+
+        private const val RULED = 35
+        private const val X = W / 2
+        private const val Y = 166f
+        private const val R = 104f
+        private val ETCHED = Color(0xFF1B2C40)
+        private val LIT = Color(0xFF3E6388)
         val TICK = Color(0xFF46536F)
     }
 }

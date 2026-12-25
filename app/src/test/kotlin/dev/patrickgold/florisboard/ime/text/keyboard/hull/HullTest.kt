@@ -275,6 +275,16 @@ class HullTest {
     }
 
     @Test
+    fun `a board without any size can still be drawn`() {
+        for ((width, height) in listOf(1440f to 0f, 0f to 1000f, 0f to 0f)) {
+            val scale = HullScale(width, height)
+            assertTrue(scale.sx > 0f && scale.sy > 0f)
+            val data = OpsScene.etching(scale)
+            assertFalse("Infinity" in data || "NaN" in data, "$width x $height")
+        }
+    }
+
+    @Test
     fun `every look can be read`() {
         fun contrast(a: Color, b: Color): Float {
             val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
