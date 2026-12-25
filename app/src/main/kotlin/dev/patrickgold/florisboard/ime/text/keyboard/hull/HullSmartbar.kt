@@ -464,7 +464,7 @@ private fun BarCanvas(
     // The shapes run on into the board below, which draws its own part of them.
     Canvas(
         Modifier.fillMaxSize().clipToBounds()
-            .hullGlitch(style.paint.live, style.paint.text, top = 0f, bottom = HullGeometry.KEYS_TOP),
+            .hullGlitch(style.paint.live, style.paint.latch, top = 0f, bottom = HullGeometry.KEYS_TOP),
     ) {
         val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
         val paths = HullPaths(scale)

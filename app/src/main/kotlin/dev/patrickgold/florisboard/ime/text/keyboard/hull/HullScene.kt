@@ -93,7 +93,8 @@ internal abstract class HullScene(protected val scale: HullScale) {
         arm(1, 0, side, side + 9)
         val isTop = tap.key.top <= HullGeometry.KEYS_TOP
         val isBottom = tap.key.bottom > 270f
-        if (!isTop) arm(0, -1, 24f, 36f)
+        // On the middle row the line above would stand beside a sign, and make another one with it.
+        if (tap.key.top > 200f) arm(0, -1, 24f, 36f)
         if (!isBottom) arm(0, 1, 24f, if (isTop) 29f else 36f)
     }
 
@@ -295,8 +296,8 @@ private fun ContentDrawScope.drawTorn(seed: Int, scale: HullScale, bottom: Float
         if (abs(tear.dx) > HullGlitch.READABLE) {
             val left = HullScene.noise(i, seed + 5) * size.width * 0.7f
             val width = size.width * (0.1f + 0.25f * HullScene.noise(i, seed + 7))
-            val color = if (HullScene.noise(i, seed + 6) > 0.5f) ghost else bright
-            drawRect(color, Offset(left, scale.y(tear.top)), Size(width, 2.5f * scale.sy))
+            val color = if (HullScene.noise(i, seed + 6) > 0.6f) ghost else bright
+            drawRect(color, Offset(left, scale.y(tear.top)), Size(width, 1.5f * scale.sy))
         }
     }
 }

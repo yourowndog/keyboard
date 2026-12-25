@@ -141,7 +141,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
     val corner = HullLink.appColor
     Box(
         Modifier.fillMaxSize()
-            .hullGlitch(style.paint.live, style.paint.text, top = HullGeometry.KEYS_TOP, bottom = HullGeometry.BOTTOM),
+            .hullGlitch(style.paint.live, style.paint.latch, top = HullGeometry.KEYS_TOP, bottom = HullGeometry.BOTTOM),
     ) {
         // Only this layer is drawn again for every frame of the scene.
         Canvas(Modifier.fillMaxSize().clipToBounds()) {
@@ -581,7 +581,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                         now.shift == InputShiftState.CAPS_LOCK -> "CAPS"
                         else -> "SHIFT"
                     },
-                    ink(paint.shiftInk), maxWidth = 45f,
+                    ink(paint.shiftInk), maxWidth = 41f,
                 )
             }
             KeyCode.TAB -> squeezed(26f, 327f, LABEL, "TAB", ink(paint.tabInk), maxWidth = 34f)

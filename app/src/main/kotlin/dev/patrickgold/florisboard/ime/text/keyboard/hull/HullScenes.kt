@@ -115,7 +115,7 @@ internal class OpsScene(scale: HullScale) : HullScene(scale) {
 
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
-        val x = W / 2 + HullTilt.x * 260 + 60 * sin(now.t / SWAY_S * 2 * PI.toFloat())
+        val x = W / 2 + HullTilt.x * 260
         stroke(
             etching,
             Brush.linearGradient(
