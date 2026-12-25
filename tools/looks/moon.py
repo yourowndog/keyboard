@@ -106,8 +106,9 @@ col=mix(mth('MULTIPLY',rng(st.outputs['Distance'],.10,.03),rng(Z,.12,.4)),col,(1
 MC=(0.0,1.0,.115); k=math.sqrt(sum(a*a for a in MC)); MC=[a/k for a in MC]; RAD=math.radians(12.2)
 sb=N('ShaderNodeVectorMath'); sb.operation='SUBTRACT'; K(G,sb.inputs[0]); sb.inputs[1].default_value=MC
 ln=N('ShaderNodeVectorMath'); ln.operation='LENGTH'; K(sb.outputs[0],ln.inputs[0]); r=mth('DIVIDE',ln.outputs['Value'],2*math.sin(RAD/2))
-halo=mth('POWER',rng(r,3.0,.95,0,1,False),2.2); col=mix(mth('MULTIPLY',halo,.55),col,lin('#FFA6C4'))
+halo=mth('POWER',rng(r,3.0,.95,0,1,False),2.2); col=mix(mth('MULTIPLY',halo,.22),col,lin('#FFA6C4'))
 ma=N('ShaderNodeTexNoise'); ma.inputs['Scale'].default_value=6.5; ma.inputs['Detail'].default_value=5; ma.inputs['Roughness'].default_value=.5; K(G,ma.inputs['Vector'])
+col=mix(.42,col,lin('#3A2A78'))
 face=mix(rng(ma.outputs[0],.44,.56),lin('#FFD9D6'),lin('#D982B4'))
 face=mix(rng(Z,.30,-.02),face,lin('#FF8FA0'))
 col=mix(rng(r,1.0,.988),col,face)
