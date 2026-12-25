@@ -239,8 +239,10 @@ internal class HullScale(
     val top: Float = HullGeometry.KEYS_TOP,
     bottom: Float = HullGeometry.BOTTOM,
 ) {
-    val sx = width / HullGeometry.WIDTH
-    val sy = height / (bottom - top)
+    // Android may lay the keyboard out without any height for a moment. Counted as one px, so that what is
+    // drawn in proportion to these never comes out as infinite.
+    val sx = width.coerceAtLeast(1f) / HullGeometry.WIDTH
+    val sy = height.coerceAtLeast(1f) / (bottom - top)
     val u = min(sx, sy)
 
     fun x(x: Float) = x * sx
