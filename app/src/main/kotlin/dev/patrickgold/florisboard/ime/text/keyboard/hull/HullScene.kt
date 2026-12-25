@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import kotlinx.coroutines.delay
@@ -29,7 +30,21 @@ import kotlin.math.hypot
 import kotlin.random.Random
 
 /** A press on a character key: the middle of that key in design units, and how long ago it was. */
-internal class SceneTap(val x: Float, val y: Float, val ageMs: Float)
+internal class SceneTap(val key: HullBox, val ageMs: Float) {
+    val x get() = key.centerX
+    val y get() = (key.top + key.bottom) / 2
+}
+
+/** Letters losing their shape and finding it again: when a board opens, or a few of them after a while. */
+internal class SceneStir(private val seed: Int, private val share: Float, val ageMs: Float) {
+    /** Whether letter [id] is still looking for its shape. */
+    fun reaches(id: Int): Boolean =
+        HullScene.noise(id, seed + 7) < share && ageMs < LENGTH_MS * (0.35f + 0.65f * HullScene.noise(id, seed))
+
+    companion object {
+        const val LENGTH_MS = 480f
+    }
+}
 
 /** One frame of a scene. */
 internal class SceneMoment(
@@ -40,21 +55,52 @@ internal class SceneMoment(
     /** Oldest first. */
     val taps: List<SceneTap> = emptyList(),
     val isPad: Boolean = false,
+    val stir: SceneStir? = null,
 )
 
 /**
- * What moves on the field behind the letters. Each [HullLook] has its own, answers the keys that are
- * typed and the speed they are typed at, and never carries meaning that the board needs.
+ * What is on the field behind the letters. Each [HullLook] has its own. It stays quiet: people see this
+ * screen, and it never carries meaning that the board needs.
  *
  * A scene draws under the frame and the keys, which are textures of their own, so a frame of it costs
- * only the scene. Letters and signs have a halo ([HullPaint.halo]) that keeps it off them.
+ * only the scene.
  */
 internal abstract class HullScene(protected val scale: HullScale) {
-    protected val paths = HullPaths(scale)
-
     abstract fun HullPen.draw(now: SceneMoment)
 
+    /** What passes in front of the [letters], if anything. */
+    open fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) = Unit
+
+    /** Every look's answer to a tap: hair lines that close on the key, clear of the letters beside it. */
+    protected fun HullPen.crosshair(now: SceneMoment, color: Color, isBlade: Boolean = false) {
+        val tap = now.taps.lastOrNull()?.takeIf { it.ageMs < CROSS_MS } ?: return
+        val x = tap.x
+        val y = tap.y + if (now.isPad) 0f else 7f
+        val gap = (12 - tap.ageMs * 0.16f).coerceAtLeast(0f)
+        val half = if (isBlade) 1.2f else 0.75f
+        fun arm(dx: Int, dy: Int, near: Float, far: Float) {
+            val (l, t) = x + dx * (near + gap) to y + dy * (near + gap)
+            val (r, b) = x + dx * (far + gap) to y + dy * (far + gap)
+            if (isBlade) {
+                fill(paths.svg("M${l - dy * half} ${t - dx * half}L${l + dy * half} ${t + dx * half}L${r + dx * 3} ${b + dy * 3}Z"), color)
+            } else {
+                box(minOf(l, r) - half * abs(dy), minOf(t, b) - half * abs(dx), maxOf(l, r) + half * abs(dy), maxOf(t, b) + half * abs(dx), color)
+            }
+        }
+        // The number pad's keys are wider, and have nothing between them.
+        val side = if (now.isPad) 24f else 15f
+        arm(-1, 0, side, side + 9)
+        arm(1, 0, side, side + 9)
+        val isTop = tap.key.top <= HullGeometry.KEYS_TOP
+        val isBottom = tap.key.bottom > 270f
+        // On the middle row the line above would stand beside a sign, and make another one with it.
+        if (tap.key.top > 200f) arm(0, -1, 24f, 36f)
+        if (!isBottom) arm(0, 1, 24f, if (isTop) 29f else 36f)
+    }
+
     companion object {
+        private const val CROSS_MS = 240f
+
         /** The middles of the letters, and of the characters that holding them types. */
         val LETTERS: List<Pair<Float, Float>> = rowOf(10, 23.75f, 90f) + rowOf(9, 47.5f, 165f) + rowOf(7, 95f, 240f)
         val HINTS: List<Pair<Float, Float>> =
@@ -85,6 +131,14 @@ internal class SceneClock {
     private var energy = 0f
     private var taps = emptyList<BoardLight.Tap>()
 
+    private class Stir(val at: Long, val seed: Int, val share: Float)
+
+    private var stir: Stir? = null
+
+    private fun stir(now: Long, share: Float) {
+        stir = Stir(now, Random.nextInt(1000), share)
+    }
+
     /** Call it while drawing, not in the composition. */
     fun moment(scale: HullScale, art: HullBoardArt): SceneMoment {
         frame
@@ -92,9 +146,10 @@ internal class SceneClock {
         return SceneMoment(
             t, energy, taps.mapNotNull { tap ->
                 val key = art.characterAt(tap.x / scale.sx, tap.y / scale.sy + scale.top) ?: return@mapNotNull null
-                SceneTap(key.centerX, (key.top + key.bottom) / 2, (now - tap.at).toFloat())
+                SceneTap(key, (now - tap.at).toFloat())
             },
             art.isPad,
+            stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, it.share, (now - it.at).toFloat()) },
         )
     }
 
@@ -103,14 +158,18 @@ internal class SceneClock {
         var activeAt = last
         var seenTaps = BoardLight.tapSerial
         var glitchAt = last + nextGlitch()
+        // A board that opens decrypts into place.
+        if (hasGlitch) stir(last, share = 1f)
         try {
             while (true) {
                 val isMoving = BoardMotion.enabled && ValueAnimator.areAnimatorsEnabled()
+                HullTilt.isAwake = BoardLight.isWindowShown && isMoving
                 if (!BoardLight.isWindowShown || !isMoving) {
                     HullGlitch.seed = 0
                     delay(HIDDEN_POLL_MS)
                     last = SystemClock.uptimeMillis()
                     activeAt = last
+                    if (hasGlitch && isMoving && BoardLight.isWindowShown) stir(last, share = 1f)
                     continue
                 }
                 withFrameMillis { }
@@ -122,6 +181,7 @@ internal class SceneClock {
                     seenTaps += typed
                     activeAt = now
                     glitchAt = maxOf(glitchAt, now + GLITCH_IDLE_MS)
+                    stir = null
                 }
                 energy = energyAfter(energy, dt, typed)
                 t += dt * (1f + TYPING_SPEED_UP * energy)
@@ -130,10 +190,14 @@ internal class SceneClock {
                 if (HullGlitch.seed > GLITCH_STEPS) {
                     HullGlitch.seed = 0
                     glitchAt = now + nextGlitch()
+                    // Afterwards some letters have to find their shape again.
+                    stir(now, share = 0.3f)
                 }
+                if (stir?.let { now - it.at > SceneStir.LENGTH_MS } == true) stir = null
                 frame++
-                if (now - activeAt > IDLE_MS && HullGlitch.seed == 0) {
+                if (now - activeAt > IDLE_MS && HullGlitch.seed == 0 && stir == null) {
                     // Asleep until the next key, or until the keyboard has been away and come back.
+                    HullTilt.isAwake = false
                     while (BoardLight.isWindowShown && BoardLight.tapSerial == seenTaps) {
                         withTimeoutOrNull(HIDDEN_POLL_MS) { snapshotFlow { BoardLight.tapSerial }.first { it != seenTaps } }
                     }
@@ -142,11 +206,12 @@ internal class SceneClock {
                     continue
                 }
                 // A tap is answered at once, not at the next tick.
-                val pause = if (taps.isEmpty() && energy < 0.05f) CALM_FRAME_MS else BUSY_FRAME_MS
+                val pause = if (taps.isEmpty() && energy < 0.05f && stir == null) CALM_FRAME_MS else BUSY_FRAME_MS
                 withTimeoutOrNull(pause) { snapshotFlow { BoardLight.tapSerial }.first { it != seenTaps } }
             }
         } finally {
             HullGlitch.seed = 0
+            HullTilt.isAwake = false
         }
     }
 
@@ -165,8 +230,8 @@ internal class SceneClock {
         /** The glitch waits until typing has stopped for a moment, and any key ends it. */
         private const val GLITCH_IDLE_MS = 1_500L
         private const val GLITCH_STEP_MS = 60L
-        private const val GLITCH_STEPS = 4
-        private fun nextGlitch() = 3_500L + Random.nextLong(5_000L)
+        private const val GLITCH_STEPS = 3
+        private fun nextGlitch() = 6_000L + Random.nextLong(7_000L)
 
         private const val ENERGY_PER_KEY = 0.13f
         private const val ENERGY_FADE_S = 1.2f
@@ -182,6 +247,10 @@ internal fun rememberSceneClock(style: HullStyle, isPreview: Boolean): SceneCloc
     val clock = remember { SceneClock() }
     val hasGlitch = style.dress == HullDress.PHOSPHOR
     LaunchedEffect(hasGlitch, isPreview) { if (!isPreview) clock.run(hasGlitch) }
+    if (!isPreview) {
+        val context = LocalContext.current
+        LaunchedEffect(context) { HullTilt.follow(context) }
+    }
     return clock
 }
 
@@ -197,7 +266,7 @@ internal object HullGlitch {
     private val LOOSE = listOf(120f to 131f, 195f to 206f, 267f to 281f, 336f to 390f)
 
     /** What must stay readable moves no further than this. */
-    const val READABLE = 4f
+    const val READABLE = 2f
 
     fun tears(seed: Int, from: Float, to: Float): List<Tear> = buildList {
         var y = from
@@ -205,7 +274,7 @@ internal object HullGlitch {
         while (y < to) {
             val loose = LOOSE.firstOrNull { y >= it.first && y < it.second }
             val end = minOf(y + 6f + HullScene.noise(i, seed) * 26f, loose?.second ?: LOOSE.firstOrNull { it.first > y }?.first ?: to, to)
-            val reach = if (loose != null) 34f else READABLE
+            val reach = if (loose != null) 12f else READABLE
             add(Tear(y, end, if (HullScene.noise(i, seed + 40) > 0.35f) (HullScene.noise(i, seed + 80) * 2 - 1) * reach else 0f))
             y = end
             i++
@@ -227,8 +296,8 @@ private fun ContentDrawScope.drawTorn(seed: Int, scale: HullScale, bottom: Float
         if (abs(tear.dx) > HullGlitch.READABLE) {
             val left = HullScene.noise(i, seed + 5) * size.width * 0.7f
             val width = size.width * (0.1f + 0.25f * HullScene.noise(i, seed + 7))
-            val color = if (HullScene.noise(i, seed + 6) > 0.5f) ghost else bright
-            drawRect(color, Offset(left, scale.y(tear.top)), Size(width, 2.5f * scale.sy))
+            val color = if (HullScene.noise(i, seed + 6) > 0.6f) ghost else bright
+            drawRect(color, Offset(left, scale.y(tear.top)), Size(width, 1.5f * scale.sy))
         }
     }
 }

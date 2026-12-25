@@ -567,14 +567,14 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 description = stringRes(R.string.enum__hull_look__matrix__description),
             )
             entry(
-                key = HullLook.HOTROD,
-                label = stringRes(R.string.enum__hull_look__hotrod),
-                description = stringRes(R.string.enum__hull_look__hotrod__description),
+                key = HullLook.CRIMSON,
+                label = stringRes(R.string.enum__hull_look__crimson),
+                description = stringRes(R.string.enum__hull_look__crimson__description),
             )
             entry(
-                key = HullLook.DAYLIGHT,
-                label = stringRes(R.string.enum__hull_look__daylight),
-                description = stringRes(R.string.enum__hull_look__daylight__description),
+                key = HullLook.GENEVA,
+                label = stringRes(R.string.enum__hull_look__geneva),
+                description = stringRes(R.string.enum__hull_look__geneva__description),
             )
             entry(
                 key = HullLook.VAPOR,

@@ -100,10 +100,12 @@ class HullTest {
     }
 
     @Test
-    fun `space and the arrows stay centred, and retired keys are gone`() {
+    fun `the arrows stay centred, space covers where thumbs land, and retired keys are gone`() {
         val page = PAGES.getValue("letters")
         val middle = HullGeometry.WIDTH / 2
-        assertEquals(middle, spotOf(page, KeyCode.SPACE).centerX, 0.5f)
+        // Of 849 recorded presses of space, all but 2 were between 210 and 350.
+        val space = spotOf(page, KeyCode.SPACE)
+        assertTrue(space.left < 210f && space.right > 350f)
         assertEquals(middle, (spotOf(page, KeyCode.ARROW_LEFT).left + spotOf(page, KeyCode.ARROW_RIGHT).right) / 2, 0.5f)
         assertEquals(0f, spotOf(page, KeyCode.TAB).left)
         for (gone in listOf(KeyCode.MOVE_START_OF_LINE, KeyCode.MOVE_END_OF_LINE, '|'.code, KeyCode.VOICE_INPUT)) {
@@ -145,6 +147,17 @@ class HullTest {
     }
 
     @Test
+    fun `the quote key stands between the comma and space, and only beside the letters`() {
+        val page = PAGES.getValue("letters")
+        val quote = spotOf(page, '\''.code)
+        assertEquals(spotOf(page, ','.code).right, quote.left)
+        assertEquals(spotOf(page, KeyCode.SPACE).left, quote.right)
+        assertFalse('\''.code in PAGES.getValue("numbers").flatten())
+        assertEquals(listOf(';', '"', '?'), ",'.".map { HullHints.plain(it) })
+        assertEquals('%', HullHints.plain('a'))
+    }
+
+    @Test
     fun `digits make a dial pad with keys larger than a letter's`() {
         val page = PAGES.getValue("numbers")
         fun digit(c: Char) = spotOf(page, c.code)
@@ -163,7 +176,7 @@ class HullTest {
         assertNull(HullHints.plain('b'))
         assertNull(HullHints.shifted('l'))
 
-        val held = ('a'..'z').flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
+        val held = (('a'..'z') + listOf(',', '\'', '.')).flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
         val shown = PAGES.values.flatten().flatten().filter { it > 32 }.map { it.toChar() }
         val ascii = ('!'..'~').filter { !it.isLetter() }
         assertEquals(emptyList(), ascii - held.toSet() - shown.toSet())
@@ -233,6 +246,35 @@ class HullTest {
     }
 
     @Test
+    fun `every look has its pictures, and no picture is left over`() {
+        val folder = File("src/main/assets/ime/theme/org.florisboard.themes/looks")
+        val wanted = HullLook.entries.flatMap { it.pictures }.map { "$it.webp" }
+        assertEquals(wanted.sorted(), folder.list()!!.sorted())
+    }
+
+    @Test
+    fun `letters find their shape quickly, and at a time only some of them have to`() {
+        val ids = (0..2).flatMap { row -> (0..9).map { row * 10 + it } }
+        fun unsettled(share: Float, age: Float) = ids.count { SceneStir(3, share, age).reaches(it) }
+        assertEquals(ids.size, unsettled(share = 1f, age = 0f))
+        assertEquals(0, unsettled(share = 1f, age = SceneStir.LENGTH_MS))
+        assertTrue(unsettled(share = 0.2f, age = 0f) in 1..12)
+    }
+
+    @Test
+    fun `the light follows the phone, and a phone that lies still asks for no frames`() {
+        fun hold(across: Float) = repeat(60) { HullTilt.update(across, along = 8f) }
+        hold(across = 0f)
+        assertEquals(0f, HullTilt.x, 0.02f)
+        hold(across = -9f)
+        assertEquals(1f, HullTilt.x, 0.02f)
+        val still = HullTilt.x to HullTilt.y
+        HullTilt.update(-9.01f, along = 8.01f)
+        assertEquals(still, HullTilt.x to HullTilt.y)
+        hold(across = 0f)
+    }
+
+    @Test
     fun `every look can be read`() {
         fun contrast(a: Color, b: Color): Float {
             val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
@@ -245,10 +287,7 @@ class HullTest {
             check("letters", 10f, p.text, p.field)
             check("numbers", 4.5f, p.num, p.field)
             check("signs", 4.5f, p.sign, p.field)
-            // What moves behind them stays outside this outline.
-            check("letters in their outline", 10f, p.text, p.halo)
-            check("signs in their outline", 4.5f, p.sign, p.halo)
-            check("large digits", 4.5f, p.pad, p.halo)
+            check("large digits", 4.5f, p.pad, p.field)
             check("suggestions", 4.5f, p.side, p.field)
             check("held letter", 4f, p.heldInk, p.held)
             check("app name", 4f, p.appInk, p.app)
@@ -280,7 +319,9 @@ class HullTest {
     @Test
     fun `a stored look keeps its place when it was renamed`() {
         assertEquals(HullLook.MATRIX, HullLook.renamed("REACTOR"))
-        assertEquals(HullLook.HOTROD, HullLook.renamed("FURNACE"))
+        assertEquals(HullLook.CRIMSON, HullLook.renamed("FURNACE"))
+        assertEquals(HullLook.CRIMSON, HullLook.renamed("HOTROD"))
+        assertEquals(HullLook.GENEVA, HullLook.renamed("DAYLIGHT"))
         assertEquals(HullLook.VAPOR, HullLook.renamed("DEEP"))
         for (look in HullLook.entries) assertNull(HullLook.renamed(look.name))
     }

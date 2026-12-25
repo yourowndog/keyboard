@@ -1,11 +1,14 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import android.content.res.AssetManager
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
@@ -16,7 +19,7 @@ import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 
 /**
- * The hull board's looks. Each has its own paint, typefaces, dress and moving scene; where things are,
+ * The hull board's looks. Each has its own paint, typefaces, dress and scene; where things are,
  * and what a colour means, is the same in all of them.
  */
 enum class HullLook {
@@ -40,12 +43,11 @@ enum class HullLook {
                 navInk = Color(0xFFE4E7F0), paste = Color(0xFFA0A5BA), held = Color(0xFF535A6E),
                 dim = Color(0xFF535A6E), dimHint = Color(0xFF31384A), on = Color(0xFFFFFFFF),
                 latch = Color(0xFF38A9D6), listen = Color(0xFF38A9D6), work = Color(0xFFFF9A7E),
-                halo = Color(0xFF000000),
             )
         }
-        override fun scene(scale: HullScale) = OpsScene(scale)
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = OpsScene(scale)
     },
-    /** Greys, and one red that means something. */
+    /** Greys on black carbon, and one red that means something: Enter, a fix, and the last shift lights. */
     REDLINE {
         override val type by lazy {
             HullType(
@@ -55,23 +57,24 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
-                num = Color(0xFFBDBDBD), sign = Color(0xFF8C8C8C), live = Color(0xFFFF2A1F),
+                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFB0B0B0), live = Color(0xFFFF2A1F),
                 app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
-                line = Color(0xFF333333), spine = Color(0xFF5E5E5E), voice = Color(0xFF5E5E5E),
-                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF6E6E6E), shiftInk = Color(0xFFFFFFFF),
-                corner = Color(0xFFBDBDBD), tab = Color(0xFF5E5E5E), tabInk = Color(0xFFFFFFFF),
-                space = Color(0xFFF4F4F4), stop = Color(0xFF8C8C8C), delete = Color(0xFF6E6E6E),
+                line = Color(0xFF333333), spine = Color(0xFF4A4A4C), voice = Color(0xFF4A4A4C),
+                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF4A4A4C), shiftInk = Color(0xFFFFFFFF),
+                corner = Color(0xFFBDBDBD), tab = Color(0xFF3E3E40), tabInk = Color(0xFFFFFFFF),
+                space = Color(0xFFF4F4F4), stop = Color(0xFF8C8C8C), delete = Color(0xFF4A4A4C),
                 deleteInk = Color(0xFFFFFFFF), cell = Color(0xFF333333), cellInk = Color(0xFFFFFFFF),
                 word = Color(0xFFFFFFFF), nav = Color(0xFF4A4A4A), navInk = Color(0xFFFFFFFF),
                 paste = Color(0xFFF4F4F4), held = Color(0xFF5E5E5E), dim = Color(0xFF5E5E5E),
                 dimHint = Color(0xFF333333), on = Color(0xFFFFFFFF), latch = Color(0xFFFFFFFF),
                 listen = Color(0xFFFF2A1F), work = Color(0xFFD9D9D9),
-                halo = Color(0xFF000000),
             )
         }
-        override fun scene(scale: HullScale) = RedlineScene(scale)
+        override val sheen get() = HullSheen.SATIN
+        override val pictures get() = List(3) { "carbon$it" }
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = RedlineScene(scale, pictures)
     },
-    /** A terminal in green phosphor, with the code running down behind the letters. It glitches. */
+    /** A terminal in green phosphor. Its letters decrypt into place, and a little code runs between them. */
     MATRIX {
         override val type by lazy {
             HullType(
@@ -90,114 +93,124 @@ enum class HullLook {
                 cellInk = Color(0xFF7DFF9B), word = Color(0xFF7DFF9B), nav = Color(0xFF0A4A1B),
                 navInk = Color(0xFFD8FFE0), paste = Color(0xFF0F6B28), held = Color(0xFF0F6B28),
                 dim = Color(0xFF1C7A38), dimHint = Color(0xFF0F4A20), on = Color(0xFFD8FFE0),
-                latch = Color(0xFFD8FFE0), listen = Color(0xFF39FF6A), work = Color(0xFF7DFF9B),
+                latch = Color(0xFF1FA84A), listen = Color(0xFF1FA84A), work = Color(0xFF7DFF9B),
                 shiftInk = Color(0xFFD8FFE0), cornerInk = Color(0xFFD8FFE0), deleteInk = Color(0xFFD8FFE0),
-                pasteInk = Color(0xFFD8FFE0), halo = Color(0xFF000000),
-                hasSlab = true,
+                pasteInk = Color(0xFFD8FFE0),
             )
         }
         override val dress get() = HullDress.PHOSPHOR
-        override fun scene(scale: HullScale) = MatrixScene(scale)
+        override val sheen get() = HullSheen.Edge(Color(0xFFA8FFC0))
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = MatrixScene(scale)
     },
-    /** Candy apple red over black, flames, chrome and a gold pinstripe. */
-    HOTROD {
+    /** Black silk under one red light. */
+    CRIMSON {
         override val type by lazy {
             HullType(
-                words = "RacingSansOne-Regular", wordScale = 0.92f, letters = "RacingSansOne-Regular", letterScale = 0.92f,
-                signSkew = -10f,
+                words = "ChakraPetch-Bold", wordScale = 0.82f, letters = "ChakraPetch-Bold", letterScale = 0.86f,
             )
         }
         override val paint by lazy {
             HullPaint(
-                field = Color(0xFF050102), text = Color(0xFFFFFFFF), side = Color(0xFFFFB3B0),
-                num = Color(0xFFFFE9B0), sign = Color(0xFFFFE3DF), live = Color(0xFFFFC21A),
-                app = Color(0xFFC8001E), appInk = Color(0xFFFFFFFF), edge = Color(0xFFE9EEF2),
-                line = Color(0xFF8E0016), spine = Color(0xFFC8001E), voice = Color(0xFFC8001E),
-                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFFC8001E), corner = Color(0xFFC4CDD4),
-                tab = Color(0xFF1A0005), tabInk = Color(0xFFFFFFFF), space = Color(0xFFC4CDD4),
-                stop = Color(0xFFC8001E), delete = Color(0xFFC8001E), cell = Color(0xFF1A0005),
-                cellInk = Color(0xFFFFFFFF), word = Color(0xFFFFFFFF), nav = Color(0xFF8E0016),
-                navInk = Color(0xFFFFFFFF), paste = Color(0xFFC4CDD4), held = Color(0xFFFFFFFF),
-                dim = Color(0xFF8A4A50), dimHint = Color(0xFF5A1A22), on = Color(0xFFFFFFFF),
-                latch = Color(0xFFE9EEF2), listen = Color(0xFFFF3B30), work = Color(0xFFC4CDD4),
-                liveInk = Color(0xFF200004), shiftInk = Color(0xFFFFFFFF), cornerInk = Color(0xFF160003),
-                deleteInk = Color(0xFFFFFFFF), pasteInk = Color(0xFF160003), heldInk = Color(0xFF200004),
-                halo = Color(0xFF050102),
+                field = Color(0xFF050102), text = Color(0xFFFFF1F0), side = Color(0xFFC79C9C),
+                num = Color(0xFFFF6A6A), sign = Color(0xFFD59A9A), live = Color(0xFFE3061B),
+                app = Color(0xFF1E0A0E), appInk = Color(0xFFF3D9D9), edge = Color(0xFF7A0A16),
+                line = Color(0xFF4A0A12), spine = Color(0xFF1E0A0E), voice = Color(0xFF1E0A0E),
+                voiceInk = Color(0xFFF3D9D9), shift = Color(0xFF1E0A0E), corner = Color(0xFF1E0A0E),
+                tab = Color(0xFF12060A), tabInk = Color(0xFFD59A9A), space = Color(0xFF6A1624),
+                stop = Color(0xFFA02234), delete = Color(0xFF3A0F18), cell = Color(0xFF12060A),
+                cellInk = Color(0xFFF3D9D9), word = Color(0xFFD59A9A), nav = Color(0xFF1E0A0E),
+                navInk = Color(0xFFF3D9D9), paste = Color(0xFF4A0E1A), held = Color(0xFF6B1522),
+                dim = Color(0xFF6E4A4C), dimHint = Color(0xFF4A2A2D), on = Color(0xFFFFF1F0),
+                latch = Color(0xFFB80A1C), listen = Color(0xFFB80A1C), work = Color(0xFF8C1626),
+                liveInk = Color(0xFFFFFFFF), shiftInk = Color(0xFFF3D9D9), cornerInk = Color(0xFFF3D9D9),
+                deleteInk = Color(0xFFF3D9D9), pasteInk = Color(0xFFFFF1F0), heldInk = Color(0xFFFFFFFF),
+                onInk = Color(0xFF200004), latchInk = Color(0xFFFFFFFF), pad = Color(0xFFFFF1F0),
+                wave = Color(0xFFFF4A56),
             )
         }
-        override val title get() = "HOT ROD"
-        override val dress get() = HullDress.LACQUER
-        override fun scene(scale: HullScale) = HotrodScene(scale)
+        override val dress get() = HullDress.EDGED
+        override val sheen get() = HullSheen.Edge(Color(0xFFFF2A3C))
+        override val pictures get() = List(3) { "silk$it" }
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
+            PictureScene(scale, pictures, veil = 0.5f, cross = Color(0xFFFF4A56), isBlade = true)
     },
-    /** Ink on a light field, set in road sign letters. */
-    DAYLIGHT {
+    /** A silver watch dial: engine turned inside its ring, brushed outside, with a blued steel frame. */
+    GENEVA {
         override val type by lazy {
             HullType(
-                words = "BarlowCondensed-SemiBold", wordScale = 0.98f, letters = "Overpass-ExtraBold", letterScale = 0.82f,
+                words = "Jost-SemiBold", wordScale = 0.8f, letters = "Jost-SemiBold", letterScale = 0.9f, capitalScale = 0.92f,
             )
         }
         override val paint by lazy {
             HullPaint(
-                field = Color(0xFFDCE3E8), text = Color(0xFF0F1822), side = Color(0xFF465666),
-                num = Color(0xFF0B5CB8), sign = Color(0xFF465666), live = Color(0xFFE5381B),
-                liveInk = Color(0xFFFFFFFF), app = Color(0xFF54687B), appInk = Color(0xFFFFFFFF),
-                edge = Color(0xFF1D2C3C), line = Color(0xFFA9B7C3), spine = Color(0xFF8396A7),
-                voice = Color(0xFF54687B), voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF1D2C3C),
-                shiftInk = Color(0xFFFFFFFF), corner = Color(0xFF1D2C3C), cornerInk = Color(0xFFFFFFFF),
-                tab = Color(0xFF54687B), tabInk = Color(0xFFFFFFFF), space = Color(0xFF1D2C3C),
-                stop = Color(0xFF54687B), delete = Color(0xFF54687B), deleteInk = Color(0xFFFFFFFF),
-                cell = Color(0xFFA9B7C3), cellInk = Color(0xFF0F1822), word = Color(0xFF0F1822),
-                nav = Color(0xFF1D2C3C), navInk = Color(0xFFFFFFFF), paste = Color(0xFF1D2C3C),
-                pasteInk = Color(0xFFFFFFFF), held = Color(0xFF1D2C3C), heldInk = Color(0xFFFFFFFF),
-                dim = Color(0xFFA3B0BB), dimHint = Color(0xFFC2CCD4), on = Color(0xFF0B5CB8),
-                onInk = Color(0xFFFFFFFF), latch = Color(0xFF0B5CB8), latchInk = Color(0xFFFFFFFF),
-                listen = Color(0xFF0B5CB8), work = Color(0xFFE5381B),
-                halo = Color(0xFFDCE3E8),
+                field = Color(0xFFD0D6DC), text = Color(0xFF0E1A30), side = Color(0xFF3C4960),
+                num = Color(0xFF1A469C), sign = Color(0xFF3C4960), live = Color(0xFFC4321C),
+                app = Color(0xFF1B2A47), appInk = Color(0xFFEEF2F7), edge = Color(0xFF8FA0B8),
+                line = Color(0xFF1B2A47), spine = Color(0xFF1B2A47), voice = Color(0xFF1B2A47),
+                voiceInk = Color(0xFFEEF2F7), shift = Color(0xFF1B2A47), corner = Color(0xFF1B2A47),
+                tab = Color(0xFF33456A), tabInk = Color(0xFFEEF2F7), space = Color(0xFF1B2A47),
+                stop = Color(0xFF56698C), delete = Color(0xFF33456A), cell = Color(0xFFA9B4C4),
+                cellInk = Color(0xFF0E1A30), word = Color(0xFF0E1A30), nav = Color(0xFF1B2A47),
+                navInk = Color(0xFFEEF2F7), paste = Color(0xFF1B2A47), held = Color(0xFF1B2A47),
+                dim = Color(0xFF8C98A9), dimHint = Color(0xFFA9B4C4), on = Color(0xFF1A469C),
+                latch = Color(0xFF1A469C), listen = Color(0xFF1A469C), work = Color(0xFFC4321C),
+                liveInk = Color(0xFFFFFFFF), shiftInk = Color(0xFFEEF2F7), cornerInk = Color(0xFFEEF2F7),
+                deleteInk = Color(0xFFFFFFFF), pasteInk = Color(0xFFEEF2F7), heldInk = Color(0xFFFFFFFF),
+                onInk = Color(0xFFFFFFFF), latchInk = Color(0xFFFFFFFF),
             )
         }
-        override fun scene(scale: HullScale) = DaylightScene(scale)
+        override val sheen get() = HullSheen.BRUSHED
+        override val pictures get() = List(5) { "dial$it" }
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
+            PictureScene(scale, pictures, veil = 0.35f, cross = Color(0xFFC4321C))
     },
-    /** Vaporwave on Windows 95: the sun, the grid, palms, and grey bevelled buttons. */
+    /** A flooded hall in a dream, with a door that stands alone before a moon far too large. The frame is laid in its tiles. */
     VAPOR {
         override val type by lazy {
             HullType(
-                words = "Jersey15-Regular", wordScale = 1.1f, letters = "Tinos-Bold", letterScale = 0.98f,
-                digits = "Tinos-Bold", digitScale = 0.98f, sides = Face.LETTER,
+                words = "Jost-SemiBold", wordScale = 0.84f, letters = "Jost-SemiBold", letterScale = 0.9f, capitalScale = 0.92f,
             )
         }
         override val paint by lazy {
             HullPaint(
-                field = Color(0xFF160A45), text = Color(0xFFFFFFFF), side = Color(0xFFB4ABFF),
-                num = Color(0xFF01CDFE), sign = Color(0xFFFFFB96), live = Color(0xFFFF71CE),
-                app = Color(0xFF008080), appInk = Color(0xFFFFFFFF), edge = Color(0xFF000080),
-                line = Color(0xFF000080), spine = Color(0xFF008080), voice = Color(0xFF008080),
-                voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF008080), corner = Color(0xFFC0C0C0),
-                tab = Color(0xFFC0C0C0), tabInk = Color(0xFF000000), space = Color(0xFFC0C0C0),
-                stop = Color(0xFF808080), delete = Color(0xFFC0C0C0), cell = Color(0xFFC0C0C0),
-                cellInk = Color(0xFF000000), word = Color(0xFF000000), nav = Color(0xFFC0C0C0),
-                navInk = Color(0xFF000080), paste = Color(0xFFC0C0C0), held = Color(0xFFC0C0C0),
-                dim = Color(0xFF8E7FC0), dimHint = Color(0xFF6A56A8), on = Color(0xFFC0C0C0),
-                latch = Color(0xFF01CDFE), listen = Color(0xFF01CDFE), work = Color(0xFFFF71CE),
-                liveInk = Color(0xFF1B0033), shiftInk = Color(0xFFFFFFFF), cornerInk = Color(0xFF000000),
-                deleteInk = Color(0xFF000000), pasteInk = Color(0xFF000000), heldInk = Color(0xFF000000),
-                onInk = Color(0xFF000000), latchInk = Color(0xFF000033), pad = Color(0xFFFFFFFF),
-                pasteOff = Color(0xFF6A6A6A), halo = Color(0xFF160A45), labelHalo = Color(0xFF003C40),
+                field = Color(0xFF1E1746), text = Color(0xFFFFFFFF), side = Color(0xFFD9C8F2),
+                num = Color(0xFFD6F6FF), sign = Color(0xFFFFD9C2), live = Color(0xFFF08DB4),
+                app = Color(0xFF8F78B8), appInk = Color(0xFF140A30), edge = Color(0xFFFFD0B0),
+                line = Color(0xFF6E57A6), spine = Color(0xFF8F78B8), voice = Color(0xFF8F78B8),
+                voiceInk = Color(0xFF140A30), shift = Color(0xFF8F78B8), corner = Color(0xFF8F78B8),
+                tab = Color(0xFF6E58A0), tabInk = Color(0xFFFFF3EA), space = Color(0xFFC9B2E4),
+                stop = Color(0xFF6E58A0), delete = Color(0xFF6E58A0), cell = Color(0xFF4A3A82),
+                cellInk = Color(0xFFFFD9C2), word = Color(0xFFEADDF8), nav = Color(0xFF6E58A0),
+                navInk = Color(0xFFFFF3EA), paste = Color(0xFF8F78B8), held = Color(0xFF5A4796),
+                dim = Color(0xFF8D86BC), dimHint = Color(0xFF6E66A4), on = Color(0xFFFFF3EA),
+                latch = Color(0xFF6A9BCE), listen = Color(0xFF6A9BCE), work = Color(0xFFFFC7A6),
+                liveInk = Color(0xFF0E1238), shiftInk = Color(0xFF140A30), cornerInk = Color(0xFF140A30),
+                deleteInk = Color(0xFFFFF3EA), pasteInk = Color(0xFF140A30), heldInk = Color(0xFFFFFFFF),
+                onInk = Color(0xFF1E1240), latchInk = Color(0xFF0E1238), pasteOff = Color(0xFFB7A6DC),
+                wave = Color(0xFFA8E6FF),
             )
         }
-        override val dress get() = HullDress.WINDOWS
-        override fun scene(scale: HullScale) = VaporScene(scale)
+        override val dress get() = HullDress.TILED
+        override val sheen get() = HullSheen.Glaze
+        override val pictures get() = listOf("sky", "hall0", "hall1")
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
+            DreamScene(scale, pictures)
     };
 
-    /** Its name on the board. */
-    internal open val title get() = name
     internal abstract val type: HullType
     internal abstract val paint: HullPaint
 
     /** What the solid parts are made of. */
     internal open val dress: HullDress get() = HullDress.PLAIN
 
-    /** What moves behind the letters. */
-    internal abstract fun scene(scale: HullScale): HullScene
+    /** How the solid parts answer the light. */
+    internal open val sheen: HullSheen get() = HullSheen.POLISHED
+
+    /** The names of the pictures it stands on, in the theme's `looks` folder, if any. */
+    internal open val pictures: List<String> get() = emptyList()
+
+    /** What is behind the letters, with the [pictures] if it has any. */
+    internal abstract fun scene(scale: HullScale, pictures: List<ImageBitmap>): HullScene
 
     /** The look after this one, for stepping through them. */
     val next: HullLook get() = entries[(ordinal + 1) % entries.size]
@@ -208,7 +221,8 @@ enum class HullLook {
         /** The look that took the place of one with the stored [name], or null when that one still exists. */
         fun renamed(name: String): HullLook? = when (name) {
             "REACTOR" -> MATRIX
-            "FURNACE" -> HOTROD
+            "FURNACE", "HOTROD" -> CRIMSON
+            "DAYLIGHT" -> GENEVA
             "DEEP" -> VAPOR
             else -> null
         }
@@ -274,12 +288,8 @@ internal class HullPaint(
     val pad: Color = num,
     /** PASTE with nothing to paste. */
     val pasteOff: Color = side,
-    /** Drawn round letters, digits and signs, so that what moves behind them never touches them. */
-    val halo: Color,
-    /** The same round words on the frame, for a look with a pattern there. */
-    val labelHalo: Color? = null,
-    /** The word that space will fix stands on a block of [live], instead of being set in it. */
-    val hasSlab: Boolean = false,
+    /** The low bars of the wave while voice listens. */
+    val wave: Color = listen,
 ) {
     val isLight = field.luminance() > 0.5f
 }
@@ -299,10 +309,8 @@ internal class HullType(
     val digitMiddle: Float = 0.36f,
     /** How far type of a letter's size moves down, in design units. */
     val drop: Float = 0f,
-    /** The face of the suggestions beside the middle one. */
-    val sides: Face = Face.WORD,
-    /** Leans the drawn signs over, in degrees, to go with slanted letters. */
-    val signSkew: Float = 0f,
+    /** The size of capitals, for a face whose capitals are too wide for the keys. */
+    val capitalScale: Float = 1f,
 )
 
 /** A look, ready to draw with. */
@@ -314,8 +322,19 @@ internal class HullStyle(val look: HullLook, assets: AssetManager) {
     val letters = family(assets, type.letters)
     val digits = family(assets, type.digits)
 
+    /** The look's pictures, or none. Read when the scene is made: only the board needs them. */
+    val pictures: List<ImageBitmap> by lazy {
+        // A missing picture leaves the plain field.
+        runCatching {
+            look.pictures.map { name ->
+                assets.open("$LOOKS/$name.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+            }
+        }.getOrDefault(emptyList())
+    }
+
     private companion object {
         const val FONTS = "ime/theme/org.florisboard.themes/fonts"
+        const val LOOKS = "ime/theme/org.florisboard.themes/looks"
 
         /** The bundled face, or the system's sans where its file is missing. */
         fun family(assets: AssetManager, name: String): FontFamily = runCatching {
