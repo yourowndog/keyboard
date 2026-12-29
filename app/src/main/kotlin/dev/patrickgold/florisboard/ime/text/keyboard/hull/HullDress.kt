@@ -49,7 +49,7 @@ private fun HullPen.metal(path: Path): Brush {
     val on = path.getBounds().let { if (it.right <= corner.right + 1 && it.bottom <= corner.bottom + 1) corner else it }
     return Brush.linearGradient(
         0f to Color(0xFFF8EACB), 0.3f to Color(0xFFE2C795), 0.62f to Color(0xFFB99868), 0.78f to Color(0xFFD9BD8A), 1f to Color(0xFFA08052),
-        start = on.topLeft, end = Offset(on.left + on.width * 0.55f, on.bottom),
+        start = on.topLeft, end = Offset(if (on == corner) on.left else on.left + on.width * 0.55f, on.bottom),
     )
 }
 
