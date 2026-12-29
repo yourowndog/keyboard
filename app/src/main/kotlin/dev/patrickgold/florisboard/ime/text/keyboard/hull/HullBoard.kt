@@ -632,7 +632,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 else squeezed(13f, 377f, 30f, word, ink(paint.cornerInk), maxWidth = 50f)
             }
             KeyCode.ESCAPE -> word("ESC", cap.spot.touch.centerX, 30f)
-            KeyCode.CTRL -> word("CTRL", cap.spot.touch.centerX, 25f)
+            KeyCode.CTRL -> squeezed(cap.spot.touch.centerX, 373f, 16f, "CTRL", ink(paint.word), maxWidth = 27f, Anchor.MIDDLE)
             KeyCode.IME_UI_MODE_MEDIA -> sign(HullSigns.EMOJI, cap.spot.touch.centerX, DOCK_MIDDLE, DOCK_SIGN, ink(paint.word))
             KeyCode.CLIPBOARD_PASTE -> sign(
                 HullSigns.PASTE, cap.spot.touch.centerX, 365f, DOCK_SIGN, ink(if (isEmptyPaste) paint.pasteOff else paint.pasteInk),
