@@ -261,7 +261,13 @@ internal object HullSigns {
 
     class Drawn(val path: String, val stroke: Float? = null)
 
+    /** Not characters, but drawn in the same hand: what the dock's Emoji and Paste show. */
+    const val EMOJI = "emoji"
+    const val PASTE = "paste"
+
     val DRAWN = mapOf(
+        EMOJI to Drawn("M-6.6 0A6.6 6.6 0 1 0 6.6 0A6.6 6.6 0 1 0 -6.6 0ZM-2.4 -2.9V-.8M2.4 -2.9V-.8M-3.2 1.9C-1.9 4.1 1.9 4.1 3.2 1.9", 1.7f),
+        PASTE to Drawn("M-2.6 -5.2H-5.2V7H5.2V-5.2H2.6M-2.6 -7H2.6V-3.6H-2.6ZM-2.4 .6H2.4M-2.4 3.6H.8", 1.7f),
         ";" to Drawn("M-1.7 -4.5H1.7V-1.1H-1.7ZM-1.7 1.8H1.7V4.6L-.2 8H-2.4L-1.7 4.8Z"),
         "'" to Drawn("M-2.2 -5.5H2.2L1.4 5.5H-1.4Z"),
         "\"" to Drawn("M-5.6 -5.5H-1.4L-2.1 5.5H-4.9ZM1.4 -5.5H5.6L4.9 5.5H2.1Z"),

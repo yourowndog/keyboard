@@ -116,7 +116,7 @@ class HullTest {
     @Test
     fun `nothing under the space bar can delete, select or replace text`() {
         val safe = setOf(
-            '/'.code, '@'.code, ':'.code, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT,
+            '/'.code, '@'.code, ':'.code, '-'.code, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT,
             KeyCode.ARROW_RIGHT, KeyCode.IME_UI_MODE_MEDIA, KeyCode.ESCAPE,
         )
         for ((name, page) in PAGES) {
@@ -130,31 +130,52 @@ class HullTest {
     }
 
     @Test
-    fun `only a terminal has MOD, ESC and CTRL`() {
-        val special = setOf(KeyCode.TMUX_PREFIX, KeyCode.ESCAPE, KeyCode.CTRL)
+    fun `only a terminal has MOD and ESC, and every app has CTRL`() {
+        val special = setOf(KeyCode.TMUX_PREFIX, KeyCode.ESCAPE)
         for ((name, page) in PAGES) {
             val expected = if ("terminal" in name) special else emptySet()
             assertEquals(expected, page.last().toSet() intersect special, name)
+            assertTrue(KeyCode.CTRL in page.last(), name)
             assertEquals("terminal" !in name, KeyCode.IME_UI_MODE_MEDIA in page.last(), name)
         }
     }
 
     @Test
-    fun `slash, at, colon and paste stay where they are on every page`() {
-        for (id in listOf('/'.code, '@'.code, ':'.code, KeyCode.CLIPBOARD_PASTE, KeyCode.ARROW_LEFT)) {
-            assertEquals(1, PAGES.values.map { spotOf(it, id) }.toSet().size, "$id moves")
+    fun `the dock's signs, paste and CTRL stay where they are on every page`() {
+        val fixed = "/@:-'".map { it.code } + listOf(KeyCode.CLIPBOARD_PASTE, KeyCode.CTRL, KeyCode.ARROW_LEFT)
+        for (id in fixed) {
+            val places = PAGES.values.map { page -> HullGeometry.place(page)!!.last()[page.last().indexOf(id)].touch }
+            assertEquals(1, places.toSet().size, "$id moves")
         }
     }
 
     @Test
-    fun `the quote key stands between the comma and space, and only beside the letters`() {
+    fun `signs are where they were on the classic board`() {
         val page = PAGES.getValue("letters")
-        val quote = spotOf(page, '\''.code)
-        assertEquals(spotOf(page, ','.code).right, quote.left)
-        assertEquals(spotOf(page, KeyCode.SPACE).left, quote.right)
-        assertFalse('\''.code in PAGES.getValue("numbers").flatten())
-        assertEquals(listOf(';', '"', '?'), ",'.".map { HullHints.plain(it) })
+        // Across: the middle of Sam's recorded taps on each key from September to December 2026, and where 5 and 95
+        // of 100 of them end, on the hull's sheet. The dash stood above the slash there, so only one of the two can match.
+        val taps = mapOf(
+            ',' to listOf(90f, 105f, 122f), '.' to listOf(362f, 376f, 390f), '\'' to listOf(384f, 395f, 406f),
+            '/' to listOf(330f, 343f, 358f), '@' to listOf(122f, 133f, 142f),
+        )
+        for ((sign, places) in taps) {
+            val key = spotOf(page, sign.code)
+            for (x in places) assertTrue(x >= key.left && x < key.right, "$sign at $x")
+        }
+        val space = spotOf(page, KeyCode.SPACE)
+        assertEquals(spotOf(page, ','.code).right, space.left)
+        assertEquals(spotOf(page, '.'.code).left, space.right)
+        // Under the full stop; and Emoji is on the left.
+        assertEquals(spotOf(page, '.'.code).bottom, spotOf(page, '\''.code).top)
+        assertTrue(spotOf(page, KeyCode.IME_UI_MODE_MEDIA).right < spotOf(page, '@'.code).right)
+    }
+
+    @Test
+    fun `marks have their hints, and a few have a second one to slide to`() {
+        assertEquals(listOf(';', '?', '"', '~'), ",.'-".map { HullHints.plain(it) })
         assertEquals('%', HullHints.plain('a'))
+        assertEquals(listOf('!', '!', '_'), "q.-".map { HullHints.second(it) })
+        assertNull(HullHints.second('w'))
     }
 
     @Test
@@ -176,7 +197,7 @@ class HullTest {
         assertNull(HullHints.plain('b'))
         assertNull(HullHints.shifted('l'))
 
-        val held = (('a'..'z') + listOf(',', '\'', '.')).flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
+        val held = (('a'..'z') + listOf(',', '\'', '.', '-')).flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
         val shown = PAGES.values.flatten().flatten().filter { it > 32 }.map { it.toChar() }
         val ascii = ('!'..'~').filter { !it.isLetter() }
         assertEquals(emptyList(), ascii - held.toSet() - shown.toSet())
@@ -309,6 +330,8 @@ class HullTest {
             check("PASTE", 4f, p.pasteInk, p.paste)
             check("PASTE with nothing to paste", 2.8f, p.pasteOff, p.cell)
             check("EMOJI", 4f, p.word, p.cell)
+            check("signs in the dock", 4f, p.cellInk, p.cell)
+            check("hints in the dock", 3f, p.sign, p.cell)
             check("Enter", 4f, p.liveInk, p.live)
             check("a pressed key", 4f, p.onInk, p.on)
             check("listening", 4f, p.liveInk, p.listen)

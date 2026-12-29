@@ -343,9 +343,9 @@ class PopupUiController(
         val upperRowY = extRenderInfo.bounds.bottom - extRenderInfo.elemHeight - key.visibleBounds.top
 
         // Check if out of boundary on y-axis: allow one element height of slack above the strip,
-        // and most of the key below it.
+        // and the key below it, as far down as it can be hit.
         val topLimit = minOf(extRenderInfo.bounds.top - key.visibleBounds.top, 0.0f) - extRenderInfo.elemHeight
-        if (y < topLimit || y > 0.9f * key.visibleBounds.height) {
+        if (y < topLimit || y > maxOf(0.9f * key.visibleBounds.height, key.touchBounds.bottom - key.visibleBounds.top)) {
             return false
         }
 

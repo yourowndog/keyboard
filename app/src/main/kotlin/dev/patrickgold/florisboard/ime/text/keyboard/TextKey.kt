@@ -46,6 +46,8 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
     var computedNumberHint: KeyData? = null
     /** The hint that stands in for [computedSymbolHint] while Shift is on: a digit on `qwertyuiop`. */
     var computedShiftHint: KeyData? = null
+    /** Another character beside the hint, for a finger that slides aside while holding. Only the hull has these. */
+    var computedSecondHint: KeyData? = null
     var computedHintData: KeyData = TextKeyData.UNSPECIFIED
 
     // This should exclusively be set and used by the TextKeyboardLayout
@@ -169,6 +171,7 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
                         KeyVariation.ALL
                     )?.get(symbolHint.label)
                 hintSpecificPopupSet?.let { computedPopups.mergeSymbolHint(it, evaluator) }
+                computedSecondHint?.takeIf { it.code != symbolHint.code }?.let { computedPopups.relevant.add(it) }
             }
         }
         val numericHint = computedNumberHint

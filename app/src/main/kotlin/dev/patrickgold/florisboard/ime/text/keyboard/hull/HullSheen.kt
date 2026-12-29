@@ -39,8 +39,9 @@ internal sealed interface HullSheen {
         /** Where words and signs stand on the frame, in design units: a hard line goes out under them. */
         private val LABELS = listOf(
             Rect(8f, 24f, 56f, 43f), Rect(417f, 24f, 473f, 43f), Rect(8f, 254f, 54f, 273f), Rect(24f, 311f, 62f, 330f),
-            Rect(5f, 352f, 62f, 381f), Rect(108f, 353f, 131f, 381f), Rect(154f, 353f, 179f, 381f), Rect(301f, 353f, 317f, 381f),
-            Rect(341f, 354f, 395f, 378f), Rect(410f, 354f, 468f, 378f), Rect(418f, 230f, 439f, 250f), Rect(420f, 294f, 458f, 321f),
+            Rect(5f, 352f, 62f, 381f), Rect(83f, 354f, 107f, 380f), Rect(123f, 354f, 146f, 380f), Rect(166f, 354f, 177f, 380f),
+            Rect(293f, 347f, 322f, 372f), Rect(335f, 353f, 352f, 381f), Rect(378f, 347f, 403f, 378f), Rect(415f, 352f, 435f, 379f),
+            Rect(446f, 357f, 473f, 376f), Rect(418f, 230f, 439f, 250f), Rect(420f, 294f, 458f, 321f),
         )
         private const val SHADE_SIZE = 2f
         val shade by lazy {
