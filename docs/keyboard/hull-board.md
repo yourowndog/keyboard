@@ -1,7 +1,7 @@
 # The Hull Board
 
 > Status: Canonical
-> Last verified: 2026-12-25
+> Last verified: 2026-12-29
 
 `BoardShape.HULL` is the default Coding board. Letters are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
@@ -85,11 +85,18 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 - **Delete** has a head with a cross and two bars behind it, which light up one by one as the repeat runs or a delete swipe grows.
 - **Space** shows dots during a delete swipe or a cursor slide. Holding it does nothing more: on the
   other boards it hides the modifier rows, and this board is not a hull without its dock.
-- **Marks.** Beside the space bar: comma (hold for `;`), quote (hold for `"`) and full stop (hold for `?`). The quote key
-  took the left fifth of the space bar, where 2 of 849 recorded presses landed.
-- **Dock:** 123, `/`, `@`, left, right, `:`, EMOJI, PASTE. Holding EMOJI or PASTE opens the clipboard.
-  PASTE is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123, and
-  ESC and CTRL take EMOJI's place. Elsewhere hold Shift for Ctrl and slide it left for Escape.
+- **Two characters on one hold.** Q, the full stop and the dash have a second one (`HullHints.second`): the tab has two
+  halves, and sliding inwards while holding takes the other. Q gives `1`, slid right `!`. The full stop gives `?`, slid left
+  `!`, which is where Sam's thumb went for both on the classic board. The dash gives `~`, slid left `_`. The hints
+  on the key stand in the order of the slide.
+- **Marks.** Left of the space bar the comma (hold for `;`), right of it the full stop.
+- **Dock:** 123, Emoji, `@`, `:`, left, right, `-`, `/`, `'` (hold for `"`), Paste, CTRL. Holding Emoji or Paste opens the
+  clipboard. Paste is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123 and ESC takes
+  Emoji's place. Elsewhere hold Shift and slide it left for Escape.
+- **Why the marks are where they are.** The classic board (`qwerty_wide_mod`) had two rows under the space bar, and Sam's
+  hands know it. The dock is both in one row: each sign has the column it had there. Of Sam's taps on that board, September to
+  December 2026, moved onto this one: comma 99%, full stop 99%, `/` 99%, `'` 97%, `@` 98% land on the same sign. `-` and `:`
+  stood above `/` and `@`, so they had to move aside. Check with `HullTest` before moving any of them.
 
 Never put a key under the space bar that can delete or select text. Most stray space taps land
 there, and SEL ALL in that place cost Sam text. `HullTest` guards it.
