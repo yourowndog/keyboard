@@ -67,8 +67,10 @@ internal object HullGeometry {
     private val HIDDEN = HullBox(0f, 0f, 0f, 0f).let { HullSpot(it, it) }
 
     private val TAB = spot(0f, SPACE_TOP, SIDE, DOCK_TOP)
-    private val COMMA = spot(SIDE, SPACE_TOP, SIDE + PITCH, DOCK_TOP)
-    private val QUOTE = spot(SIDE + PITCH, SPACE_TOP, SIDE + PITCH * 2, DOCK_TOP)
+
+    /** As far as Sam's recorded commas reach, and left of every recorded press of space. */
+    private const val COMMA_RIGHT = 128f
+    private val COMMA = spot(SIDE, SPACE_TOP, COMMA_RIGHT, DOCK_TOP)
     private val PERIOD = spot(RIGHT - PITCH, SPACE_TOP, RIGHT, DOCK_TOP)
     private val ENTER = spot(RIGHT, SPACE_TOP, WIDTH, DOCK_TOP)
     private fun space(left: Float, right: Float) = spot(left, SPACE_TOP, right, DOCK_TOP)
@@ -76,21 +78,29 @@ internal object HullGeometry {
     /** The page key, 123 or ABC, wherever the keys below say it is. */
     private val PAGE_KEYS = setOf(KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS)
 
-    /** The dock's keys that are the same in every app. */
+    /** Where the page key ends and Emoji, or Escape, begins. */
+    private const val PAGE_RIGHT = 74f
+    private val CORNER = dock(PAGE_RIGHT, 116f)
+
+    /**
+     * The dock's keys that are the same in every app. The classic board had two rows here, and this is both in
+     * one: every sign stands in the column its key had there, by the places of Sam's recorded taps. The quote is
+     * under the full stop, the slash left of it, and @ left of the arrows. The dash was above the slash; it can't
+     * be here, so it stands beside it.
+     */
     private val DOCK = mapOf(
-        '/'.code to dock(PITCH * 2, PITCH * 3),
-        '@'.code to dock(PITCH * 3, PITCH * 4),
+        '@'.code to dock(116f, 153f),
+        ':'.code to dock(153f, PITCH * 4),
         KeyCode.ARROW_LEFT to dock(PITCH * 4, PITCH * 5),
         KeyCode.ARROW_RIGHT to dock(PITCH * 5, PITCH * 6),
-        ':'.code to dock(PITCH * 6, PITCH * 7),
-        KeyCode.CLIPBOARD_PASTE to dock(RIGHT, WIDTH),
+        '-'.code to dock(PITCH * 6, 325f),
+        '/'.code to dock(325f, 362f),
+        '\''.code to dock(362f, 407f),
+        KeyCode.CLIPBOARD_PASTE to dock(407f, 443f),
+        KeyCode.CTRL to dock(443f, WIDTH),
     )
-    private val TEXT_DOCK = mapOf(KeyCode.IME_UI_MODE_MEDIA to dock(PITCH * 7, RIGHT))
-    private val TERMINAL_DOCK = mapOf(
-        KeyCode.TMUX_PREFIX to dock(0f, 40f),
-        KeyCode.ESCAPE to dock(PITCH * 7, 367f),
-        KeyCode.CTRL to dock(367f, RIGHT),
-    )
+    private val TEXT_DOCK = mapOf(KeyCode.IME_UI_MODE_MEDIA to CORNER)
+    private val TERMINAL_DOCK = mapOf(KeyCode.TMUX_PREFIX to dock(0f, 40f), KeyCode.ESCAPE to CORNER)
     private val SHIFT = spot(0f, ROW_3, SIDE, SPACE_TOP)
     private val DELETE = spot(RIGHT, ROW_3, WIDTH, SPACE_TOP)
 
@@ -112,14 +122,10 @@ internal object HullGeometry {
         val isPad = isPad(rows)
         if (rows.size != 5) return null
         val (last, space, dock) = rows.takeLast(3)
-        // Beside the letters stands a quote key. Of Sam's space presses 2 in 849 fell that far to the left.
-        val hasQuote = '\''.code in space
-        val sizes = if (isPad) listOf(8, 8, 7, 6, DOCK_COUNT) else listOf(10, 9, 9, if (hasQuote) 6 else 5, DOCK_COUNT)
+        val sizes = if (isPad) listOf(8, 8, 7, 6, DOCK_COUNT) else listOf(10, 9, 9, 5, DOCK_COUNT)
         if (rows.map { it.size } != sizes) return null
         val lower = if (isPad) {
             listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '0'.code, '.'.code, KeyCode.ENTER)
-        } else if (hasQuote) {
-            listOf(KeyCode.TAB, ','.code, '\''.code, KeyCode.SPACE, '.'.code, KeyCode.ENTER)
         } else {
             listOf(KeyCode.TAB, ','.code, KeyCode.SPACE, '.'.code, KeyCode.ENTER)
         }
@@ -144,7 +150,7 @@ internal object HullGeometry {
                 )
                 add(
                     listOf(
-                        TAB, COMMA, space(SIDE + PITCH, PAD_ZERO), spot(PAD_ZERO, SPACE_TOP, PAD_ZERO + PAD_PITCH, DOCK_TOP),
+                        TAB, COMMA, space(COMMA_RIGHT, PAD_ZERO), spot(PAD_ZERO, SPACE_TOP, PAD_ZERO + PAD_PITCH, DOCK_TOP),
                         spot(PAD_ZERO + PAD_PITCH, SPACE_TOP, RIGHT, DOCK_TOP), ENTER,
                     ),
                 )
@@ -152,16 +158,13 @@ internal object HullGeometry {
                 UPPER.forEachIndexed { r, row -> add(cells(row, UPPER.getOrNull(r + 1)?.top ?: ROW_3)) }
                 // Whatever leads the row (Shift, or the symbol pages' page key) sits in the frame.
                 add(listOf(SHIFT) + cells(Row(LAST_ROW_COUNT, SIDE, ROW_3), SPACE_TOP) + DELETE)
-                add(
-                    if (hasQuote) listOf(TAB, COMMA, QUOTE, space(QUOTE.touch.right, PERIOD.touch.left), PERIOD, ENTER)
-                    else listOf(TAB, COMMA, space(COMMA.touch.right, PERIOD.touch.left), PERIOD, ENTER),
-                )
+                add(listOf(TAB, COMMA, space(COMMA.touch.right, PERIOD.touch.left), PERIOD, ENTER))
             }
             add(
                 dock.map { id ->
                     when (id) {
                         0 -> HIDDEN
-                        in PAGE_KEYS -> dock(if (isTerminal) 40f else 0f, PITCH * 2)
+                        in PAGE_KEYS -> dock(if (isTerminal) 40f else 0f, PAGE_RIGHT)
                         else -> dockSpots[id] ?: return null
                     }
                 },
@@ -169,8 +172,8 @@ internal object HullGeometry {
         }
     }
 
-    /** Ten dock keys in the layout file, of which an app shows eight, or all ten in a terminal. */
-    private const val DOCK_COUNT = 10
+    /** Dock keys in the layout file. MOD is only there in a terminal. */
+    private const val DOCK_COUNT = 12
 
     /** Whether these are the ids of the page with the number pad. */
     fun isPad(rows: List<List<Int>>): Boolean = rows.firstOrNull()?.getOrNull(4) == '1'.code

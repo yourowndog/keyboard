@@ -82,8 +82,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
     keyboard: TextKeyboard,
     evaluator: ComputingEvaluator,
     isPreview: Boolean,
-    /** Whether the held key has gone over to its other character. */
-    isHoldTaken: () -> Boolean,
+    /** The character that letting go of a held key types, once the hold counts, or null before that. */
+    takenHold: (TextKey) -> Int?,
     longPressDelay: Int,
 ) {
     val density = LocalDensity.current
@@ -184,7 +184,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
     if (held != null) {
         // Not clipped: over the top row the tab stands in the smart bar's window.
         Canvas(Modifier.fillMaxSize()) {
-            with(art) { HullPen(this@Canvas, scale, measurer, style).heldKey(held, HullHold.charge, isHoldTaken()) }
+            with(art) { HullPen(this@Canvas, scale, measurer, style).heldKey(held, HullHold.charge, takenHold(held.key)) }
         }
     }
 }
@@ -243,6 +243,9 @@ internal class HullCap(
     val rest: Path? = null,
     val color: Color = Color.Unspecified,
 ) {
+    /** What sliding aside while holding types, see [HullHints]. */
+    val secondHint: String? get() = key.computedPopups.relevant.firstOrNull()?.takeIf { it.code > KeyCode.SPACE }?.code?.toChar()?.toString()
+
     enum class Kind { CHARACTER, PAGE, SPECIAL }
 }
 
@@ -260,8 +263,8 @@ internal object HullFrame {
     /** The voice cap closes the window on the right and runs on down the edge as a rule. */
     const val VOICE = "M374 0H475V200H471V58A10 10 0 0 0 461 48H374V42H384A17.5 17.5 0 0 0 384 7H374Z"
 
-    /** The round shoulders of the arrows' cell and of Paste, which stand higher than the dock. */
-    const val SHOULDERS = "M191 390V349A10 10 0 0 1 201 339H274A10 10 0 0 1 284 349V390M405 390V349A10 10 0 0 1 415 339H475"
+    /** The round shoulders of the arrows' cell, and of Paste with CTRL, which stand higher than the dock. */
+    const val SHOULDERS = "M191 390V349A10 10 0 0 1 201 339H274A10 10 0 0 1 284 349V390M408 390V349A10 10 0 0 1 418 339H475"
 
     /** Tab nests inside 123: two bands turning the same corner. It ends in a cut, where the band goes on. */
     const val TAB = "M18.5 280.5H66V313A32 32 0 0 0 72 331.65V338H48.5A30 30 0 0 1 18.5 308Z"
@@ -288,7 +291,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private val app = paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullFrame.APP_BOTTOM)
     private val edge = paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullFrame.APP_BOTTOM)
     private val spine = paths.cut(frame, 0f, 64.5f, 22f, 179.5f)
-    private val comma = paths.pinned("M91.5 313H98.5V320.5L94.5 328H90L91.5 320.5Z", 95f, 317f)
+    private val comma = paths.pinned("M96 313H103V320.5L99 328H94.5L96 320.5Z", 99.5f, 317f)
     private val shiftScore = paths.svg(HullFrame.SHIFT_SCORE)
     private val deleteBack = paths.svg("M404 240L421 209H475V271H421Z")
     private val tab = paths.svg(HullFrame.TAB)
@@ -354,10 +357,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 if (isShift) HullCap.Kind.SPECIAL else HullCap.Kind.PAGE,
             )
         }
-        fun cell(l: Float, r: Float, kind: HullCap.Kind = HullCap.Kind.SPECIAL): HullCap =
-            paths.svg("M$l ${CELL_TOP}H${r}V${HullGeometry.BOTTOM}H${l}Z").let { make(kind, it, it, look.cell) }
+        val l = spot.touch.left + DOCK_SEAM
+        val r = spot.touch.right - DOCK_SEAM
+        fun cell(): HullCap = paths.svg("M$l ${CELL_TOP}H${r}V${HullGeometry.BOTTOM}H${l}Z")
+            .let { make(HullCap.Kind.CHARACTER, it, it, look.cell) }
 
-        /** The arrows' cell and Paste stand higher than the rest of the dock, with one round shoulder each. */
+        /** The arrows' cell, and the one of Paste and CTRL, stand higher than the rest of the dock, with round shoulders. */
         fun raised(outer: Float, inner: Float, color: Color): HullCap {
             val turn = if (outer < inner) 10f else -10f
             val sweep = if (outer < inner) 1 else 0
@@ -369,8 +374,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.TAB -> tab.let { make(HullCap.Kind.SPECIAL, it, it, look.tab) }
             KeyCode.TMUX_PREFIX -> framed(0f, 280.5f, 39.5f, look.corner)
             KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS ->
-                if (isMod) framed(42f, 337f, 95f, look.corner) else framed(0f, 280.5f, 95f, look.corner)
-            KeyCode.CLIPBOARD_PASTE -> raised(405f, HullGeometry.WIDTH, look.paste)
+                if (isMod) framed(42f, 337f, r, look.corner) else framed(0f, 280.5f, r, look.corner)
+            KeyCode.CLIPBOARD_PASTE -> raised(l, r, look.paste)
             KeyCode.DELETE -> bars.fold(Path()) { all, bar -> all.apply { addPath(bar) } }
                 .let { make(HullCap.Kind.SPECIAL, it, it, look.delete) }
             KeyCode.SPACE -> make(HullCap.Kind.SPECIAL, spaceRun(spot, true), spaceRun(spot, false), look.space)
@@ -379,12 +384,11 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             // Between the two halves of the arrows' cell runs a slot, with the cursor in it.
             KeyCode.ARROW_LEFT -> raised(191.25f, 233.5f, look.nav)
             KeyCode.ARROW_RIGHT -> raised(283.75f, 241.5f, look.nav)
-            '/'.code -> cell(97.5f, 141.25f, HullCap.Kind.CHARACTER)
-            '@'.code -> cell(143.75f, 188.75f, HullCap.Kind.CHARACTER)
-            ':'.code -> cell(286.25f, 331.25f, HullCap.Kind.CHARACTER)
-            KeyCode.ESCAPE -> cell(333.75f, 366f)
-            KeyCode.CTRL -> cell(368.5f, 402.5f)
-            KeyCode.IME_UI_MODE_MEDIA -> cell(333.75f, 402.5f)
+            in DOCK_SIGNS -> if (row > shiftRow + 1) cell() else make(HullCap.Kind.CHARACTER, paths.svg(box(b)))
+            KeyCode.CTRL -> paths.svg("M$l 339H${HullGeometry.WIDTH}V${HullGeometry.BOTTOM}H${l}Z")
+                .let { make(HullCap.Kind.SPECIAL, it, it, look.cell) }
+            // The frame is still turning its corner here, so the top of this key is the end of the curve.
+            KeyCode.ESCAPE, KeyCode.IME_UI_MODE_MEDIA -> framed(l, 330f, r, look.cell)
             else -> make(HullCap.Kind.CHARACTER, paths.svg(box(b)))
         }
     }
@@ -404,7 +408,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private fun spaceEdges(isPressed: Boolean) = if (isPressed) 290f to 326f else 295f to 321f
 
     fun hasHint(cap: HullCap): Boolean =
-        isLetters && cap.kind == HullCap.Kind.CHARACTER && cap.row <= shiftRow + 1 && cap.key.hintedLabel != null
+        isLetters && cap.kind == HullCap.Kind.CHARACTER && cap.key.hintedLabel != null
 
     /** Delete: a head that points back at the word, then two bars, the last in two parts. */
     private val bars get() = BARS.map { paths.svg(it) }
@@ -456,7 +460,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         fun ink(rest: Color) = if (isPressed) paint.onInk else rest
         val code = cap.id
         when {
-            cap.row > shiftRow + 1 -> sign(label, x, 367f, 31f, ink(paint.cellInk))
+            cap.row > shiftRow + 1 -> sign(label, x, DOCK_MIDDLE, DOCK_SIGN, ink(paint.cellInk))
             isPad && code in '0'.code..'9'.code ->
                 sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
             isPad && label == "." -> box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
@@ -465,7 +469,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign),
             )
         }
-        if (!isLetters || cap.row > shiftRow + 1) return
+        if (!isLetters) return
 
         val isCovered = held != null && HullTab.over(held).covers(cap)
         if (!isCovered && cap.row <= shiftRow) letter(cap, if (held == null) ink(paint.text) else paint.dim)
@@ -473,14 +477,26 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val top = cap.spot.visible.top - 2f
         if (now.isCtrl) {
             // Ctrl is latched: the hint says what the chord does, and the rest go blank.
-            CtrlReveal.plateLabel(cap.key.computedData.code)
+            if (cap.row <= shiftRow) CtrlReveal.plateLabel(cap.key.computedData.code)
                 ?.let { text(x, top + 18f, 15f, it, paint.side, Anchor.MIDDLE) }
             return
         }
         cap.key.hintedLabel?.let {
-            val isEnd = cap.row == 0 && cap.index == 9
-            val y = top + if (cap.row == 0) 10f else 12f
-            sign(it, x + if (isEnd) 10f else 16f, y, HullSigns.BASE, if (held == null) hintColor(it) else paint.dimHint)
+            val second = cap.secondHint
+            val isDock = cap.row > shiftRow + 1
+            val y = if (isDock) 353.5f else top + if (cap.row == 0) 10f else 12f
+            val at = when {
+                isDock -> 11f
+                cap.row == 0 && cap.index == 9 -> 10f
+                // Two of them: Q's needs more room on its right.
+                cap.row == 0 && second != null -> 7f
+                else -> 16f
+            }
+            fun hint(label: String, dx: Float) =
+                sign(label, x + dx, y, HullSigns.BASE, if (held == null) hintColor(label) else paint.dimHint)
+            hint(it, at)
+            // On the side that a finger slides to for it, see [HullTab].
+            if (second != null) hint(second, if (cap.spot.visible.left < CURSOR) at + 11f else at - if (isDock) 20f else 12.5f)
         }
     }
 
@@ -495,13 +511,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         )
     }
 
-    /** The comma, the quote or the full stop beside the space bar. */
+    /** The comma or the full stop beside the space bar. */
     private fun HullPen.mark(cap: HullCap, color: Color) {
         val x = cap.spot.visible.centerX
         when (val label = cap.key.label.orEmpty()) {
             "," -> fill(comma, color)
             "." -> box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
-            "'" -> sign(label, x - 3.5f, 308f, 27f, color)
             else -> text(x, 322f, 38f, label, color, Anchor.MIDDLE)
         }
     }
@@ -518,28 +533,44 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
 
     /**
      * The held letter with its tab: an outline, the character, and a gauge that fills until the hold
-     * counts. Then the tab floods with the character's colour and letting go types it.
+     * counts. Then the tab floods with the character's colour and letting go types it. Where there is a second
+     * character the tab has two halves, and the one that the finger is on floods.
      */
-    fun HullPen.heldKey(cap: HullCap, charge: Int, isTaken: Boolean) {
+    fun HullPen.heldKey(cap: HullCap, charge: Int, taken: Int?) {
+        val isTaken = taken != null
         val label = cap.key.hintedLabel ?: return
         val tab = HullTab.over(cap)
         val color = hintColor(label)
         val (l, t, r, b) = tab.box
-        val top = cap.spot.visible.top
+        val isDock = cap.row > shiftRow + 1
+        val top = if (isDock) CELL_TOP else cap.spot.visible.top
         val isMark = cap.row > shiftRow
-        val foot = if (isMark) 335f else top + 70f // Clear of the descenders of g, j, p, q and y.
+        val foot = if (isDock) 387f else if (isMark) 335f else top + 70f // Clear of the descenders of g, j, p, q and y.
         fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), paint.held)
-        if (isMark) mark(cap, paint.heldInk) else letter(cap, paint.heldInk)
+        if (isDock) sign(cap.key.label.orEmpty(), cap.spot.visible.centerX, DOCK_MIDDLE, DOCK_SIGN, paint.heldInk)
+        else if (isMark) mark(cap, paint.heldInk) else letter(cap, paint.heldInk)
         // P stands beside the right-hand rule: no sliver of it between the two.
         if (cap.row == 0 && cap.index == 9) box(r, HullGeometry.KEYS_TOP, 471f, 67f, paint.field)
+        val whole = tab.whole
         fun shape(d: Float) = paths.svg(
-            "M${l + d} ${b - d}V${t + 18}A${18 - d} ${18 - d} 0 0 1 ${l + 18} ${t + d}H${r - d}V${b - d}Z",
+            "M${whole.left + d} ${b - d}V${t + 18}A${18 - d} ${18 - d} 0 0 1 ${whole.left + 18} ${t + d}H${whole.right - d}V${b - d}Z",
         )
         stroke(shape(0f), paint.field, 5f)
-        fill(shape(0f), if (isTaken) color else paint.field)
+        fill(shape(0f), paint.field)
         val size = if (cap.row == 0) 33f else 39f
-        sign(label, (l + r) / 2 + 1, (t + b - 8.5f) / 2, size, if (isTaken) paint.field else color)
-        if (isTaken) return
+        val second = cap.secondHint
+        fun half(at: HullBox, label: String, isOn: Boolean) {
+            val ground = hintColor(label)
+            if (isOn) clipped(shape(0f)) { box(at.left, at.top, at.right, at.bottom, ground) }
+            sign(label, at.centerX + 1, (t + b - 8.5f) / 2, size, if (isOn) paint.field else ground)
+        }
+        val isSecond = second != null && taken == second[0].code
+        half(tab.box, label, isOn = isTaken && !isSecond)
+        if (second != null && tab.second != null) half(tab.second, second, isOn = isSecond)
+        if (isTaken) {
+            if (second != null) stroke(shape(1f), if (isSecond) hintColor(second) else color, 2f)
+            return
+        }
         stroke(shape(1f), color, 2f)
         val step = (r - l - 8 - 2 * (HullHold.STEPS - 1)) / HullHold.STEPS
         for (i in 0 until HullHold.STEPS) {
@@ -597,13 +628,15 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS -> {
                 tabOnTop(now)
                 val word = if (cap.id == KeyCode.VIEW_SYMBOLS) "123" else "ABC"
-                if (isMod) squeezed(46f, 376f, 18f, word, ink(paint.cornerInk), maxWidth = 27f)
-                else squeezed(14f, 377f, 30f, word, ink(paint.cornerInk), maxWidth = 52f)
+                if (isMod) squeezed(45f, 376f, 18f, word, ink(paint.cornerInk), maxWidth = 25f)
+                else squeezed(13f, 377f, 30f, word, ink(paint.cornerInk), maxWidth = 50f)
             }
-            KeyCode.ESCAPE -> word("ESC", 349.9f, 26f)
-            KeyCode.CTRL -> word("CTRL", 385.5f, 29f)
-            KeyCode.IME_UI_MODE_MEDIA -> word("EMOJI", 368f, 56f)
-            KeyCode.CLIPBOARD_PASTE -> word("PASTE", 440f, 54f, if (isEmptyPaste) paint.pasteOff else paint.pasteInk)
+            KeyCode.ESCAPE -> word("ESC", cap.spot.touch.centerX, 30f)
+            KeyCode.CTRL -> word("CTRL", cap.spot.touch.centerX, 25f)
+            KeyCode.IME_UI_MODE_MEDIA -> sign(HullSigns.EMOJI, cap.spot.touch.centerX, DOCK_MIDDLE, DOCK_SIGN, ink(paint.word))
+            KeyCode.CLIPBOARD_PASTE -> sign(
+                HullSigns.PASTE, cap.spot.touch.centerX, 365f, DOCK_SIGN, ink(if (isEmptyPaste) paint.pasteOff else paint.pasteInk),
+            )
             KeyCode.DELETE -> stroke(deleteCross, paint.deleteInk, CROSS)
             KeyCode.SPACE -> {
                 // The stops light up while space is about to change the word.
@@ -672,6 +705,12 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
 
         /** Width of the strokes of Delete's cross. */
         private const val CROSS = 4f
+
+        /** The dock's signs, the space at each side of its keys, and the middle and size of what stands on them. */
+        private val DOCK_SIGNS = "@:-/'".map { it.code }
+        private const val DOCK_SEAM = 1.25f
+        private const val DOCK_MIDDLE = 367f
+        private const val DOCK_SIGN = 31f
 
         /** Top of the dock's cells, and where the cursor stands between the arrows. */
         private const val CELL_TOP = 345f

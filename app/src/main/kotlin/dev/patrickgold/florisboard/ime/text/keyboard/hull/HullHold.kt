@@ -7,15 +7,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 /** The tab a held letter puts up, in design units. */
-internal data class HullTab(val cap: HullCap, val box: HullBox) {
+internal data class HullTab(
+    val cap: HullCap,
+    /** Over the key: what holding it gives. */
+    val box: HullBox,
+    /** Beside [box]: what sliding there gives instead, for the keys that have a second character. */
+    val second: HullBox?,
+) {
+    /** Both together. */
+    val whole = second?.let { HullBox(min(it.left, box.left), box.top, max(it.right, box.right), box.bottom) } ?: box
+
     /** Whether the tab stands in front of [other], a letter in the row above. */
-    fun covers(other: HullCap): Boolean =
-        other.row == cap.row - 1 && abs(other.spot.visible.centerX - cap.spot.visible.centerX) < HullGeometry.PITCH
+    fun covers(other: HullCap): Boolean = other.row == cap.row - 1 &&
+        listOfNotNull(cap.spot.visible, second).any { abs(other.spot.visible.centerX - it.centerX) < HullGeometry.PITCH }
 
     /** Whether it reaches into a stretch of the smart bar. Only the top row's tabs do. */
-    fun isOver(left: Float, right: Float): Boolean = cap.row == 0 && box.left < right && box.right > left
+    fun isOver(left: Float, right: Float): Boolean = cap.row == 0 && whole.left < right && whole.right > left
 
     companion object {
         /** Over the top row it stands in the suggestion window, elsewhere on the letters above. */
@@ -30,7 +41,10 @@ internal data class HullTab(val cap: HullCap, val box: HullBox) {
                 else -> visible.left to visible.right
             }
             val bottom = if (isTop) 48f else visible.top - 3f
-            return HullTab(cap, HullBox(left, bottom - if (isTop) 45f else 53f, right, bottom))
+            val box = HullBox(left, bottom - if (isTop) 45f else 53f, right, bottom)
+            // Inwards, which is also where `PopupUiController` looks for the finger.
+            val step = if (visible.left < HullGeometry.WIDTH / 2) box.width else -box.width
+            return HullTab(cap, box, cap.secondHint?.let { box.copy(left = left + step, right = right + step) })
         }
     }
 }
