@@ -318,7 +318,8 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
         if (now.isPad) return crosshair(now, paint.live)
         // They move slowly enough for a few of them to be worked out per frame.
         turn++
-        val middle = W / 2 + HullTilt.x * 180
+        // Never so far that the peaks go dark.
+        val middle = W / 2 + HullTilt.x * 105
         fun lit(near: Color) = Brush.linearGradient(
             listOf(FAR, near, FAR),
             start = Offset(scale.x(middle - 190), scale.y(TOP)), end = Offset(scale.x(middle + 190), scale.y(TOP + 60)),
