@@ -7,7 +7,7 @@ SRC, OUT = sys.argv[1:3]
 SIZE = (1440, 1030)
 # black steel that only knows red; fire that is hottest low behind the blades, and dark behind the digits at the top
 STEEL = [(0, (2, 1, 1)), (.10, (12, 4, 5)), (.30, (40, 9, 12)), (.55, (88, 13, 16)), (.8, (190, 30, 26)), (1.1, (255, 104, 78))]
-FIRE = [(0, (0, 0, 0)), (.2, (38, 3, 3)), (.45, (112, 8, 5)), (.72, (186, 24, 5)), (.95, (255, 58, 10)), (1.12, (255, 118, 44))]
+FIRE = [(0, (0, 0, 0)), (.2, (38, 3, 3)), (.45, (112, 8, 5)), (.72, (186, 24, 5)), (.95, (255, 58, 10)), (1.12, (255, 88, 20))]
 for name, to in (('R-1', 'blades0'), ('R0', 'blades1'), ('R1', 'blades2'), ('Rheat', 'fire')):
     # Rendered larger and scaled down: the edges are thinner than a pixel of the render.
     im = np.asarray(Image.open(f'{SRC}/{name}.png').convert('RGB').resize(SIZE, Image.LANCZOS)).astype(float) / 255
