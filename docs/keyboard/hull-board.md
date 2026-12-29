@@ -112,7 +112,7 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 |---|---|---|
 | Ops | the launcher's slate, coral, cyan | a globe etched into the black, and a ruler that marks the tapped column |
 | Pulsar | greys and one red | the plot of a pulsar, line under line, and a red trace that rises with typing speed |
-| Matrix | terminal in green phosphor, letters that glow | a picture that a machine can no longer read: a huge character in slabs that have slipped, under smears and blocks |
+| Matrix | terminal in green phosphor, letters that glow | a huge カ that a machine can no longer show, cut into slabs, some slipped far aside |
 | Brimstone | black iron with red-hot edges; tough, but no devils and no flames | a crown of black blades, rendered, with fire behind it that burns higher with typing |
 | Noir | black on black on black, Enter in champagne, the only metal | fluted lacquer, a letter on the middle of a flute, and one line of light across it |
 | Vapor | a flooded colonnade in a dream, frame in its tiles | a lone door in the sea before a moon far too large |
@@ -129,13 +129,16 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
   against the hall. The sources are in `tools/looks`. They are dark enough by themselves: letters have no outline.
 - **Drawn** scenes (Ops, Pulsar, Noir) have no pictures. Pulsar's lines pass under a soft shade where `LETTERS` and
   `HINTS` are, so those two tables must follow the keys.
-- **Wreck** (`MatrixScene`): Sam asked for glitch instead of rain. The picture is computed once, 2.5 units to a pixel, and
-  is bright only in the gaps between the rows (`GAPS`). Every 5 seconds about three slabs slip to another place in three
-  steps; they follow the tilt by whole pixels; a key jolts the slabs beside it for 0.36 seconds. It does not flicker.
-- **Decrypting** (`MatrixScene.drawOver`): Matrix's answer to a tap, instead of the crosshair. The pressed letter shows
-  wrong shapes for 125 ms each and is itself again after 0.62 seconds. All letters do it when the board opens
-  (`SceneStir`), 210 ms a shape, for up to 1.3 seconds; at rest none does. Sam found 55 ms too fast and
-  distracting. Only dense characters, none that look like a sign.
+- **Wreck** (`MatrixScene`): Sam asked for glitch instead of rain. One huge character, computed once at 2.5 units to a pixel
+  and cut at `CUTS`; three of the eight slabs stand far aside, the others hardly. Two bright smears, both in the gaps
+  between the rows, and wrong pixels over the space bar; nothing below that. Every 5 seconds one slab may slip, in three
+  steps of 110 ms, and the slabs follow the tilt by whole pixels. One big shape and few big slips read as glitch; many
+  small ones read as moss.
+- **Decrypting** (`MatrixScene.drawOver`): Matrix's answer to a tap, instead of the crosshair. The pressed letter flashes
+  white and torn, shows wrong shapes for 125 ms each, and is itself again after 0.62 seconds, while the picture within
+  70 units jumps apart and lights up for 0.36 (`jolt`). All letters do it when the board opens (`SceneStir`), 210 ms a
+  shape, for up to 1.3 seconds; at rest none does. Sam found 55 ms too fast and distracting. Only dense characters,
+  none that look like a sign.
 - **Dress** (`HullDress`): a rim of phosphor, red light along the frame's inside, a satin edge, or tiles.
 - **Clock** (`SceneClock`): about 20 frames a second, 30 while typing. It stops 45 seconds after the last
   key, while the keyboard is hidden, and when Board motion or the system's animations are off.

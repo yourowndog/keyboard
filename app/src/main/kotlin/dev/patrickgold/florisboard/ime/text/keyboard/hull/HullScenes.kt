@@ -443,7 +443,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         hard.alpha = if (now.isPad) 180 else 255
         for (i in 0 until SLABS) strip(WRECK, CUTS[i], CUTS[i + 1], 0f, W, slip(i, now))
         now.taps.lastOrNull()?.let { jolt(it, now) }
-        box(CLEAR.left, CLEAR.top, CLEAR.right, CLEAR.bottom, paint.field)
+        box(0f, CLEAR, W, BOTTOM, paint.field)
         picture(if (now.isPad) padDusk else dusk)
     }
 
@@ -556,10 +556,11 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         /** The rows at which it is cut, most of them between the rows of keys, and the slabs that slip far. */
         private val CUTS = listOf(50f, 79f, 125f, 152f, 200f, 227f, 272f, 300f, 390f).map { rowAt(it) }
         private const val SLABS = 8
+        private val EDGES = listOf(70f, 77.5f, 120f, 122.5f, 200f, 270f, 277.5f).map { rowAt(it) }.toSet()
         private val FAR = listOf(1, 4, 6)
 
-        /** Around the space bar nothing may blur its ends. */
-        private val CLEAR = HullBox(130f, 290f, 362f, 327f)
+        /** From here down stand small signs and the space bar, which nothing may blur. */
+        private const val CLEAR = 285f
 
         private val PAD_DIGITS = listOf(222f, 295f, 365f).flatMap { x -> listOf(87f, 160f, 233f).map { x to it } } + (295f to 306f)
         private val PAD_SIGNS = listOf(32f, 72f, 118f, 165f, 435f).flatMap { x -> listOf(87f, 160f, 233f).map { x to it } } + (365f to 312f)
@@ -582,7 +583,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         /** The character カ, drawn by hand: its strokes are wider than those of any typeface. Each is a list of x and y. */
         private val STROKES = listOf(
             floatArrayOf(118f, 78f, 442f, 78f, 442f, 124f, 118f, 124f),
-            floatArrayOf(388f, 118f, 442f, 118f, 424f, 268f, 404f, 296f, 338f, 296f, 338f, 252f, 368f, 252f),
+            floatArrayOf(388f, 118f, 442f, 118f, 428f, 250f, 412f, 280f, 338f, 280f, 338f, 240f, 372f, 240f),
             floatArrayOf(222f, 30f, 278f, 30f, 270f, 140f, 238f, 225f, 168f, 300f, 98f, 300f, 176f, 218f, 212f, 140f),
         )
 
@@ -624,7 +625,10 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             }
             val levels = IntArray(ACROSS * DOWN) { at ->
                 val (x, y) = at % ACROSS to at / ACROSS
-                val isEdge = isInk(x, y) && !(isInk(x - 1, y) && isInk(x + 1, y) && (y == 0 || isInk(x, y - 1)) && isInk(x, y + 1))
+                // Its outline is lit, but no line lies between two letters or signs, where it would be one more sign.
+                val isBetweenRows = y in EDGES
+                val isEdge = isInk(x, y) &&
+                    (!isInk(x - 1, y) || !isInk(x + 1, y) || isBetweenRows && (!isInk(x, y - 1) || !isInk(x, y + 1)))
                 if (isEdge) return@IntArray 4
                 // Every other row a shade darker, as on a tube.
                 if (isInk(x, y)) return@IntArray 3 - y % 2
