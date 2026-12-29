@@ -3,6 +3,7 @@ package dev.patrickgold.florisboard.ime.text.keyboard.hull
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -99,9 +100,10 @@ internal class HullPen(
     fun stroke(path: Path, brush: Brush, width: Float) = scope.drawPath(path, brush, style = Stroke(width * u))
 
     /** [picture] over the whole sheet, the smart bar's part included. */
-    fun sheet(picture: ImageBitmap) = scope.drawImage(
+    fun sheet(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(0f).roundToInt()),
         dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(0f)).roundToInt()),
+        alpha = alpha,
     )
 
     /** A [picture] that is larger than the keys' part of the sheet, in the middle of it and moved by ([dx], [dy]) units. */
@@ -114,10 +116,10 @@ internal class HullPen(
     }
 
     /** [picture] over the keys' part of the sheet. */
-    fun picture(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
+    fun picture(picture: ImageBitmap, alpha: Float = 1f, blend: BlendMode = BlendMode.SrcOver) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(HullGeometry.KEYS_TOP).roundToInt()),
         dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(HullGeometry.KEYS_TOP)).roundToInt()),
-        alpha = alpha,
+        alpha = alpha, blendMode = blend,
     )
 
     /** Only what falls inside [path]. */
@@ -132,6 +134,15 @@ internal class HullPen(
         color,
         topLeft = Offset(scale.x(l), scale.y(t)),
         size = Size(scale.x(r) - scale.x(l), scale.y(b) - scale.y(t)),
+    )
+
+    fun box(l: Float, t: Float, r: Float, b: Float, brush: Brush) =
+        scope.drawRect(brush, Offset(scale.x(l), scale.y(t)), Size(scale.x(r) - scale.x(l), scale.y(b) - scale.y(t)))
+
+    /** [picture] stretched between two corners. */
+    fun image(picture: ImageBitmap, l: Float, t: Float, r: Float, b: Float, alpha: Float) = scope.drawImage(
+        picture, dstOffset = IntOffset(scale.x(l).roundToInt(), scale.y(t).roundToInt()),
+        dstSize = IntSize((scale.x(r) - scale.x(l)).roundToInt(), (scale.y(b) - scale.y(t)).roundToInt()), alpha = alpha,
     )
 
     fun dot(x: Float, y: Float, r: Float, color: Color) =

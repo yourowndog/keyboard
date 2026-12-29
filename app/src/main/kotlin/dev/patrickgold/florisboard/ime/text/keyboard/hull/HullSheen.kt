@@ -22,8 +22,8 @@ internal sealed interface HullSheen {
      */
     class Band(val reach: Float, vararg val stops: Pair<Float, Float>, val hasLine: Boolean = false) : HullSheen
 
-    /** Only the outlines light up. */
-    class Edge(val color: Color) : HullSheen
+    /** The outlines light up, and the faces too if there is a [band]. */
+    class Edge(val color: Color, val band: Band? = null) : HullSheen
 
     /** Glazed tiles: each catches the light or does not. */
     data object Glaze : HullSheen
@@ -32,7 +32,6 @@ internal sealed interface HullSheen {
         /** A soft shine with a hard line in it. */
         val POLISHED = Band(130f, -1f to 0f, -0.2f to 0.24f, 0.2f to 0.2f, 1f to 0f, hasLine = true)
         val SATIN = Band(62f, -1f to 0f, -0.3f to 0.32f, 0.3f to 0.32f, 1f to 0f)
-        val BRUSHED = Band(60f, -1f to 0f, -0.55f to 0.18f, -0.4f to 0.32f, -0.2f to 0.24f, 0f to 0.4f, 0.25f to 0.24f, 0.4f to 0.32f, 1f to 0f)
         val SOFT = Band(90f, -1f to 0f, 0f to 0.26f, 1f to 0f)
 
         internal val LINE = Band(5f, -1f to 0f, 0f to 0.5f, 1f to 0f)
@@ -90,10 +89,10 @@ internal fun HullPen.sheen(pieces: List<SheenPiece>) {
             val (start, end) = ends(middle + jog(piece), EDGE_REACH)
             clipped(piece.path) { stroke(piece.path, Brush.linearGradient(lit, start, end), 2.6f) }
         }
-        return
+        if (sheen.band == null) return
     }
     if (!BlendMode.ColorDodge.isSupported()) return
-    val band = sheen as? HullSheen.Band ?: HullSheen.SOFT
+    val band = sheen as? HullSheen.Band ?: (sheen as? HullSheen.Edge)?.band ?: HullSheen.SOFT
     dodging {
         for (piece in pieces) {
             if (sheen is HullSheen.Glaze && piece.isTiled) clipped(piece.path) { glaze(middle) } else fill(piece.path, band(band, middle + jog(piece)))

@@ -253,7 +253,7 @@ class HullTest {
     }
 
     @Test
-    fun `letters find their shape quickly, and at a time only some of them have to`() {
+    fun `letters find their shape by themselves, and at a time only some of them have to`() {
         val ids = (0..2).flatMap { row -> (0..9).map { row * 10 + it } }
         fun unsettled(share: Float, age: Float) = ids.count { SceneStir(3, share, age).reaches(it) }
         assertEquals(ids.size, unsettled(share = 1f, age = 0f))
@@ -329,9 +329,9 @@ class HullTest {
     @Test
     fun `a stored look keeps its place when it was renamed`() {
         assertEquals(HullLook.MATRIX, HullLook.renamed("REACTOR"))
-        assertEquals(HullLook.CRIMSON, HullLook.renamed("FURNACE"))
-        assertEquals(HullLook.CRIMSON, HullLook.renamed("HOTROD"))
-        assertEquals(HullLook.GENEVA, HullLook.renamed("DAYLIGHT"))
+        assertEquals(HullLook.PULSAR, HullLook.renamed("REDLINE"))
+        for (name in listOf("FURNACE", "HOTROD", "CRIMSON")) assertEquals(HullLook.BRIMSTONE, HullLook.renamed(name))
+        for (name in listOf("DAYLIGHT", "GENEVA")) assertEquals(HullLook.NOIR, HullLook.renamed(name))
         assertEquals(HullLook.VAPOR, HullLook.renamed("DEEP"))
         for (look in HullLook.entries) assertNull(HullLook.renamed(look.name))
     }

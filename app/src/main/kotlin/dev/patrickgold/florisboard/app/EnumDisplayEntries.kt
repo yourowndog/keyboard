@@ -557,9 +557,9 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 description = stringRes(R.string.enum__hull_look__ops__description),
             )
             entry(
-                key = HullLook.REDLINE,
-                label = stringRes(R.string.enum__hull_look__redline),
-                description = stringRes(R.string.enum__hull_look__redline__description),
+                key = HullLook.PULSAR,
+                label = stringRes(R.string.enum__hull_look__pulsar),
+                description = stringRes(R.string.enum__hull_look__pulsar__description),
             )
             entry(
                 key = HullLook.MATRIX,
@@ -567,14 +567,14 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
                 description = stringRes(R.string.enum__hull_look__matrix__description),
             )
             entry(
-                key = HullLook.CRIMSON,
-                label = stringRes(R.string.enum__hull_look__crimson),
-                description = stringRes(R.string.enum__hull_look__crimson__description),
+                key = HullLook.BRIMSTONE,
+                label = stringRes(R.string.enum__hull_look__brimstone),
+                description = stringRes(R.string.enum__hull_look__brimstone__description),
             )
             entry(
-                key = HullLook.GENEVA,
-                label = stringRes(R.string.enum__hull_look__geneva),
-                description = stringRes(R.string.enum__hull_look__geneva__description),
+                key = HullLook.NOIR,
+                label = stringRes(R.string.enum__hull_look__noir),
+                description = stringRes(R.string.enum__hull_look__noir__description),
             )
             entry(
                 key = HullLook.VAPOR,

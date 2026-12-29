@@ -38,11 +38,18 @@ internal class SceneTap(val key: HullBox, val ageMs: Float) {
 /** Letters losing their shape and finding it again: when a board opens, or a few of them after a while. */
 internal class SceneStir(private val seed: Int, private val share: Float, val ageMs: Float) {
     /** Whether letter [id] is still looking for its shape. */
-    fun reaches(id: Int): Boolean =
-        HullScene.noise(id, seed + 7) < share && ageMs < LENGTH_MS * (0.35f + 0.65f * HullScene.noise(id, seed))
+    fun reaches(id: Int): Boolean = strength(id) > 0f
+
+    /** How much of another shape covers letter [id]: 1, then less and less, then 0. */
+    fun strength(id: Int): Float =
+        if (HullScene.noise(id, seed + 7) >= share) 0f
+        else ((LENGTH_MS * (0.4f + 0.6f * HullScene.noise(id, seed)) - ageMs) / FADE_MS).coerceIn(0f, 1f)
 
     companion object {
-        const val LENGTH_MS = 480f
+        const val LENGTH_MS = 1_300f
+
+        /** The last part of it, in which the letter shows through. */
+        const val FADE_MS = 260f
     }
 }
 
@@ -56,6 +63,8 @@ internal class SceneMoment(
     val taps: List<SceneTap> = emptyList(),
     val isPad: Boolean = false,
     val stir: SceneStir? = null,
+    /** Seconds of real time, for what must not hurry. */
+    val calm: Float = t,
 )
 
 /**
@@ -128,6 +137,7 @@ internal class SceneClock {
     /** Changes with every frame, so that whoever draws a [moment] draws the next one too. */
     private var frame by mutableIntStateOf(0)
     private var t = START_S
+    private var calm = START_S
     private var energy = 0f
     private var taps = emptyList<BoardLight.Tap>()
 
@@ -150,6 +160,7 @@ internal class SceneClock {
             },
             art.isPad,
             stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, it.share, (now - it.at).toFloat()) },
+            calm,
         )
     }
 
@@ -184,6 +195,7 @@ internal class SceneClock {
                     stir = null
                 }
                 energy = energyAfter(energy, dt, typed)
+                calm += dt
                 t += dt * (1f + TYPING_SPEED_UP * energy)
                 taps = BoardLight.taps.filter { now - it.at < TAP_MS }
                 HullGlitch.seed = if (!hasGlitch || now < glitchAt) 0 else 1 + ((now - glitchAt) / GLITCH_STEP_MS).toInt()
@@ -191,7 +203,7 @@ internal class SceneClock {
                     HullGlitch.seed = 0
                     glitchAt = now + nextGlitch()
                     // Afterwards some letters have to find their shape again.
-                    stir(now, share = 0.3f)
+                    stir(now, share = 0.12f)
                 }
                 if (stir?.let { now - it.at > SceneStir.LENGTH_MS } == true) stir = null
                 frame++
@@ -229,9 +241,9 @@ internal class SceneClock {
 
         /** The glitch waits until typing has stopped for a moment, and any key ends it. */
         private const val GLITCH_IDLE_MS = 1_500L
-        private const val GLITCH_STEP_MS = 60L
+        private const val GLITCH_STEP_MS = 90L
         private const val GLITCH_STEPS = 3
-        private fun nextGlitch() = 6_000L + Random.nextLong(7_000L)
+        private fun nextGlitch() = 18_000L + Random.nextLong(16_000L)
 
         private const val ENERGY_PER_KEY = 0.13f
         private const val ENERGY_FADE_S = 1.2f
