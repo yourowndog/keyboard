@@ -359,8 +359,8 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
         val FAINT = Color(0xFF58585C)
         val NEAR = Color(0xFF8E8E93)
 
-        /** Three lines lead, the others follow. */
-        val HEROES = setOf(6, 11, 16)
+        /** Three lines lead, the others follow. They run between the rows, not through letters or signs. */
+        val HEROES = setOf(4, 11, 17)
         val HERO = Color(0xFFEDEDF2)
         val BODY = Color(0xFF141416)
         val TYPING = Color(0xFFE0251B)
