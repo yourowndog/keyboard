@@ -171,8 +171,7 @@ class TextKey(override val data: AbstractKeyData) : Key(data) {
                         KeyVariation.ALL
                     )?.get(symbolHint.label)
                 hintSpecificPopupSet?.let { computedPopups.mergeSymbolHint(it, evaluator) }
-                computedSecondHint?.takeIf { it.code != symbolHint.code }
-                    ?.let { computedPopups.relevant.add(it.compute(evaluator)) }
+                computedSecondHint?.takeIf { it.code != symbolHint.code }?.let { computedPopups.relevant.add(it) }
             }
         }
         val numericHint = computedNumberHint
