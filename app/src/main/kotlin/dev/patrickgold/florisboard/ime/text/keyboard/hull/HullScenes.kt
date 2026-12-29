@@ -15,8 +15,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullScene.Companion.noise
 import kotlin.math.PI
 import kotlin.math.abs
@@ -428,10 +426,11 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     private val padDusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(0.95f, 0.96f, 13f, PAD_DIGITS, PAD_SIGNS) }
 
     /** Dark with soft edges, to put a letter out. */
-    private val mist: ImageBitmap = Bitmap.createBitmap(MIST_W, MIST_H, Bitmap.Config.ALPHA_8).also {
+    private val mist: Bitmap = Bitmap.createBitmap(MIST_W, MIST_H, Bitmap.Config.ALPHA_8).also {
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(5f, BlurMaskFilter.Blur.NORMAL) }
         android.graphics.Canvas(it).drawRoundRect(10f, 10f, MIST_W - 10f, MIST_H - 10f, 14f, 14f, ink)
-    }.asImageBitmap()
+    }
+    private val soft = Paint(Paint.FILTER_BITMAP_FLAG)
 
     private val source = Rect()
     private val target = RectF()
@@ -501,12 +500,9 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     }
 
     private fun HullPen.cipher(id: Int, age: Float, strength: Float, isTapped: Boolean, x: Float, y: Float, size: Float) {
-        val (left, top) = x - MIST_W * size / 2 to y - MIST_H * size / 2
-        scope.drawImage(
-            mist, dstOffset = IntOffset(scale.x(left).roundToInt(), scale.y(top).roundToInt()),
-            dstSize = IntSize(scale.x(MIST_W * size).roundToInt(), (scale.y(top + MIST_H * size) - scale.y(top)).roundToInt()),
-            alpha = strength,
-        )
+        val (across, down) = MIST_W * size / 2 to MIST_H * size / 2
+        target.set(scale.x(x - across), scale.y(y - down), scale.x(x + across), scale.y(y + down))
+        canvas.nativeCanvas.drawBitmap(mist, null, target, soft.apply { alpha = (255 * strength).toInt() })
         val step = (age / if (isTapped) TAP_STEP_MS else CIPHER_MS).toInt()
         // A pressed one flashes and is torn at first, and takes on the letters' colour as it settles.
         val shade = if (!isTapped) 0 else SHADES[step.coerceAtMost(SHADES.size - 1)]
