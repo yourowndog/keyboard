@@ -10,7 +10,7 @@ part of the sheet, 475 by 340 units.
 ```
 pip install bpy pillow numpy   # Python 3.13; bpy is Blender as a module
 mkdir -p img; LOOKS=../../app/src/main/assets/ime/theme/org.florisboard.themes/looks
-for k in -1 0 1 heat; do python blades.py $PWD/img/Q$k.png $k 2160 1546 48; done
+for k in -1 0 1 heat; do python blades.py $PWD/img/R$k.png $k 2160 1546 48; done
 python bladesbake.py img $LOOKS
 python moon.py 1520 1090 16 0 $PWD/img/msky.png sky
 python moon.py 1520 1090 80 -0.28 $PWD/img/mhall0.png hall   # five minutes on four cores

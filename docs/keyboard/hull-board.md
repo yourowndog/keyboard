@@ -130,7 +130,7 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 - **Drawn** scenes (Ops, Pulsar, Noir) have no pictures. Pulsar's lines pass under a soft shade where `LETTERS` and
   `HINTS` are, so those two tables must follow the keys.
 - **Decrypting** (`MatrixScene.drawOver`, `SceneStir`): all letters when the board opens, for up to 1.3 seconds; a few after
-  a glitch; and one that a drop of rain passes, for one drop in five, not while somebody types. A letter keeps a wrong
+  a glitch; and at rest one letter at a time, every six seconds, with its own shape faintly under the wrong one. Never while somebody types. A letter keeps a wrong
   shape for 210 ms and comes back softly. Sam found 55 ms, and a scramble after every key, too fast and distracting.
   Any key ends it. Only dense characters, none that look like a sign.
 - **Dress** (`HullDress`): a rim of phosphor, red light along the frame's inside, a satin edge, or tiles.

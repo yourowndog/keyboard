@@ -419,6 +419,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private val enterArrow = paths.pinned("M451 299v11h-26m6 -6l-6 6 6 6", 438f, 308f)
 
     /** The board's own arrows: a nose and a bar, cut like Delete's head, one on each side of the cursor. */
+    private val cursorBar = paths.svg("M${CURSOR - 1.5f} 344H${CURSOR + 1.5f}V${HullGeometry.BOTTOM}H${CURSOR - 1.5f}Z")
     private val arrowLeft = paths.pinned("M197.5 365L214.5 351H220.5V379H214.5ZM224 351H228V379H224Z", CURSOR, 365f)
     private val arrowRight = paths.pinned("M277.5 365L260.5 351H254.5V379H260.5ZM247 351H251V379H247Z", CURSOR, 365f)
 
@@ -432,7 +433,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         appCorner(app, edge, live, corner, willFix)
         solid(spine, paint.spine, HullPart.FRAME)
         solid(voice, live ?: paint.voice, HullPart.FRAME)
-        box(CURSOR - 1.5f, 344f, CURSOR + 1.5f, HullGeometry.BOTTOM, paint.live)
+        strip(cursorBar, paint.live)
     }
 
     fun HullPen.key(cap: HullCap, now: HullMoment, isPressed: Boolean, held: HullCap? = null) {
@@ -736,7 +737,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             solid(block, live ?: color, HullPart.FRAME)
             if (live != null) return
             box(HullFrame.EDGE, 0f, HullFrame.EDGE_SEAM, HullFrame.APP_BOTTOM, paint.field)
-            fill(edge, if (willFix) paint.live else paint.edge)
+            strip(edge, if (willFix) paint.live else paint.edge)
         }
 
         /** Delete bars lit: one when pressed, then more as the repeat runs or a delete swipe grows. */

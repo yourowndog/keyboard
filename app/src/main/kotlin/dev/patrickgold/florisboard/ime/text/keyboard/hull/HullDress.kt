@@ -23,6 +23,9 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
     } else if (dress == HullDress.EDGED && color == paint.space) {
         fill(path, path.getBounds().let { Brush.verticalGradient(EMBER, startY = it.top, endY = it.bottom) })
         clipped(path) { stroke(path, EMBER_EDGE, 1.2f) }
+    } else if (dress == HullDress.LACQUER && color == paint.space) {
+        fill(path, path.getBounds().let { Brush.verticalGradient(POLISH, startY = it.top, endY = it.bottom) })
+        clipped(path) { stroke(path, LACQUER_EDGE, 1.6f) }
     } else {
         fill(path, color)
         if (dress == HullDress.EDGED && color == paint.delete) clipped(path) { stroke(path, DELETE_EDGE, 1.5f) }
@@ -69,6 +72,7 @@ private val EDGE_LIGHT = Color(0xFFC21A10)
 private val SEAM_LIGHT = Color(0xFF7A1612)
 private val LACQUER_EDGE = Color(0xFF3E3E42)
 private val METAL_EDGE = Brush.verticalGradient(listOf(Color(0xFFFFF4DA), Color(0xFF8A6C42)))
+private val POLISH = listOf(Color(0xFF2B2B2F), Color(0xFF101012), Color(0xFF08080A), Color(0xFF19191C))
 private val EMBER = listOf(Color(0xFFA01712), Color(0xFF4E0909))
 private val EMBER_EDGE = Color(0xFFC2301F)
 private val DELETE_EDGE = Color(0xFF9A2018)

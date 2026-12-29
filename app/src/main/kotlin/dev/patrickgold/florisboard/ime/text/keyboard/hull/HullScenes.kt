@@ -65,7 +65,7 @@ internal class BladesScene(scale: HullScale, private val pictures: List<ImageBit
         crosshair(now, CROSS, isBlade = true)
     }
 
-    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.3f, hint = 0.55f) }
+    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.4f, hint = 0.6f) }
 
     /** A few sparks on their way up. They go out behind letters and signs, and glow more while somebody types. */
     private fun HullPen.embers(now: SceneMoment) {
@@ -85,7 +85,7 @@ internal class BladesScene(scale: HullScale, private val pictures: List<ImageBit
 
     private companion object {
         /** The fire while nobody types. */
-        const val LOW = 0.66f
+        const val LOW = 0.76f
         const val BREATH_S = 9f
         const val EMBERS = 16
         val EMBER = Color(0xFFFF9A52)
@@ -132,7 +132,7 @@ internal class NoirScene(scale: HullScale) : HullScene(scale) {
     }
 
     /** The light never cuts through a sign. */
-    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.3f, hint = 0.85f, reach = 10f) }
+    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.7f, hint = 1f, reach = 11f) }
 
     private fun HullPen.wave(flute: Int, light: Float, middle: Float, height: Float, start: Float, length: Float, strength: Float) {
         val u = flute * FLUTE / W
@@ -330,7 +330,7 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
             // Nearer ones are heavier, and each has a little body under its line.
             val near = row / (ROWS - 1f)
             fill(pulse.below, Brush.verticalGradient(listOf(BODY, paint.field), startY = scale.y(base - 34), endY = scale.y(base + 2)))
-            stroke(pulse.line, light, 0.65f + 0.65f * near)
+            stroke(pulse.line, light, 0.6f + 0.9f * near * near)
         }
         sheet(shade)
         val typing = trace(LEFT, RIGHT, 2f, RULE + 8) { x ->
@@ -353,16 +353,16 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
         const val RIGHT = 402f
         val PITCHES = floatArrayOf(0.021f, 0.047f, 0.083f, 0.139f, 0.23f)
         val SHARES = floatArrayOf(0.55f, 0.5f, 0.42f, 0.24f, 0.1f)
-        val FAR = Color(0xFF29292B)
-        val NEAR = Color(0xFFBEBEC2)
+        val FAR = Color(0xFF202022)
+        val NEAR = Color(0xFFCCCCD0)
         val BODY = Color(0xFF141416)
         val TYPING = Color(0xFFE0251B)
     }
 }
 
 /**
- * Code that rains slowly, and the letters are part of it: now and then a drop that falls past a letter sets it
- * looking for its shape. They also decrypt when the board opens and after a glitch ([drawOver]). It takes its
+ * Code that rains slowly, and the letters are part of it: now and then one of them has to look for its shape
+ * again. They also decrypt when the board opens and after a glitch ([drawOver]). It takes its
  * time, a letter comes back softly, and nothing happens to the letters while somebody types.
  */
 internal class MatrixScene(scale: HullScale) : HullScene(scale) {
@@ -413,17 +413,14 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         crosshair(now, paint.live)
     }
 
-    /** A drop: where it is, how fast it falls, and which one of its column's it is. */
-    private class Drop(val y: Float, val speed: Float, val round: Int)
-
-    /** The drop in [column], or null while there is none. */
-    private fun drop(column: Int, t: Float): Drop? {
+    /** Where the drop in [column] is, or null while there is none. */
+    private fun drop(column: Int, t: Float): Float? {
         val period = 9f + 6f * noise(column, 40)
         val at = t / period + noise(column, 60)
         val round = floor(at)
         if (noise(column, 100 + round.toInt() % 977) > RAINING) return null
         val speed = 34f + 20f * noise(column, 20)
-        return Drop(TOP - 10 + (at - round) * period * speed, speed, round.toInt() % 977)
+        return TOP - 10 + (at - round) * period * speed
     }
 
     /**
@@ -440,7 +437,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     }
 
     private fun HullPen.strand(column: Int, t: Float) {
-        val head = drop(column, t)?.y ?: return
+        val head = drop(column, t) ?: return
         val x = column * STEP
         val length = 10 + (noise(column, 21) * 5).toInt()
         val first = floor(head / ROW).toInt()
@@ -459,23 +456,22 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     }
 
     override fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) {
-        val isQuiet = now.energy < 0.2f && now.taps.isEmpty()
-        for (cap in letters) {
-            if (cap.key.isPressed || HullHold.tab != null) continue
+        // At rest one letter at a time loses its shape, and only now and then. It stays faintly legible.
+        val isQuiet = now.energy < 0.2f && now.taps.isEmpty() && now.stir == null
+        val turn = floor(now.calm / TURN_S).toInt()
+        val since = (now.calm - turn * TURN_S) * 1000
+        val lost = if (isQuiet && since < TOUCH_MS) (noise(turn, 7) * letters.size).toInt() else -1
+        letters.forEachIndexed { i, cap ->
+            if (cap.key.isPressed || HullHold.tab != null) return@forEachIndexed
             val seed = cap.row * 10 + cap.index
+            val stirred = now.stir?.strength(seed) ?: 0f
+            val strength = if (i == lost) (min(since, TOUCH_MS - since) / SceneStir.FADE_MS).coerceAtMost(1f) else stirred
+            if (strength == 0f) return@forEachIndexed
             val x = cap.spot.visible.centerX
             val bottom = cap.spot.touch.bottom
-            val stirred = now.stir?.strength(seed) ?: 0f
-            val column = (x / STEP).roundToInt()
-            val drop = if (isQuiet && stirred == 0f) drop(column, now.calm) else null
-            // Only some drops touch a letter on their way.
-            val since = drop?.takeIf { noise(seed, 200 + it.round) < TOUCHING }?.let { (it.y - (bottom - 45)) / it.speed * 1000 }
-            val rained = since?.takeIf { it in 0f..TOUCH_MS }?.let { (min(it, TOUCH_MS - it) / SceneStir.FADE_MS).coerceAtMost(1f) } ?: 0f
-            val strength = max(stirred, rained)
-            if (strength == 0f) continue
-            val age = if (stirred > 0f) now.stir!!.ageMs else since!!
-            box(x - 18, bottom - 56, x + 18, bottom - 9, paint.field.copy(alpha = strength))
-            with(ciphers) { draw(noise(seed, (age / CIPHER_MS).toInt() + 1), if (stirred > 0f) 0 else 1, x, bottom - 33, strength) }
+            val age = if (i == lost) since else now.stir!!.ageMs
+            box(x - 18, bottom - 56, x + 18, bottom - 9, paint.field.copy(alpha = strength * if (i == lost) GHOST else 1f))
+            with(ciphers) { draw(noise(seed, (age / CIPHER_MS).toInt() + 1), if (i == lost) 1 else 0, x, bottom - 33, strength) }
         }
     }
 
@@ -493,12 +489,13 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
         /** How long a letter keeps one wrong shape. */
         const val CIPHER_MS = 210f
-        /** How long a drop keeps a letter busy, and how many of them touch one. */
-        const val TOUCH_MS = 1_100f
-        const val TOUCHING = 0.2f
+        /** At rest: how often a letter loses its shape, for how long, and how far it is hidden meanwhile. */
+        const val TURN_S = 6f
+        const val TOUCH_MS = 1_300f
+        const val GHOST = 0.86f
         val SHADES = listOf(0xFFC9FFD6, 0xFF39E06A, 0xFF25BD52, 0xFF1C9340, 0xFF14682D, 0xFF0C421C).map { Color(it) }
         val GLOW = Color(0xFF39FF6A)
         val CIPHER = Color(0xFF1FBF4E)
-        val FLARE = Color(0xFFB9FFC9)
+        val FLARE = Color(0xFF3CFF6E)
     }
 }
