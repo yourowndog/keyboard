@@ -274,12 +274,12 @@ class HullTest {
     }
 
     @Test
-    fun `letters find their shape by themselves, and at a time only some of them have to`() {
+    fun `letters find their shape by themselves, when the board opens and after a press`() {
         val ids = (0..2).flatMap { row -> (0..9).map { row * 10 + it } }
-        fun unsettled(share: Float, age: Float) = ids.count { SceneStir(3, share, age).reaches(it) }
-        assertEquals(ids.size, unsettled(share = 1f, age = 0f))
-        assertEquals(0, unsettled(share = 1f, age = SceneStir.LENGTH_MS))
-        assertTrue(unsettled(share = 0.2f, age = 0f) in 1..12)
+        assertTrue(ids.all { SceneStir(3, ageMs = 0f).strength(it) > 0f })
+        assertTrue(ids.all { SceneStir(3, SceneStir.LENGTH_MS).strength(it) == 0f })
+        assertEquals(1f, MatrixScene.decrypting(0f))
+        assertEquals(0f, MatrixScene.decrypting(MatrixScene.DECRYPT_MS))
     }
 
     @Test

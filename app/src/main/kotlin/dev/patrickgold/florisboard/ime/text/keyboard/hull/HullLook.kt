@@ -73,7 +73,7 @@ enum class HullLook {
         override val sheen get() = HullSheen.SATIN
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = PulsarScene(scale)
     },
-    /** A terminal in green phosphor. Its letters decrypt into place, and a little code runs between them. */
+    /** A terminal in green phosphor. A picture gone wrong lies behind its letters, and a pressed one decrypts. */
     MATRIX {
         override val type by lazy {
             HullType(

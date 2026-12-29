@@ -22,6 +22,7 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -369,19 +370,16 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
 }
 
 /**
- * Code that rains slowly, and the letters are part of it: now and then one of them has to look for its shape
- * again. They also decrypt when the board opens and after a glitch ([drawOver]). It takes its
- * time, a letter comes back softly, and nothing happens to the letters while somebody types.
+ * A picture that a machine can no longer read: a huge character, cut into slabs that have slipped sideways,
+ * under smears and blocks of wrong pixels. It lies still. Now and then a few slabs slip to another place,
+ * they follow the phone a little, and a key that is pressed jolts those beside it. The pressed letter itself
+ * loses its shape and finds it again.
  */
 internal class MatrixScene(scale: HullScale) : HullScene(scale) {
-    private val strands = Glyphs(KANA, 12.5f, SHADES, isMirrored = true, glows = true)
-    private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER, FLARE), isMirrored = false)
-
-    /** Characters in a few shades, side by side in one picture. */
-    private inner class Glyphs(val characters: String, size: Float, shades: List<Color>, isMirrored: Boolean, glows: Boolean = false) {
-        // Room for the glow around the first shade.
-        private val width = (size * (if (glows) 2.2f else 1.1f) * scale.u).toInt().coerceAtLeast(4)
-        private val height = (size * (if (glows) 2.2f else 1.2f) * scale.u).toInt().coerceAtLeast(4)
+    /** The characters that stand in for a letter, side by side in one picture, a row for each shade. */
+    private inner class Glyphs(val characters: String, size: Float, shades: List<Color>) {
+        private val width = (size * 1.1f * scale.u).toInt().coerceAtLeast(4)
+        private val height = (size * 1.2f * scale.u).toInt().coerceAtLeast(4)
         private val atlas = Bitmap.createBitmap(width * characters.length, height * shades.size, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = android.graphics.Canvas(bitmap)
             val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -391,13 +389,8 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             }
             shades.forEachIndexed { s, shade ->
                 ink.color = shade.toArgb()
-                if (glows && s == 0) ink.setShadowLayer(size * 0.45f * scale.u, 0f, 0f, GLOW.toArgb()) else ink.clearShadowLayer()
                 characters.forEachIndexed { c, character ->
-                    canvas.save()
-                    canvas.translate((c + 0.5f) * width, (s + 0.5f) * height + ink.textSize * 0.36f)
-                    if (isMirrored) canvas.scale(-1f, 1f)
-                    canvas.drawText(character.toString(), 0f, 0f, ink)
-                    canvas.restore()
+                    canvas.drawText(character.toString(), (c + 0.5f) * width, (s + 0.5f) * height + ink.textSize * 0.36f, ink)
                 }
             }
         }
@@ -406,104 +399,213 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val glass = Paint(Paint.FILTER_BITMAP_FLAG)
 
         /** One of them by [pick], a number between 0 and 1. */
-        fun HullPen.draw(pick: Float, shade: Int, x: Float, y: Float, alpha: Float = 1f) {
+        fun HullPen.draw(pick: Float, shade: Int, x: Float, y: Float, alpha: Float, size: Float) {
             val index = (pick * characters.length).toInt().coerceIn(0, characters.length - 1)
             source.set(index * width, shade * height, (index + 1) * width, (shade + 1) * height)
-            val (left, top) = scale.x(x) - width / 2f to scale.y(y) - height / 2f
-            target.set(left, top, left + width, top + height)
+            val (left, top) = scale.x(x) - width * size / 2f to scale.y(y) - height * size / 2f
+            target.set(left, top, left + width * size, top + height * size)
             canvas.nativeCanvas.drawBitmap(atlas, source, target, glass.apply { this.alpha = (255 * alpha).toInt() })
         }
     }
 
+    private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER, FLARE))
+
+    private val dusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.82f, hint = 0.95f, reach = 11f) }
+    private val source = Rect()
+    private val target = RectF()
+
+    /** Not smoothed: its pixels are meant to be seen. */
+    private val hard = Paint()
+
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
-        if (!now.isPad) for (column in 1..COLUMNS) strand(column, now.calm)
-        crosshair(now, paint.live)
-    }
-
-    /** Where the drop in [column] is, or null while there is none. */
-    private fun drop(column: Int, t: Float): Float? {
-        val period = 9f + 6f * noise(column, 40)
-        val at = t / period + noise(column, 60)
-        val round = floor(at)
-        if (noise(column, 100 + round.toInt() % 977) > RAINING) return null
-        val speed = 34f + 20f * noise(column, 20)
-        return TOP - 10 + (at - round) * period * speed
-    }
-
-    /**
-     * The rows in which each column shows its characters: not where one would touch a letter or a sign, and
-     * only three or more together, because a single one looks like an accent. In the other rows it is all but gone.
-     */
-    private val open: List<Set<Int>> = List(COLUMNS + 1) { column ->
-        val x = column * STEP
-        val rows = (0..(LAST / ROW).toInt()).filter { row ->
-            val y = row * ROW
-            y > TOP + 4 && LETTERS.none { abs(it.first - x) < 20 && abs(it.second - y) < 28 } && !isNearHint(x, y, 15f)
-        }.toSet()
-        rows.filter { row -> (row - 2..row).any { first -> (first..first + 2).all { it in rows } } }.toSet()
-    }
-
-    private fun HullPen.strand(column: Int, t: Float) {
-        val head = drop(column, t) ?: return
-        val x = column * STEP
-        val length = 10 + (noise(column, 21) * 5).toInt()
-        val first = floor(head / ROW).toInt()
-        for (k in 0 until length) {
-            val row = first - k
-            val y = row * ROW
-            if (y <= TOP + 4 || y > LAST) continue
-            // It goes on behind letters, but hardly to be seen, and not at all beside a sign.
-            val alpha = if (row in open[column]) 1f else if (isNearHint(x, y, 15f)) 0f else BEHIND
-            if (alpha == 0f) continue
-            // Some characters change while they are lit.
-            val pick = noise(column * 31 + row, if (noise(column, row) > 0.7f) floor(t * 1.2f).toInt() else 3)
-            val shade = if (k == 0) 0 else 1 + min(SHADES.size - 2, k * (SHADES.size - 1) / length)
-            with(strands) { draw(pick, shade, x, y, alpha) }
+        // The number pad has its signs in other places, so there it only glimmers.
+        hard.alpha = if (now.isPad) 70 else 255
+        SLABS.forEachIndexed { i, slab ->
+            val slip = slip(i, slab, now)
+            source.set(MARGIN + slip, slab.first, ACROSS - MARGIN + slip, slab.last + 1)
+            target.set(0f, scale.y(TOP + slab.first * CELL), scale.x(W), scale.y(TOP + (slab.last + 1) * CELL))
+            canvas.nativeCanvas.drawBitmap(WRECK, source, target, hard)
         }
+        if (!now.isPad) picture(dusk)
+    }
+
+    /** How many cells slab [i] stands aside. It never slides: it is in one place, and then in another. */
+    private fun slip(i: Int, slab: IntRange, now: SceneMoment): Int {
+        val turn = floor(now.calm / SLIP_S).toInt()
+        fun isHit(turn: Int) = abs(i - (noise(turn, 5) * SLABS.size).toInt()) <= 1
+        val hit = (turn downTo turn - 12).firstOrNull(::isHit) ?: 0
+        val since = (now.calm - turn * SLIP_S) * 1000
+        // On its way to the new place it stands in two wrong ones first.
+        val step = if (hit == turn) min(2, (since / SLIP_STEP_MS).toInt()) else 2
+        val reach = if (noise(i, 52) > 0.45f) 17 else 5
+        var cells = (noise(i * 7 + step, 300 + hit) * 2 - 1) * reach
+        cells += HullTilt.x * (noise(i, 53) * 2 - 1) * TILT_CELLS
+        val middle = TOP + (slab.first + slab.last + 1) / 2f * CELL
+        for (tap in now.taps) {
+            val near = 1 - abs(tap.y - middle) / JOLT_REACH
+            val rest = 1 - floor(tap.ageMs / JOLT_STEP_MS) * JOLT_STEP_MS / JOLT_MS
+            if (near > 0 && rest > 0) cells += (if (noise(i, tap.x.toInt()) > 0.5f) 1 else -1) * JOLT_CELLS * near * rest
+        }
+        return cells.roundToInt().coerceIn(-MARGIN, MARGIN)
     }
 
     override fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) {
-        // At rest one letter at a time loses its shape, and only now and then. It stays faintly legible.
-        val isQuiet = now.energy < 0.2f && now.taps.isEmpty() && now.stir == null
-        val turn = floor(now.calm / TURN_S).toInt()
-        val since = (now.calm - turn * TURN_S) * 1000
-        val lost = if (isQuiet && since < TOUCH_MS) (noise(turn, 7) * letters.size).toInt() else -1
-        letters.forEachIndexed { i, cap ->
-            if (cap.key.isPressed || HullHold.tab != null) return@forEachIndexed
-            val seed = cap.row * 10 + cap.index
-            val stirred = now.stir?.strength(seed) ?: 0f
-            val strength = if (i == lost) (min(since, TOUCH_MS - since) / SceneStir.FADE_MS).coerceAtMost(1f) else stirred
-            if (strength == 0f) return@forEachIndexed
+        letters.forEach { cap ->
+            if (cap.key.isPressed || HullHold.tab != null) return@forEach
+            val id = cap.row * 10 + cap.index
+            val tap = now.taps.lastOrNull { it.key === cap.spot.touch }
             val x = cap.spot.visible.centerX
             val bottom = cap.spot.touch.bottom
-            val age = if (i == lost) since else now.stir!!.ageMs
-            box(x - 18, bottom - 56, x + 18, bottom - 9, paint.field.copy(alpha = strength * if (i == lost) GHOST else 1f))
-            with(ciphers) { draw(noise(seed, (age / CIPHER_MS).toInt() + 1), if (i == lost) 1 else 0, x, bottom - 33, strength) }
+            val (age, strength) = if (tap != null) tap.ageMs to decrypting(tap.ageMs) else (now.stir?.ageMs ?: 0f) to (now.stir?.strength(id) ?: 0f)
+            if (strength > 0f) cipher(id, age, strength, tap != null, x - 18, bottom - 56, x + 18, bottom - 9, x, bottom - 33)
+        }
+        if (now.isPad) for (tap in now.taps) {
+            val strength = decrypting(tap.ageMs)
+            if (strength > 0f) cipher(tap.x.toInt(), tap.ageMs, strength, true, tap.x - 22, tap.y - 26, tap.x + 22, tap.y + 26, tap.x, tap.y, 1.5f)
         }
     }
 
-    private companion object {
-        /** Half a key: every column runs through the letters of one or two rows and between those of the others. */
-        const val STEP = HullGeometry.PITCH / 2
-        const val COLUMNS = 19
-        const val ROW = 12.5f
-        const val LAST = 270f
-        const val BEHIND = 0.2f
-        /** How many of the columns have a drop in them. */
-        const val RAINING = 0.72f
-        const val KANA = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾂﾃﾅﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜ"
+    private fun HullPen.cipher(
+        id: Int, age: Float, strength: Float, isTapped: Boolean,
+        left: Float, top: Float, right: Float, bottom: Float, x: Float, y: Float, size: Float = 1f,
+    ) {
+        box(left, top, right, bottom, paint.field.copy(alpha = strength))
+        val step = (age / if (isTapped) TAP_STEP_MS else CIPHER_MS).toInt()
+        with(ciphers) { draw(noise(id, step + 1), if (isTapped) 1 else 0, x, y, strength, size) }
+    }
+
+    companion object {
+        /** How long a pressed letter looks for its shape. */
+        const val DECRYPT_MS = 620f
+        private const val DECRYPT_FADE_MS = 140f
+
+        /** How much of another shape covers a letter [ageMs] after its key went down. */
+        fun decrypting(ageMs: Float) = ((DECRYPT_MS - ageMs) / DECRYPT_FADE_MS).coerceIn(0f, 1f)
+
         /** Dense ones only: nothing that looks like a sign on the keys. */
-        const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
-        /** How long a letter keeps one wrong shape. */
-        const val CIPHER_MS = 210f
-        /** At rest: how often a letter loses its shape, for how long, and how far it is hidden meanwhile. */
-        const val TURN_S = 6f
-        const val TOUCH_MS = 1_300f
-        const val GHOST = 0.86f
-        val SHADES = listOf(0xFFC9FFD6, 0xFF39E06A, 0xFF25BD52, 0xFF1C9340, 0xFF14682D, 0xFF0C421C).map { Color(it) }
-        val GLOW = Color(0xFF39FF6A)
-        val CIPHER = Color(0xFF1FBF4E)
-        val FLARE = Color(0xFF3CFF6E)
+        private const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
+        /** How long a letter keeps one wrong shape: when the board opens, and when its key is pressed. */
+        private const val CIPHER_MS = 210f
+        private const val TAP_STEP_MS = 125f
+
+        private const val SLIP_S = 5f
+        private const val SLIP_STEP_MS = 110f
+        private const val TILT_CELLS = 5
+        private const val JOLT_CELLS = 7
+        private const val JOLT_REACH = 34f
+        private const val JOLT_MS = 360f
+        private const val JOLT_STEP_MS = 90f
+
+        private val CIPHER = Color(0xFF1FBF4E)
+        private val FLARE = Color(0xFF6BFF8F)
+
+        /** One pixel of the picture in design units, the picture's size in them, and how far a slab can go. */
+        private const val CELL = 2.5f
+        private const val MARGIN = 26
+        private const val ACROSS = (W / CELL).toInt() + 2 * MARGIN
+        private const val DOWN = ((BOTTOM - TOP) / CELL).toInt()
+        private const val SEED = 31
+
+        /** Where no letter or sign stands, in rows: only here may it be bright. */
+        private val GAPS = listOf(120f to 131f, 195f to 206f, 267f to 287f)
+            .map { ((it.first - TOP) / CELL).toInt()..((it.second - TOP) / CELL).toInt() - 1 }
+
+        /** The black first. */
+        private val GREENS = intArrayOf(0xFF000000.toInt(), 0xFF031C0B.toInt(), 0xFF063415.toInt(), 0xFF0A5422.toInt(), 0xFF148C3A.toInt(), 0xFF39FF6A.toInt())
+        private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+        private val SLABS: List<IntRange> = buildList {
+            var top = 0
+            while (top < DOWN) {
+                val next = min(DOWN, top + 2 + (noise(size, SEED + 50).let { it * it } * 13).toInt())
+                add(top until next)
+                top = next
+            }
+        }
+
+        /** Small, and the same at every size of the board. */
+        private val WRECK: Bitmap by lazy { Bitmap.createBitmap(wreckage(), ACROSS, DOWN, Bitmap.Config.ARGB_8888) }
+
+        /** The picture before it is cut up. */
+        private fun wreckage(): IntArray {
+            val light = FloatArray(ACROSS * DOWN)
+            fun put(x: Int, y: Int, value: Float) {
+                if (x in 0 until ACROSS && y in 0 until DOWN) light[y * ACROSS + x] = max(light[y * ACROSS + x], value)
+            }
+            fun plate(x: Int, y: Int, width: Int, height: Int, value: Float) {
+                for (dy in 0 until height) for (dx in 0 until width) put(x + dx, y + dy, value)
+            }
+            fun smear(x: Int, y: Int, length: Int, height: Int, value: Float, isLeft: Boolean) {
+                for (k in 0 until length) for (dy in 0 until height) {
+                    put(if (isLeft) x - k else x + k, y + dy, value * (1 - k / length.toFloat()).pow(0.7f))
+                }
+            }
+            fun pick(i: Int, salt: Int) = noise(i, SEED + salt)
+
+            // The huge character that all this once was.
+            val mask = Bitmap.createBitmap(ACROSS, DOWN, Bitmap.Config.ALPHA_8)
+            val ink = Paint().apply {
+                typeface = Typeface.DEFAULT_BOLD
+                textSize = 170f
+                textAlign = Paint.Align.CENTER
+            }
+            android.graphics.Canvas(mask).drawText("ヌ", ACROSS * 0.52f, 118f, ink)
+            val row = IntArray(ACROSS)
+            for (y in 0 until DOWN) {
+                mask.getPixels(row, 0, ACROSS, 0, y, ACROSS, 1)
+                for (x in 0 until ACROSS) if (row[x] ushr 24 > 127) put(x, y, 0.36f)
+            }
+            mask.recycle()
+
+            repeat(14) {
+                plate(
+                    (pick(it, 62) * ACROSS).toInt(), (pick(it, 63) * DOWN).toInt(),
+                    (10 + pick(it, 60) * 46).toInt(), (3 + pick(it, 61) * 14).toInt(), 0.14f + 0.16f * pick(it, 64),
+                )
+            }
+            // From top to bottom: these show how far a slab has slipped.
+            repeat(6) { plate((pick(it, 1) * ACROSS).toInt(), 0, 1 + (pick(it, 2) * 3).toInt(), DOWN, 0.3f) }
+            repeat(60) {
+                smear(
+                    (pick(it, 13) * ACROSS).toInt(), (pick(it, 10) * DOWN).toInt(), (12 + pick(it, 12).pow(2) * 90).toInt(),
+                    1 + (pick(it, 11).pow(3) * 4).toInt(), 0.3f + 0.25f * pick(it, 14), isLeft = pick(it, 15) < 0.3f,
+                )
+            }
+            repeat(28) {
+                val gap = GAPS[it % GAPS.size]
+                val y = gap.first + (pick(it, 70) * gap.count()).toInt()
+                val height = min(1 + (pick(it, 71) * 2.4f).toInt(), gap.last - y + 1)
+                val length = (20 + pick(it, 73).pow(1.6f) * 130).toInt()
+                smear(((0.1f + 0.8f * pick(it, 72)) * ACROSS).toInt(), y, length, height, 0.6f + 0.45f * pick(it, 74), isLeft = pick(it, 75) < 0.3f)
+            }
+            // Blocks of four by four, some of them striped, chequered or empty.
+            repeat(7 * 26) {
+                val group = it / 26
+                val left = ((0.12f + 0.8f * pick(group, 20)) * ACROSS / 4 + (pick(it, 22) + pick(it, 32) - 1) * 9).toInt() * 4
+                val top = (pick(group, 21) * DOWN / 4 + (pick(it, 23) + pick(it, 33) - 1) * 3).toInt() * 4
+                val value = (0.35f + 0.5f * pick(it, 25)) * if (GAPS.any { gap -> top + 1 in gap }) 1.2f else 0.7f
+                val kind = (pick(it, 24) * 5).toInt()
+                for (dy in 0 until 4) for (dx in 0 until 4) {
+                    val (x, y) = left + dx to top + dy
+                    if (x !in 0 until ACROSS || y !in 0 until DOWN) continue
+                    val isLit = when (kind) {
+                        1 -> dy % 2 == 1
+                        2 -> dx % 2 == 1
+                        3 -> (dx + dy) % 2 == 1
+                        4 -> false
+                        else -> true
+                    }
+                    light[y * ACROSS + x] = if (isLit) value else 0f
+                }
+            }
+            return IntArray(ACROSS * DOWN) { at ->
+                val (x, y) = at % ACROSS to at / ACROSS
+                val level = (light[at] * 5 + BAYER[y % 4 * 4 + x % 4] / 16f - 0.5f).roundToInt()
+                // Every other row a shade darker, as on a tube; and bright only in the gaps.
+                val most = if (GAPS.any { y in it }) 5 else 3
+                GREENS[(level.coerceIn(0, most) - y % 2).coerceAtLeast(0)]
+            }
+        }
     }
 }
