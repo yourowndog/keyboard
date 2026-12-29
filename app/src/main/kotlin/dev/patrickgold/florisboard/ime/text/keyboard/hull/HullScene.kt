@@ -83,9 +83,12 @@ internal abstract class HullScene(protected val scale: HullScale) {
 
     /**
      * Softly dark where letters and signs stand, so that what is behind passes under them: [letter] and [hint]
-     * say how dark, 0 to 1, and [reach] how far around a sign.
+     * say how dark, 0 to 1, and [reach] how far around a sign. The places are those of the letters unless told otherwise.
      */
-    protected fun shade(letter: Float, hint: Float, reach: Float = 9f): ImageBitmap {
+    protected fun shade(
+        letter: Float, hint: Float, reach: Float = 9f,
+        letters: List<Pair<Float, Float>> = LETTERS, hints: List<Pair<Float, Float>> = HINTS,
+    ): ImageBitmap {
         val size = 2f
         val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
         val canvas = android.graphics.Canvas(picture)
@@ -93,9 +96,9 @@ internal abstract class HullScene(protected val scale: HullScale) {
         fun spot(x: Float, y: Float, rx: Float, ry: Float) =
             canvas.drawOval((x - rx) / size, (y - ry) / size, (x + rx) / size, (y + ry) / size, ink)
         ink.alpha = (255 * letter).toInt()
-        for ((x, y) in LETTERS) spot(x, y + 7, 14f, 18f)
+        for ((x, y) in letters) spot(x, y + 7, 14f, 18f)
         ink.alpha = (255 * hint).toInt()
-        for ((x, y) in HINTS) spot(x, y + 1, reach, reach)
+        for ((x, y) in hints) spot(x, y + 1, reach, reach)
         return picture.asImageBitmap()
     }
 
