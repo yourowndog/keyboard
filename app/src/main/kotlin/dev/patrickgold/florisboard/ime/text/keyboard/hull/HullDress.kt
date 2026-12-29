@@ -1,6 +1,7 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -17,7 +18,7 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
         // The dusk goes on over the frame: rose on the left, night on the right.
         fill(path, Brush.horizontalGradient(DUSK, startX = 0f, endX = scale.x(HullGeometry.WIDTH)))
     } else if (dress == HullDress.LACQUER && color == paint.live) {
-        fill(path, metal(path))
+        fill(path, metal(path, part))
         clipped(path) { stroke(path, METAL_EDGE, 1.2f) }
     } else if (dress == HullDress.EDGED && color == paint.space) {
         fill(path, path.getBounds().let { Brush.verticalGradient(EMBER, startY = it.top, endY = it.bottom) })
@@ -39,13 +40,18 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
 }
 
 /** Brushed champagne: light from above on the left, and a second, weaker shine further down. */
-private fun HullPen.metal(path: Path): Brush {
-    val on = path.getBounds()
+private fun HullPen.metal(path: Path, part: HullPart): Brush {
+    // The frame's corner is drawn in two halves, by the smart bar and by the board: both take the light from the sheet.
+    val on = if (part == HullPart.FRAME) Rect(0f, scale.y(0f), scale.x(HullFrame.APP_RIGHT), scale.y(HullFrame.APP_BOTTOM)) else path.getBounds()
     return Brush.linearGradient(
         0f to Color(0xFFF8EACB), 0.3f to Color(0xFFE2C795), 0.62f to Color(0xFFB99868), 0.78f to Color(0xFFD9BD8A), 1f to Color(0xFFA08052),
         start = on.topLeft, end = Offset(on.left + on.width * 0.55f, on.bottom),
     )
 }
+
+/** Fills a strip of the frame in [color], or in metal where that is what the colour stands for. */
+internal fun HullPen.strip(path: Path, color: Color) =
+    if (dress == HullDress.LACQUER && color == paint.live) fill(path, metal(path, HullPart.KEY)) else fill(path, color)
 
 /** Red light along the inside of the whole frame, strongest at the lower left. Goes under its parts. */
 internal fun HullPen.edgeLight(frame: Path, voice: Path) {

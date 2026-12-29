@@ -480,7 +480,7 @@ private fun BarCanvas(
                     app.takeIf { isLive }, app, willFix,
                 )
             }
-            fill(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
+            strip(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
             solid(paths.svg(HullFrame.VOICE), voice, HullPart.FRAME)
             content()
         }
