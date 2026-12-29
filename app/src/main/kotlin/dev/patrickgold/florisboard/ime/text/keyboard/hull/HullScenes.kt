@@ -85,7 +85,7 @@ internal class BladesScene(scale: HullScale, private val pictures: List<ImageBit
 
     private companion object {
         /** The fire while nobody types. */
-        const val LOW = 0.76f
+        const val LOW = 0.8f
         const val BREATH_S = 9f
         const val EMBERS = 16
         val EMBER = Color(0xFFFF9A52)
