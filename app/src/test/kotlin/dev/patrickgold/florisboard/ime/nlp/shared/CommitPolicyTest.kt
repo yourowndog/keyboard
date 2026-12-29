@@ -62,6 +62,14 @@ class CommitPolicyTest {
         assertEquals(listOf(Blocker.ANTI_CORRECTION), CommitPolicy.blockers(input))
     }
 
+    @Test
+    fun signsAloneAreNeverCorrected() {
+        for (typed in listOf("__", "--", "''")) {
+            val input = baseInput().copy(typed = typed, casedCandidate = "to", rawCandidate = "to")
+            assertEquals(listOf(Blocker.NO_LETTERS), CommitPolicy.blockers(input), typed)
+        }
+    }
+
     // PERSONAL_VOCAB: protected words are never corrected (e.g. Termux family).
     @Test
     fun protectedVocabNeverCommits() {

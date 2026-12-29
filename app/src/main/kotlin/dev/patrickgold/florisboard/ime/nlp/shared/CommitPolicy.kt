@@ -74,6 +74,8 @@ object CommitPolicy {
         PROTECTED_VOCAB,
         /** Tokens containing digits are identifiers/data, not prose to rewrite. */
         NUMERIC_TOKEN,
+        /** Signs alone are not a misspelled word: `__` became `to` once a third one was typed. */
+        NO_LETTERS,
         /** Single letters are deliberate; only casing fixes may touch them. */
         TOO_SHORT,
         /** Prefix-only completion — a prediction, not a correction. */
@@ -118,6 +120,7 @@ object CommitPolicy {
             if (isChange && input.typed.any { it.isDigit() } &&
                 !isNumberRowSlip(input.typed, input.rawCandidate)
             ) add(Blocker.NUMERIC_TOKEN)
+            if (isChange && input.typed.none { it.isLetterOrDigit() }) add(Blocker.NO_LETTERS)
             if (input.typed.length < 2 && !isCasingFix) add(Blocker.TOO_SHORT)
             if (!input.isEditDistanceCandidate && !isCasingFix && !input.isLicensedContraction) {
                 add(Blocker.NOT_A_CORRECTION)
