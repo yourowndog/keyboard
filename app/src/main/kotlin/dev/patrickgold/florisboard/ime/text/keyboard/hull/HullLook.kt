@@ -132,17 +132,17 @@ enum class HullLook {
         override val pictures get() = List(3) { "blades$it" } + "fire"
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = BladesScene(scale, pictures)
     },
-    /** Black on black on black: fluted lacquer, a satin frame, and one line of light that runs across the flutes. */
+    /** Black on black on black: fluted lacquer, a satin frame, and one line of light. The only metal is Enter. */
     NOIR {
         override val type by lazy {
             HullType(
-                words = "TenorSans-Regular", wordScale = 0.76f, letters = "TenorSans-Regular", letterScale = 0.86f,
+                words = "TenorSans-Regular", wordScale = 0.74f, letters = "TenorSans-Regular", letterScale = 0.86f,
             )
         }
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF050506), text = Color(0xFFF3F0EA), side = Color(0xFFA6A39E),
-                num = Color(0xFFB9B6B0), sign = Color(0xFFA6A39E), live = Color(0xFFFFFFFF),
+                num = Color(0xFFB9B6B0), sign = Color(0xFFA6A39E), live = Color(0xFFE8D2A6),
                 app = Color(0xFF121214), appInk = Color(0xFFD9D6D0), edge = Color(0xFF3A3A3D),
                 line = Color(0xFF1E1E21), spine = Color(0xFF121214), voice = Color(0xFF121214),
                 voiceInk = Color(0xFFD9D6D0), shift = Color(0xFF17171A), corner = Color(0xFF17171A),
@@ -151,7 +151,7 @@ enum class HullLook {
                 cellInk = Color(0xFFF3F0EA), word = Color(0xFFB9B6B0), nav = Color(0xFF1B1B1E),
                 navInk = Color(0xFFF3F0EA), paste = Color(0xFF2A2A2E), held = Color(0xFF3A3A3F),
                 dim = Color(0xFF5E5E61), dimHint = Color(0xFF3C3C3E), on = Color(0xFFF3F0EA),
-                latch = Color(0xFFD9D6D0), listen = Color(0xFFD9D6D0), work = Color(0xFF9A9792),
+                latch = Color(0xFFD9D6D0), listen = Color(0xFFE8D2A6), work = Color(0xFF9A9792),
                 shiftInk = Color(0xFFD9D6D0), cornerInk = Color(0xFFD9D6D0), deleteInk = Color(0xFFD9D6D0),
                 pasteInk = Color(0xFFF3F0EA), heldInk = Color(0xFFFFFFFF), pad = Color(0xFFF3F0EA),
             )

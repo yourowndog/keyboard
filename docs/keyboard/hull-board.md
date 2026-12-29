@@ -114,7 +114,7 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 | Pulsar | greys and one red | the plot of a pulsar, line under line, and a red trace that rises with typing speed |
 | Matrix | terminal in green phosphor, letters that glow | code that rains slowly, and now and then scrambles a letter |
 | Brimstone | black iron with red-hot edges; tough, but no devils and no flames | a crown of black blades, rendered, with fire behind it that burns higher with typing |
-| Noir | black on black on black, one platinum Enter | fluted lacquer, a letter on the middle of a flute, and one line of light across it |
+| Noir | black on black on black, Enter in champagne, the only metal | fluted lacquer, a letter on the middle of a flute, and one line of light across it |
 | Vapor | a flooded colonnade in a dream, frame in its tiles | a lone door in the sea before a moon far too large |
 
 - **Scene** (`HullScene`, `HullScenes.kt`): the only layer that is redrawn per frame. Frame and keys are

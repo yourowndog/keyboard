@@ -84,7 +84,7 @@ internal class NoirScene(scale: HullScale) : HullScene(scale) {
             for (px in 0 until GLINT_WIDTH) {
                 val u = (px + 0.5f) / GLINT_WIDTH
                 val line = exp(-((u - 0.09f) / 0.045f).let { it * it })
-                val across = max(line, 0.34f * smooth(u / 0.1f) * exp(-u / 0.24f))
+                val across = max(line, 0.42f * smooth(u / 0.1f) * exp(-u / 0.24f))
                 bitmap.setPixel(px, py, android.graphics.Color.argb((255 * along * across).roundToInt(), 255, 252, 246))
             }
         }
@@ -102,7 +102,7 @@ internal class NoirScene(scale: HullScale) : HullScene(scale) {
                 startX = scale.x(left), endX = scale.x(left + FLUTE),
             )
             box(left, TOP, left + FLUTE, BOTTOM, round)
-            wave(i, light, middle = 192f + light * 26, height = 64f, start = 0.5f + light * 1.1f, length = 120f, strength = 0.6f)
+            wave(i, light, middle = 192f + light * 26, height = 64f, start = 0.5f + light * 1.1f, length = 96f, strength = 0.85f)
             wave(i, light, middle = 320f - light * 20, height = 40f, start = 2.6f + light * 0.8f, length = 60f, strength = 0.2f)
         }
         if (now.isPad) box(0f, TOP, W, BOTTOM, paint.field.copy(alpha = 0.5f))
