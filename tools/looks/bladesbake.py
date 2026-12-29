@@ -4,15 +4,16 @@ import sys
 import numpy as np
 from PIL import Image
 SRC, OUT = sys.argv[1:3]
-# black steel that only knows red; fire that stays dark enough for the digits on it
-STEEL = [(0, (2, 1, 1)), (.10, (9, 3, 4)), (.30, (30, 7, 10)), (.55, (74, 9, 14)), (.8, (190, 22, 24)), (1.1, (255, 96, 72))]
-FIRE = [(0, (0, 0, 0)), (.2, (34, 2, 4)), (.45, (92, 6, 8)), (.7, (150, 14, 8)), (1., (226, 56, 14))]
-for name, to in (('B-1', 'blades0'), ('B0', 'blades1'), ('B1', 'blades2'), ('Bheat', 'fire')):
-    im = np.asarray(Image.open(f'{SRC}/{name}.png').convert('RGB')).astype(float) / 255
+SIZE = (1440, 1030)
+# black steel that only knows red; fire that is hottest low behind the blades, and dark behind the digits at the top
+STEEL = [(0, (2, 1, 1)), (.10, (12, 4, 5)), (.30, (40, 9, 12)), (.55, (88, 13, 16)), (.8, (190, 30, 26)), (1.1, (255, 104, 78))]
+FIRE = [(0, (0, 0, 0)), (.2, (38, 3, 3)), (.45, (104, 9, 6)), (.7, (168, 28, 8)), (1., (232, 86, 22))]
+for name, to in (('Q-1', 'blades0'), ('Q0', 'blades1'), ('Q1', 'blades2'), ('Qheat', 'fire')):
+    # Rendered larger and scaled down: the edges are thinner than a pixel of the render.
+    im = np.asarray(Image.open(f'{SRC}/{name}.png').convert('RGB').resize(SIZE, Image.LANCZOS)).astype(float) / 255
     if to == 'fire':
-        v = im[..., 0] + .6 * im[..., 1]
-        v = v * np.interp(np.linspace(0, 1, v.shape[0])[:, None], [0, .10, .32, 1], [.42, .52, .62, .66])
-        stops = FIRE
+        y = np.linspace(50, 390, SIZE[1])[:, None]
+        v, stops = (.55 * im[..., 0] + .9 * im[..., 1]) * np.interp(y, [50, 95, 150, 230, 390], [.50, .66, .92, 1., .8]), FIRE
     else:
         v, stops = im @ [.55, .25, .2] / .62, STEEL
     o = np.stack([np.interp(v, [s for s, _ in stops], [c[i] for _, c in stops]) for i in range(3)], -1)

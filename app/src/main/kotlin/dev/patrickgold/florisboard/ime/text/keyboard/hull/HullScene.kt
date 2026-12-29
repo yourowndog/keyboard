@@ -1,6 +1,9 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,19 +18,21 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A press on a character key: the middle of that key in design units, and how long ago it was. */
 internal class SceneTap(val key: HullBox, val ageMs: Float) {
@@ -79,6 +84,24 @@ internal abstract class HullScene(protected val scale: HullScale) {
 
     /** What passes in front of the [letters], if anything. */
     open fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) = Unit
+
+    /**
+     * Softly dark where letters and signs stand, so that what is behind passes under them: [letter] and [hint]
+     * say how dark, 0 to 1, and [reach] how far around a sign.
+     */
+    protected fun shade(letter: Float, hint: Float, reach: Float = 9f): ImageBitmap {
+        val size = 2f
+        val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
+        val canvas = android.graphics.Canvas(picture)
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(4.5f, BlurMaskFilter.Blur.NORMAL) }
+        fun spot(x: Float, y: Float, rx: Float, ry: Float) =
+            canvas.drawOval((x - rx) / size, (y - ry) / size, (x + rx) / size, (y + ry) / size, ink)
+        ink.alpha = (255 * letter).toInt()
+        for ((x, y) in LETTERS) spot(x, y + 7, 14f, 18f)
+        ink.alpha = (255 * hint).toInt()
+        for ((x, y) in HINTS) spot(x, y + 1, reach, reach)
+        return picture.asImageBitmap()
+    }
 
     /** Every look's answer to a tap: hair lines that close on the key, clear of the letters beside it. */
     protected fun HullPen.crosshair(now: SceneMoment, color: Color, isBlade: Boolean = false) {

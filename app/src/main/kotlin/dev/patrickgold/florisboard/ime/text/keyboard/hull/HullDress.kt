@@ -1,5 +1,6 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -15,8 +16,15 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
     if (dress == HullDress.TILED && part == HullPart.FRAME && color == paint.app) {
         // The dusk goes on over the frame: rose on the left, night on the right.
         fill(path, Brush.horizontalGradient(DUSK, startX = 0f, endX = scale.x(HullGeometry.WIDTH)))
+    } else if (dress == HullDress.LACQUER && color == paint.live) {
+        fill(path, metal(path))
+        clipped(path) { stroke(path, METAL_EDGE, 1.2f) }
+    } else if (dress == HullDress.EDGED && color == paint.space) {
+        fill(path, path.getBounds().let { Brush.verticalGradient(EMBER, startY = it.top, endY = it.bottom) })
+        clipped(path) { stroke(path, EMBER_EDGE, 1.2f) }
     } else {
         fill(path, color)
+        if (dress == HullDress.EDGED && color == paint.delete) clipped(path) { stroke(path, DELETE_EDGE, 1.5f) }
     }
     val isLit = color == paint.on || color == paint.live || color == paint.latch
     if (isLit || part == HullPart.BAR) return
@@ -28,6 +36,15 @@ internal fun HullPen.solid(path: Path, color: Color, part: HullPart = HullPart.K
         // The same tiles as the hall behind the letters, a tone apart.
         HullDress.TILED -> if (part == HullPart.FRAME) clipped(path) { stroke(tiles, GROUT.copy(alpha = 0.14f), 1f) }
     }
+}
+
+/** Brushed champagne: light from above on the left, and a second, weaker shine further down. */
+private fun HullPen.metal(path: Path): Brush {
+    val on = path.getBounds()
+    return Brush.linearGradient(
+        0f to Color(0xFFF8EACB), 0.3f to Color(0xFFE2C795), 0.62f to Color(0xFFB99868), 0.78f to Color(0xFFD9BD8A), 1f to Color(0xFFA08052),
+        start = on.topLeft, end = Offset(on.left + on.width * 0.55f, on.bottom),
+    )
 }
 
 /** Red light along the inside of the whole frame, strongest at the lower left. Goes under its parts. */
@@ -42,6 +59,10 @@ internal fun HullPen.edgeLight(frame: Path, voice: Path) {
 private val DUSK = listOf(Color(0xFFB07AA6), Color(0xFF8B74B4), Color(0xFF6A78BC))
 private val PHOSPHOR_EDGE = Color(0xFF17963C)
 private val EDGE_LIGHT = Color(0xFFC21A10)
-private val SEAM_LIGHT = Color(0xFF6A100E)
+private val SEAM_LIGHT = Color(0xFF7A1612)
 private val LACQUER_EDGE = Color(0xFF3E3E42)
+private val METAL_EDGE = Brush.verticalGradient(listOf(Color(0xFFFFF4DA), Color(0xFF8A6C42)))
+private val EMBER = listOf(Color(0xFFA01712), Color(0xFF4E0909))
+private val EMBER_EDGE = Color(0xFFC2301F)
+private val DELETE_EDGE = Color(0xFF9A2018)
 private val GROUT = Color(0xFF4A3580)

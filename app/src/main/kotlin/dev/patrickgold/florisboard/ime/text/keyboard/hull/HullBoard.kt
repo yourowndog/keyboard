@@ -117,7 +117,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
     DrainDelete()
     val held = heldKey(art, moment, longPressDelay)
 
-    // The opening sweep runs over the keys only: they light up in a frame that is already there.
+    // The opening sweep runs over the keys only: they light up in a frame that is already there. Phosphor
+    // has letters that decrypt instead, and would flash.
     val sweep = BoardMotion.sweep?.takeIf { it.kind == BoardMotion.Sweep.OPEN }
     var sweepClock by remember(sweep?.id) { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(sweep?.id) {
@@ -157,7 +158,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
                     if (!cap.key.isVisible) continue
                     val phase = phaseOf(cap)
                     if (phase == BoardMotion.Phase.DARK) continue
-                    with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT, held) }
+                    with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT && style.dress != HullDress.PHOSPHOR, held) }
                 }
             }
             if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl) {
@@ -292,6 +293,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private val edge = paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullFrame.APP_BOTTOM)
     private val spine = paths.cut(frame, 0f, 64.5f, 22f, 179.5f)
     private val comma = paths.pinned("M96 313H103V320.5L99 328H94.5L96 320.5Z", 99.5f, 317f)
+    private val fineComma = paths.pinned("M96.4 317A3 3 0 0 1 102.6 316.4C102.6 321 100.2 325 96 327.4L95.2 326.2C97.6 324.4 99 322.4 99.2 320A3 3 0 0 1 96.4 317Z", 99.5f, 317f)
     private val shiftScore = paths.svg(HullFrame.SHIFT_SCORE)
     private val deleteBack = paths.svg("M404 240L421 209H475V271H421Z")
     private val tab = paths.svg(HullFrame.TAB)
@@ -515,8 +517,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private fun HullPen.mark(cap: HullCap, color: Color) {
         val x = cap.spot.visible.centerX
         when (val label = cap.key.label.orEmpty()) {
-            "," -> fill(comma, color)
-            "." -> box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
+            "," -> fill(if (type.isFine) fineComma else comma, color)
+            "." -> if (type.isFine) dot(x, 317f, 3.1f, color) else box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
             else -> text(x, 322f, 38f, label, color, Anchor.MIDDLE)
         }
     }

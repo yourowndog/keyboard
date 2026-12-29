@@ -188,7 +188,7 @@ internal class HullPen(
      * hand for all looks; digits, and signs without a drawing, are set in the look's face.
      */
     fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
-        val drawn = HullSigns.DRAWN[sign]
+        val drawn = HullSigns.FINE[sign]?.takeIf { type.isFine } ?: HullSigns.DRAWN[sign]
         if (drawn == null) {
             val baseline = y + size * style.type.digitMiddle
             text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT)
@@ -197,7 +197,7 @@ internal class HullPen(
         // Drawn signs grow a little slower than type, or they turn into clubs.
         val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
         val path = paths.around(drawn.path, x, y, k)
-        if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
+        if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k * if (type.isFine) HullSigns.FINE_STROKE else 1f)
     }
 
     /** [text] squeezed to [maxWidth] at its full height, and only then set smaller. */
@@ -264,6 +264,17 @@ internal object HullSigns {
     /** Not characters, but drawn in the same hand: what the dock's Emoji and Paste show. */
     const val EMOJI = "emoji"
     const val PASTE = "paste"
+
+    /** How much of the strokes below a fine face takes, and the solid ones redrawn for it. */
+    const val FINE_STROKE = 0.68f
+    val FINE = mapOf(
+        ";" to Drawn("M-1.6 -3.2A1.6 1.6 0 1 0 1.6 -3.2A1.6 1.6 0 1 0 -1.6 -3.2ZM-1.4 3.2A1.6 1.6 0 0 1 1.7 3C1.7 5 .4 6.8 -1.5 7.9L-1.9 7.2C-.9 6.4 -.3 5.6 -.2 4.7A1.6 1.6 0 0 1 -1.4 3.2Z"),
+        "'" to Drawn("M-1.6 -5.6A1.6 1.4 0 0 1 1.6 -5.6L.6 5H-.6Z"),
+        "\"" to Drawn("M-4.6 -5.6A1.5 1.4 0 0 1 -1.6 -5.6L-2.6 5H-3.6ZM1.6 -5.6A1.5 1.4 0 0 1 4.6 -5.6L3.6 5H2.6Z"),
+        "/" to Drawn("M-3.8 7L3.8 -7", 2.2f),
+        "\\" to Drawn("M3.8 7L-3.8 -7", 2.2f),
+        ":" to Drawn("M-1.6 -3.6A1.6 1.6 0 1 0 1.6 -3.6A1.6 1.6 0 1 0 -1.6 -3.6ZM-1.6 3.6A1.6 1.6 0 1 0 1.6 3.6A1.6 1.6 0 1 0 -1.6 3.6Z"),
+    )
 
     val DRAWN = mapOf(
         EMOJI to Drawn("M-6.6 0A6.6 6.6 0 1 0 6.6 0A6.6 6.6 0 1 0 -6.6 0ZM-2.4 -2.9V-.8M2.4 -2.9V-.8M-3.2 1.9C-1.9 4.1 1.9 4.1 3.2 1.9", 1.7f),

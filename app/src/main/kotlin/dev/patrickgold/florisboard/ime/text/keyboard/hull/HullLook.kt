@@ -57,7 +57,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
-                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFB0B0B0), live = Color(0xFFFF2A1F),
+                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFC8C8CA), live = Color(0xFFFF2A1F),
                 app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
                 line = Color(0xFF333333), spine = Color(0xFF4A4A4C), voice = Color(0xFF4A4A4C),
                 voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF4A4A4C), shiftInk = Color(0xFFFFFFFF),
@@ -136,7 +136,7 @@ enum class HullLook {
     NOIR {
         override val type by lazy {
             HullType(
-                words = "TenorSans-Regular", wordScale = 0.74f, letters = "TenorSans-Regular", letterScale = 0.86f,
+                words = "TenorSans-Regular", wordScale = 0.74f, letters = "TenorSans-Regular", letterScale = 0.86f, isFine = true,
             )
         }
         override val paint by lazy {
@@ -308,6 +308,8 @@ internal class HullType(
     val drop: Float = 0f,
     /** The size of capitals, for a face whose capitals are too wide for the keys. */
     val capitalScale: Float = 1f,
+    /** Whether signs and stops are drawn light and round, to go with a fine face. */
+    val isFine: Boolean = false,
 )
 
 /** A look, ready to draw with. */
