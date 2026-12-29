@@ -378,8 +378,9 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
 internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     /** The characters that stand in for a letter, side by side in one picture, a row for each shade. */
     private inner class Glyphs(val characters: String, size: Float, shades: List<Color>) {
-        private val width = (size * 1.1f * scale.u).toInt().coerceAtLeast(4)
-        private val height = (size * 1.2f * scale.u).toInt().coerceAtLeast(4)
+        // Room for the glow.
+        private val width = (size * 1.7f * scale.u).toInt().coerceAtLeast(4)
+        private val height = (size * 1.7f * scale.u).toInt().coerceAtLeast(4)
         private val atlas = Bitmap.createBitmap(width * characters.length, height * shades.size, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = android.graphics.Canvas(bitmap)
             val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -389,6 +390,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             }
             shades.forEachIndexed { s, shade ->
                 ink.color = shade.toArgb()
+                ink.setShadowLayer(size * 0.28f * scale.u, 0f, 0f, GLOW.toArgb())
                 characters.forEachIndexed { c, character ->
                     canvas.drawText(character.toString(), (c + 0.5f) * width, (s + 0.5f) * height + ink.textSize * 0.36f, ink)
                 }
@@ -398,24 +400,31 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val target = RectF()
         private val glass = Paint(Paint.FILTER_BITMAP_FLAG)
 
-        /** One of them by [pick], a number between 0 and 1. */
-        fun HullPen.draw(pick: Float, shade: Int, x: Float, y: Float, alpha: Float, size: Float) {
+        /** One of them by [pick], a number between 0 and 1, its middle and its ends pulled apart by [tear] units. */
+        fun HullPen.draw(pick: Float, shade: Int, x: Float, y: Float, alpha: Float, size: Float, tear: Float) {
             val index = (pick * characters.length).toInt().coerceIn(0, characters.length - 1)
-            source.set(index * width, shade * height, (index + 1) * width, (shade + 1) * height)
-            val (left, top) = scale.x(x) - width * size / 2f to scale.y(y) - height * size / 2f
-            target.set(left, top, left + width * size, top + height * size)
-            canvas.nativeCanvas.drawBitmap(atlas, source, target, glass.apply { this.alpha = (255 * alpha).toInt() })
+            glass.alpha = (255 * alpha).toInt()
+            var from = 0
+            for ((i, share) in TEARS.withIndex()) {
+                val to = (height * share).toInt()
+                val left = scale.x(x + if (i % 2 == 0) -tear else tear) - width * size / 2f
+                val top = scale.y(y) - height * size / 2f
+                source.set(index * width, shade * height + from, (index + 1) * width, shade * height + to)
+                target.set(left, top + from * size, left + width * size, top + to * size)
+                canvas.nativeCanvas.drawBitmap(atlas, source, target, glass)
+                from = to
+            }
         }
     }
 
-    private val ciphers = Glyphs(CIPHERS, 27f, listOf(CIPHER, FLARE))
+    private val ciphers = Glyphs(CIPHERS, 36f, listOf(CIPHER, FLARE, FLASH))
 
-    private val dusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.82f, hint = 0.95f, reach = 11f) }
+    private val dusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.82f, hint = 0.95f, reach = 9f) }
     private val source = Rect()
     private val target = RectF()
 
     /** Not smoothed: its pixels are meant to be seen. */
-    private val hard = Paint()
+    private val hard = Paint().apply { isFilterBitmap = false }
 
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
@@ -472,7 +481,10 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     ) {
         box(left, top, right, bottom, paint.field.copy(alpha = strength))
         val step = (age / if (isTapped) TAP_STEP_MS else CIPHER_MS).toInt()
-        with(ciphers) { draw(noise(id, step + 1), if (isTapped) 1 else 0, x, y, strength, size) }
+        // A pressed one flashes and is torn at first, then it settles.
+        val shade = if (!isTapped) 0 else if (step == 0) 2 else 1
+        val tear = if (isTapped) (3 - step).coerceAtLeast(0) * 1.6f else 0f
+        with(ciphers) { draw(noise(id, step + 1), shade, x, y, strength, size, tear) }
     }
 
     companion object {
@@ -498,7 +510,12 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private const val JOLT_STEP_MS = 90f
 
         private val CIPHER = Color(0xFF1FBF4E)
-        private val FLARE = Color(0xFF6BFF8F)
+        private val FLARE = Color(0xFF7DFF9B)
+        private val FLASH = Color(0xFFF2FFF5)
+        private val GLOW = Color(0xCC39FF6A)
+
+        /** Where a torn character is cut, from its top. */
+        private val TEARS = floatArrayOf(0.42f, 0.58f, 1f)
 
         /** One pixel of the picture in design units, the picture's size in them, and how far a slab can go. */
         private const val CELL = 2.5f
