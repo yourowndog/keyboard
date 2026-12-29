@@ -65,7 +65,7 @@ internal class BladesScene(scale: HullScale, private val pictures: List<ImageBit
         crosshair(now, CROSS, isBlade = true)
     }
 
-    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.4f, hint = 0.6f) }
+    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.4f, hint = 0.75f, reach = 10f) }
 
     /** A few sparks on their way up. They go out behind letters and signs, and glow more while somebody types. */
     private fun HullPen.embers(now: SceneMoment) {
@@ -85,7 +85,7 @@ internal class BladesScene(scale: HullScale, private val pictures: List<ImageBit
 
     private companion object {
         /** The fire while nobody types. */
-        const val LOW = 0.8f
+        const val LOW = 0.84f
         const val BREATH_S = 9f
         const val EMBERS = 16
         val EMBER = Color(0xFFFF9A52)
@@ -132,7 +132,7 @@ internal class NoirScene(scale: HullScale) : HullScene(scale) {
     }
 
     /** The light never cuts through a sign. */
-    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.7f, hint = 1f, reach = 11f) }
+    private val shade: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.88f, hint = 1f, reach = 13f) }
 
     private fun HullPen.wave(flute: Int, light: Float, middle: Float, height: Float, start: Float, length: Float, strength: Float) {
         val u = flute * FLUTE / W
@@ -293,7 +293,7 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
             h += SHARES[k] * sin(x * PITCHES[k] * 2 + noise(row, k) * 40 + t * (0.12f + 0.1f * k) * drift)
         }
         // The first ones have less room above them.
-        val room = min(1f, (FIRST + row * APART - TOP - 6) / 48)
+        val room = min(1f, (FIRST + row * APART - TOP - 22) / 60)
         return max(0f, h * 0.7f + 0.45f) * near * 28 * room + sin(x * 0.9f + row * 3) * 0.25f
     }
 
@@ -319,10 +319,11 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
         // They move slowly enough for a few of them to be worked out per frame.
         turn++
         val middle = W / 2 + HullTilt.x * 180
-        val light = Brush.linearGradient(
-            listOf(FAR, NEAR, FAR),
+        fun lit(near: Color) = Brush.linearGradient(
+            listOf(FAR, near, FAR),
             start = Offset(scale.x(middle - 190), scale.y(TOP)), end = Offset(scale.x(middle + 190), scale.y(TOP + 60)),
         )
+        val (faint, light, bright) = listOf(lit(FAINT), lit(NEAR), lit(HERO))
         for (row in 0 until ROWS) {
             val base = FIRST + row * APART
             val pulse = pulses[row]?.takeIf { row % SHARE_OUT != turn % SHARE_OUT }
@@ -330,7 +331,8 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
             // Nearer ones are heavier, and each has a little body under its line.
             val near = row / (ROWS - 1f)
             fill(pulse.below, Brush.verticalGradient(listOf(BODY, paint.field), startY = scale.y(base - 34), endY = scale.y(base + 2)))
-            stroke(pulse.line, light, 0.6f + 0.9f * near * near)
+            if (row in HEROES) stroke(pulse.line, bright, 1.7f)
+            else stroke(pulse.line, if (row < ROWS / 3) faint else light, 0.6f + 0.7f * near)
         }
         sheet(shade)
         val typing = trace(LEFT, RIGHT, 2f, RULE + 8) { x ->
@@ -354,7 +356,12 @@ internal class PulsarScene(scale: HullScale) : HullScene(scale) {
         val PITCHES = floatArrayOf(0.021f, 0.047f, 0.083f, 0.139f, 0.23f)
         val SHARES = floatArrayOf(0.55f, 0.5f, 0.42f, 0.24f, 0.1f)
         val FAR = Color(0xFF202022)
-        val NEAR = Color(0xFFCCCCD0)
+        val FAINT = Color(0xFF58585C)
+        val NEAR = Color(0xFF8E8E93)
+
+        /** Three lines lead, the others follow. */
+        val HEROES = setOf(6, 11, 16)
+        val HERO = Color(0xFFEDEDF2)
         val BODY = Color(0xFF141416)
         val TYPING = Color(0xFFE0251B)
     }

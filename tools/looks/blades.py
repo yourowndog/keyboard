@@ -11,7 +11,7 @@ def material(name,rough,base,grain=0):
     g=n.nodes.new('ShaderNodeTexCoord'); mp=n.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(.9,.03,.9); n.links.new(g.outputs['Object'],mp.inputs[0])
     t=n.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1; t.inputs['Detail'].default_value=4; n.links.new(mp.outputs[0],t.inputs['Vector'])
     b=n.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value=grain; b.inputs['Distance'].default_value=1; n.links.new(t.outputs['Fac'],b.inputs['Height']); n.links.new(b.outputs[0],p.inputs['Normal']); return m
-steel=material('steel',.36,(.045,.042,.044,1)); edge=material('edge',.22,(.30,.28,.28,1),0)
+steel=material('steel',.36,(.045,.042,.044,1)); edge=material('edge',.38,(.95,.9,.9,1),0)
 CX,CY=237.5,-(50+340+230)
 def blade(ang,length,w,z,tilt=0):
     # drawn along +y, then turned: a long face each side of a ridge, a ground edge, and a notch near the foot
@@ -19,7 +19,7 @@ def blade(ang,length,w,z,tilt=0):
     ridge=w*.20
     base=V(0,0,ridge); sh=V(0,s,ridge*.95); tip=V(0,length,0)
     for sg in(-1,1):
-        a=V(sg*hw*.8,0,0); b=V(sg*hw,s,0); i1=V(sg*(hw*.8-1.5),0,ridge*.16); i2=V(sg*(hw-2.2),s-1,ridge*.16); it=V(sg*.01,length-7,ridge*.10)
+        a=V(sg*hw*.8,0,0); b=V(sg*hw,s,0); i1=V(sg*(hw*.8-1.9),0,ridge*.16); i2=V(sg*(hw-2.6),s-1,ridge*.16); it=V(sg*.01,length-7,ridge*.10)
         for f,mi in(((base,i1,i2,sh),0),((sh,i2,it),0),((i1,a,b,i2),1),((i2,b,tip,it),1)):
             q=bm.faces.new(f if sg<0 else f[::-1]); q.material_index=mi
     bm.normal_update()

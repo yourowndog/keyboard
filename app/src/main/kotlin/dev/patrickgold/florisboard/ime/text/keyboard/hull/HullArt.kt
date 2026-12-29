@@ -197,6 +197,7 @@ internal class HullPen(
         // Drawn signs grow a little slower than type, or they turn into clubs.
         val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
         val path = paths.around(drawn.path, x, y, k)
+        if (dress == HullDress.PHOSPHOR) stroke(path, color.copy(alpha = color.alpha * 0.16f), (drawn.stroke ?: 0f) * k + 4f)
         if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k * if (type.isFine) HullSigns.FINE_STROKE else 1f)
     }
 

@@ -111,7 +111,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF030101), text = Color(0xFFFFFFFF), side = Color(0xFFD9A9A2),
-                num = Color(0xFFFFC9BE), sign = Color(0xFFF0A79C), live = Color(0xFFFF2413),
+                num = Color(0xFFFFC9BE), sign = Color(0xFFFFD3C6), live = Color(0xFFFF2413),
                 app = Color(0xFF100809), appInk = Color(0xFFFFE4DF), edge = Color(0xFFB80F0A),
                 line = Color(0xFF5A0A0A), spine = Color(0xFF100809), voice = Color(0xFF100809),
                 voiceInk = Color(0xFFFFE4DF), shift = Color(0xFF160A0B), corner = Color(0xFF160A0B),
