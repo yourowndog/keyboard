@@ -465,7 +465,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             cap.row > shiftRow + 1 -> sign(label, x, dockMiddle(code), DOCK_SIGN, ink(paint.cellInk))
             isPad && code in '0'.code..'9'.code ->
                 sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
-            isPad && label == "." -> box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
+            isPad && label == "." ->
+                if (type.isFine) dot(x, 320f, 4.4f, ink(paint.sign)) else box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
             cap.row > shiftRow -> mark(cap, if (held == null) ink(paint.text) else paint.dim)
             !isLetters -> sign(
                 label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign),
