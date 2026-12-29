@@ -3,6 +3,7 @@ package dev.patrickgold.florisboard.ime.text.keyboard.hull
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -99,9 +100,10 @@ internal class HullPen(
     fun stroke(path: Path, brush: Brush, width: Float) = scope.drawPath(path, brush, style = Stroke(width * u))
 
     /** [picture] over the whole sheet, the smart bar's part included. */
-    fun sheet(picture: ImageBitmap) = scope.drawImage(
+    fun sheet(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(0f).roundToInt()),
         dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(0f)).roundToInt()),
+        alpha = alpha,
     )
 
     /** A [picture] that is larger than the keys' part of the sheet, in the middle of it and moved by ([dx], [dy]) units. */
@@ -114,10 +116,10 @@ internal class HullPen(
     }
 
     /** [picture] over the keys' part of the sheet. */
-    fun picture(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
+    fun picture(picture: ImageBitmap, alpha: Float = 1f, blend: BlendMode = BlendMode.SrcOver) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(HullGeometry.KEYS_TOP).roundToInt()),
         dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(HullGeometry.KEYS_TOP)).roundToInt()),
-        alpha = alpha,
+        alpha = alpha, blendMode = blend,
     )
 
     /** Only what falls inside [path]. */
@@ -132,6 +134,15 @@ internal class HullPen(
         color,
         topLeft = Offset(scale.x(l), scale.y(t)),
         size = Size(scale.x(r) - scale.x(l), scale.y(b) - scale.y(t)),
+    )
+
+    fun box(l: Float, t: Float, r: Float, b: Float, brush: Brush) =
+        scope.drawRect(brush, Offset(scale.x(l), scale.y(t)), Size(scale.x(r) - scale.x(l), scale.y(b) - scale.y(t)))
+
+    /** [picture] stretched between two corners. */
+    fun image(picture: ImageBitmap, l: Float, t: Float, r: Float, b: Float, alpha: Float) = scope.drawImage(
+        picture, dstOffset = IntOffset(scale.x(l).roundToInt(), scale.y(t).roundToInt()),
+        dstSize = IntSize((scale.x(r) - scale.x(l)).roundToInt(), (scale.y(b) - scale.y(t)).roundToInt()), alpha = alpha,
     )
 
     fun dot(x: Float, y: Float, r: Float, color: Color) =
@@ -177,7 +188,7 @@ internal class HullPen(
      * hand for all looks; digits, and signs without a drawing, are set in the look's face.
      */
     fun sign(sign: String, x: Float, y: Float, size: Float, color: Color) {
-        val drawn = HullSigns.DRAWN[sign]
+        val drawn = HullSigns.FINE[sign]?.takeIf { type.isFine } ?: HullSigns.DRAWN[sign]
         if (drawn == null) {
             val baseline = y + size * style.type.digitMiddle
             text(x, baseline, size, sign, color, Anchor.MIDDLE, face = Face.DIGIT)
@@ -186,7 +197,11 @@ internal class HullPen(
         // Drawn signs grow a little slower than type, or they turn into clubs.
         val k = 1f + (size / HullSigns.BASE - 1f) * 0.7f
         val path = paths.around(drawn.path, x, y, k)
-        if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k)
+        if (dress == HullDress.PHOSPHOR) {
+            // A soft glow, like the letters': wider and wider strokes that add up towards the sign.
+            for (reach in 1..5) stroke(path, color.copy(alpha = color.alpha * 0.05f), (drawn.stroke ?: 0f) * k + reach * 1.7f)
+        }
+        if (drawn.stroke == null) fill(path, color) else stroke(path, color, drawn.stroke * k * if (type.isFine) HullSigns.FINE_STROKE else 1f)
     }
 
     /** [text] squeezed to [maxWidth] at its full height, and only then set smaller. */
@@ -253,6 +268,17 @@ internal object HullSigns {
     /** Not characters, but drawn in the same hand: what the dock's Emoji and Paste show. */
     const val EMOJI = "emoji"
     const val PASTE = "paste"
+
+    /** How much of the strokes below a fine face takes, and the solid ones redrawn for it. */
+    const val FINE_STROKE = 0.68f
+    val FINE = mapOf(
+        ";" to Drawn("M-1.6 -3.2A1.6 1.6 0 1 0 1.6 -3.2A1.6 1.6 0 1 0 -1.6 -3.2ZM-1.4 3.2A1.6 1.6 0 0 1 1.7 3C1.7 5 .4 6.8 -1.5 7.9L-1.9 7.2C-.9 6.4 -.3 5.6 -.2 4.7A1.6 1.6 0 0 1 -1.4 3.2Z"),
+        "'" to Drawn("M-1.6 -5.6A1.6 1.4 0 0 1 1.6 -5.6L.6 5H-.6Z"),
+        "\"" to Drawn("M-4.6 -5.6A1.5 1.4 0 0 1 -1.6 -5.6L-2.6 5H-3.6ZM1.6 -5.6A1.5 1.4 0 0 1 4.6 -5.6L3.6 5H2.6Z"),
+        "/" to Drawn("M-3.8 7L3.8 -7", 2.2f),
+        "\\" to Drawn("M3.8 7L-3.8 -7", 2.2f),
+        ":" to Drawn("M-1.6 -3.6A1.6 1.6 0 1 0 1.6 -3.6A1.6 1.6 0 1 0 -1.6 -3.6ZM-1.6 3.6A1.6 1.6 0 1 0 1.6 3.6A1.6 1.6 0 1 0 -1.6 3.6Z"),
+    )
 
     val DRAWN = mapOf(
         EMOJI to Drawn("M-6.6 0A6.6 6.6 0 1 0 6.6 0A6.6 6.6 0 1 0 -6.6 0ZM-2.4 -2.9V-.8M2.4 -2.9V-.8M-3.2 1.9C-1.9 4.1 1.9 4.1 3.2 1.9", 1.7f),

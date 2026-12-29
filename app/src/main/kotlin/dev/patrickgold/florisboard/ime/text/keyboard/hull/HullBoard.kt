@@ -117,7 +117,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
     DrainDelete()
     val held = heldKey(art, moment, longPressDelay)
 
-    // The opening sweep runs over the keys only: they light up in a frame that is already there.
+    // The opening sweep runs over the keys only: they light up in a frame that is already there. Phosphor
+    // has letters that decrypt instead, and would flash.
     val sweep = BoardMotion.sweep?.takeIf { it.kind == BoardMotion.Sweep.OPEN }
     var sweepClock by remember(sweep?.id) { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(sweep?.id) {
@@ -150,14 +151,14 @@ internal fun BoxWithConstraintsScope.HullBoard(
         Canvas(texture) {
             with(art) { HullPen(this@Canvas, scale, measurer, style).frame(live, corner ?: style.paint.app, moment.willFix) }
         }
-        Box(Modifier.fillMaxSize().then(if (isPreview) Modifier else Modifier.boardLight { Offset.Zero })) {
+        Box(Modifier.fillMaxSize().then(if (isPreview) Modifier else Modifier.boardLight(tint = style.paint.num) { Offset.Zero })) {
             Canvas(texture) {
                 val pen = HullPen(this, scale, measurer, style)
                 for (cap in art.caps) {
                     if (!cap.key.isVisible) continue
                     val phase = phaseOf(cap)
                     if (phase == BoardMotion.Phase.DARK) continue
-                    with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT, held) }
+                    with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT && style.dress != HullDress.PHOSPHOR, held) }
                 }
             }
             if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl) {
@@ -292,6 +293,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private val edge = paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullFrame.APP_BOTTOM)
     private val spine = paths.cut(frame, 0f, 64.5f, 22f, 179.5f)
     private val comma = paths.pinned("M96 313H103V320.5L99 328H94.5L96 320.5Z", 99.5f, 317f)
+    private val fineComma = paths.pinned("M96.4 317A3 3 0 0 1 102.6 316.4C102.6 321 100.2 325 96 327.4L95.2 326.2C97.6 324.4 99 322.4 99.2 320A3 3 0 0 1 96.4 317Z", 99.5f, 317f)
     private val shiftScore = paths.svg(HullFrame.SHIFT_SCORE)
     private val deleteBack = paths.svg("M404 240L421 209H475V271H421Z")
     private val tab = paths.svg(HullFrame.TAB)
@@ -417,6 +419,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private val enterArrow = paths.pinned("M451 299v11h-26m6 -6l-6 6 6 6", 438f, 308f)
 
     /** The board's own arrows: a nose and a bar, cut like Delete's head, one on each side of the cursor. */
+    private val cursorBar = paths.svg("M${CURSOR - 1.5f} 344H${CURSOR + 1.5f}V${HullGeometry.BOTTOM}H${CURSOR - 1.5f}Z")
     private val arrowLeft = paths.pinned("M197.5 365L214.5 351H220.5V379H214.5ZM224 351H228V379H224Z", CURSOR, 365f)
     private val arrowRight = paths.pinned("M277.5 365L260.5 351H254.5V379H260.5ZM247 351H251V379H247Z", CURSOR, 365f)
 
@@ -430,7 +433,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         appCorner(app, edge, live, corner, willFix)
         solid(spine, paint.spine, HullPart.FRAME)
         solid(voice, live ?: paint.voice, HullPart.FRAME)
-        box(CURSOR - 1.5f, 344f, CURSOR + 1.5f, HullGeometry.BOTTOM, paint.live)
+        strip(cursorBar, paint.live)
     }
 
     fun HullPen.key(cap: HullCap, now: HullMoment, isPressed: Boolean, held: HullCap? = null) {
@@ -463,7 +466,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             cap.row > shiftRow + 1 -> sign(label, x, dockMiddle(code), DOCK_SIGN, ink(paint.cellInk))
             isPad && code in '0'.code..'9'.code ->
                 sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
-            isPad && label == "." -> box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
+            isPad && label == "." ->
+                if (type.isFine) dot(x, 320f, 4.4f, ink(paint.sign)) else box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
             cap.row > shiftRow -> mark(cap, if (held == null) ink(paint.text) else paint.dim)
             !isLetters -> sign(
                 label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign),
@@ -515,8 +519,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     private fun HullPen.mark(cap: HullCap, color: Color) {
         val x = cap.spot.visible.centerX
         when (val label = cap.key.label.orEmpty()) {
-            "," -> fill(comma, color)
-            "." -> box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
+            "," -> fill(if (type.isFine) fineComma else comma, color)
+            "." -> if (type.isFine) dot(x, 317f, 3.1f, color) else box(x - 3.5f, 313f, x + 3.5f, 320.5f, color)
             else -> text(x, 322f, 38f, label, color, Anchor.MIDDLE)
         }
     }
@@ -733,7 +737,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             solid(block, live ?: color, HullPart.FRAME)
             if (live != null) return
             box(HullFrame.EDGE, 0f, HullFrame.EDGE_SEAM, HullFrame.APP_BOTTOM, paint.field)
-            fill(edge, if (willFix) paint.live else paint.edge)
+            strip(edge, if (willFix) paint.live else paint.edge)
         }
 
         /** Delete bars lit: one when pressed, then more as the repeat runs or a delete swipe grows. */

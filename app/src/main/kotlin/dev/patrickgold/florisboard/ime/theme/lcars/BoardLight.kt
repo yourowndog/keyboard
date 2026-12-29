@@ -312,9 +312,9 @@ internal object BoardLight {
 
 /**
  * Paints the board's passing light onto this element's own pixels. [originPx] is the element's top
- * left in board coordinates.
+ * left in board coordinates. A [tint] takes the place of the light's own white and cyan.
  */
-internal fun Modifier.boardLight(originPx: () -> Offset): Modifier = this
+internal fun Modifier.boardLight(tint: Color? = null, originPx: () -> Offset): Modifier = this
     .graphicsLayer {
         compositingStrategy = if (BoardLight.isLit(BoardLight.clockMs)) {
             CompositingStrategy.Offscreen
@@ -325,10 +325,10 @@ internal fun Modifier.boardLight(originPx: () -> Offset): Modifier = this
     .drawWithContent {
         drawContent()
         val now = BoardLight.clockMs
-        if (BoardLight.isLit(now)) drawBoardLight(now, originPx())
+        if (BoardLight.isLit(now)) drawBoardLight(now, originPx(), tint)
     }
 
-private fun DrawScope.drawBoardLight(now: Long, origin: Offset) {
+private fun DrawScope.drawBoardLight(now: Long, origin: Offset, tint: Color?) {
     val light = BoardLight
     if (light.shimmerStartedAt != BoardLight.NONE) {
         light.shimmerBand(now - light.shimmerStartedAt, light.boardWidthPx, light.boardHeightPx, light.density)
@@ -342,7 +342,7 @@ private fun DrawScope.drawBoardLight(now: Long, origin: Offset) {
                 drawRect(
                     brush = Brush.linearGradient(
                         0f to Color.Transparent,
-                        0.5f to BoardLight.SHIMMER_COLOR.copy(alpha = alpha),
+                        0.5f to (tint ?: BoardLight.SHIMMER_COLOR).copy(alpha = alpha),
                         1f to Color.Transparent,
                         start = start,
                         end = end,
@@ -357,11 +357,12 @@ private fun DrawScope.drawBoardLight(now: Long, origin: Offset) {
             val outer = radius + ring.bandPx
             if (outer <= 0f || alpha <= 0f) return@let
             val inner = max(0f, radius - ring.bandPx) / outer
+            val color = tint?.takeIf { ring.color == BoardLight.PULSE_COLOR } ?: ring.color
             drawRect(
                 brush = Brush.radialGradient(
                     0f to Color.Transparent,
                     inner to Color.Transparent,
-                    (radius / outer).coerceIn(inner, 1f) to ring.color.copy(alpha = alpha),
+                    (radius / outer).coerceIn(inner, 1f) to color.copy(alpha = alpha),
                     1f to Color.Transparent,
                     center = Offset(ring.x, ring.y) - origin,
                     radius = outer,

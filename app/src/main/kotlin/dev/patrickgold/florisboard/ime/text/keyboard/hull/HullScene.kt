@@ -1,6 +1,9 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,19 +18,21 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A press on a character key: the middle of that key in design units, and how long ago it was. */
 internal class SceneTap(val key: HullBox, val ageMs: Float) {
@@ -38,11 +43,18 @@ internal class SceneTap(val key: HullBox, val ageMs: Float) {
 /** Letters losing their shape and finding it again: when a board opens, or a few of them after a while. */
 internal class SceneStir(private val seed: Int, private val share: Float, val ageMs: Float) {
     /** Whether letter [id] is still looking for its shape. */
-    fun reaches(id: Int): Boolean =
-        HullScene.noise(id, seed + 7) < share && ageMs < LENGTH_MS * (0.35f + 0.65f * HullScene.noise(id, seed))
+    fun reaches(id: Int): Boolean = strength(id) > 0f
+
+    /** How much of another shape covers letter [id]: 1, then less and less, then 0. */
+    fun strength(id: Int): Float =
+        if (HullScene.noise(id, seed + 7) >= share) 0f
+        else ((LENGTH_MS * (0.4f + 0.6f * HullScene.noise(id, seed)) - ageMs) / FADE_MS).coerceIn(0f, 1f)
 
     companion object {
-        const val LENGTH_MS = 480f
+        const val LENGTH_MS = 1_300f
+
+        /** The last part of it, in which the letter shows through. */
+        const val FADE_MS = 260f
     }
 }
 
@@ -56,6 +68,8 @@ internal class SceneMoment(
     val taps: List<SceneTap> = emptyList(),
     val isPad: Boolean = false,
     val stir: SceneStir? = null,
+    /** Seconds of real time, for what must not hurry. */
+    val calm: Float = t,
 )
 
 /**
@@ -70,6 +84,24 @@ internal abstract class HullScene(protected val scale: HullScale) {
 
     /** What passes in front of the [letters], if anything. */
     open fun HullPen.drawOver(now: SceneMoment, letters: List<HullCap>) = Unit
+
+    /**
+     * Softly dark where letters and signs stand, so that what is behind passes under them: [letter] and [hint]
+     * say how dark, 0 to 1, and [reach] how far around a sign.
+     */
+    protected fun shade(letter: Float, hint: Float, reach: Float = 9f): ImageBitmap {
+        val size = 2f
+        val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
+        val canvas = android.graphics.Canvas(picture)
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(4.5f, BlurMaskFilter.Blur.NORMAL) }
+        fun spot(x: Float, y: Float, rx: Float, ry: Float) =
+            canvas.drawOval((x - rx) / size, (y - ry) / size, (x + rx) / size, (y + ry) / size, ink)
+        ink.alpha = (255 * letter).toInt()
+        for ((x, y) in LETTERS) spot(x, y + 7, 14f, 18f)
+        ink.alpha = (255 * hint).toInt()
+        for ((x, y) in HINTS) spot(x, y + 1, reach, reach)
+        return picture.asImageBitmap()
+    }
 
     /** Every look's answer to a tap: hair lines that close on the key, clear of the letters beside it. */
     protected fun HullPen.crosshair(now: SceneMoment, color: Color, isBlade: Boolean = false) {
@@ -130,6 +162,7 @@ internal class SceneClock {
     /** Changes with every frame, so that whoever draws a [moment] draws the next one too. */
     private var frame by mutableIntStateOf(0)
     private var t = START_S
+    private var calm = START_S
     private var energy = 0f
     private var taps = emptyList<BoardLight.Tap>()
 
@@ -152,6 +185,7 @@ internal class SceneClock {
             },
             art.isPad,
             stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, it.share, (now - it.at).toFloat()) },
+            calm,
         )
     }
 
@@ -186,6 +220,7 @@ internal class SceneClock {
                     stir = null
                 }
                 energy = energyAfter(energy, dt, typed)
+                calm += dt
                 t += dt * (1f + TYPING_SPEED_UP * energy)
                 taps = BoardLight.taps.filter { now - it.at < TAP_MS }
                 HullGlitch.seed = if (!hasGlitch || now < glitchAt) 0 else 1 + ((now - glitchAt) / GLITCH_STEP_MS).toInt()
@@ -193,7 +228,7 @@ internal class SceneClock {
                     HullGlitch.seed = 0
                     glitchAt = now + nextGlitch()
                     // Afterwards some letters have to find their shape again.
-                    stir(now, share = 0.3f)
+                    stir(now, share = 0.12f)
                 }
                 if (stir?.let { now - it.at > SceneStir.LENGTH_MS } == true) stir = null
                 frame++
@@ -231,9 +266,9 @@ internal class SceneClock {
 
         /** The glitch waits until typing has stopped for a moment, and any key ends it. */
         private const val GLITCH_IDLE_MS = 1_500L
-        private const val GLITCH_STEP_MS = 60L
+        private const val GLITCH_STEP_MS = 90L
         private const val GLITCH_STEPS = 3
-        private fun nextGlitch() = 6_000L + Random.nextLong(7_000L)
+        private fun nextGlitch() = 18_000L + Random.nextLong(16_000L)
 
         private const val ENERGY_PER_KEY = 0.13f
         private const val ENERGY_FADE_S = 1.2f

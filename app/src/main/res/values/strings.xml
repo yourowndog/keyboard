@@ -1195,14 +1195,14 @@
     <string name="enum__space_bar_mode__nothing" comment="Enum value label">No label</string>
     <string name="enum__hull_look__ops" comment="Enum value label">Ops</string>
     <string name="enum__hull_look__ops__description" comment="Enum value description">Slate, coral and cyan from the launcher</string>
-    <string name="enum__hull_look__redline" comment="Enum value label">Redline</string>
-    <string name="enum__hull_look__redline__description" comment="Enum value description">Greys and one red, with shift lights that follow your typing</string>
+    <string name="enum__hull_look__pulsar" comment="Enum value label">Pulsar</string>
+    <string name="enum__hull_look__pulsar__description" comment="Enum value description">Greys and one red: the trace of a star, and one of your typing</string>
     <string name="enum__hull_look__matrix" comment="Enum value label">Matrix</string>
     <string name="enum__hull_look__matrix__description" comment="Enum value description">A green terminal whose letters decrypt into place</string>
-    <string name="enum__hull_look__crimson" comment="Enum value label">Crimson</string>
-    <string name="enum__hull_look__crimson__description" comment="Enum value description">Black silk under a red light</string>
-    <string name="enum__hull_look__geneva" comment="Enum value label">Geneva</string>
-    <string name="enum__hull_look__geneva__description" comment="Enum value description">Dark letters on a silver watch dial</string>
+    <string name="enum__hull_look__brimstone" comment="Enum value label">Brimstone</string>
+    <string name="enum__hull_look__brimstone__description" comment="Enum value description">A crown of black blades with fire behind it</string>
+    <string name="enum__hull_look__noir" comment="Enum value label">Noir</string>
+    <string name="enum__hull_look__noir__description" comment="Enum value description">Black on black on black, with one line of light</string>
     <string name="enum__hull_look__vapor" comment="Enum value label">Vapor</string>
     <string name="enum__hull_look__vapor__description" comment="Enum value description">A flooded hall in a dream, between dusk and night</string>
     <string name="enum__board_shape__hull" comment="Enum value label">Hull</string>

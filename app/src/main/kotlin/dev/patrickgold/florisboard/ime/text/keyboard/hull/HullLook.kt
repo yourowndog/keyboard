@@ -47,8 +47,8 @@ enum class HullLook {
         }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = OpsScene(scale)
     },
-    /** Greys on black carbon, and one red that means something: Enter, a fix, and the last shift lights. */
-    REDLINE {
+    /** Greys on black, and one red: the trace of a far star, line under line, and below it the trace of the typing. */
+    PULSAR {
         override val type by lazy {
             HullType(
                 words = "SairaCondensed-Bold", wordScale = 0.93f, letters = "SairaCondensed-Bold", letterScale = 0.93f,
@@ -57,7 +57,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
-                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFB0B0B0), live = Color(0xFFFF2A1F),
+                num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFC8C8CA), live = Color(0xFFFF2A1F),
                 app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
                 line = Color(0xFF333333), spine = Color(0xFF4A4A4C), voice = Color(0xFF4A4A4C),
                 voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF4A4A4C), shiftInk = Color(0xFFFFFFFF),
@@ -71,8 +71,7 @@ enum class HullLook {
             )
         }
         override val sheen get() = HullSheen.SATIN
-        override val pictures get() = List(3) { "carbon$it" }
-        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = RedlineScene(scale, pictures)
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = PulsarScene(scale)
     },
     /** A terminal in green phosphor. Its letters decrypt into place, and a little code runs between them. */
     MATRIX {
@@ -84,7 +83,7 @@ enum class HullLook {
         override val paint by lazy {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFD8FFE0), side = Color(0xFF4FE07A),
-                num = Color(0xFFFFFFFF), sign = Color(0xFF7DFF9B), live = Color(0xFF39FF6A),
+                num = Color(0xFFD8FFE0), sign = Color(0xFF7DFF9B), live = Color(0xFF39FF6A),
                 app = Color(0xFF052B11), appInk = Color(0xFF7DFF9B), edge = Color(0xFF128034),
                 line = Color(0xFF0A4A1B), spine = Color(0xFF052B11), voice = Color(0xFF052B11),
                 voiceInk = Color(0xFF7DFF9B), shift = Color(0xFF0A4A1B), corner = Color(0xFF0A4A1B),
@@ -102,8 +101,8 @@ enum class HullLook {
         override val sheen get() = HullSheen.Edge(Color(0xFFA8FFC0))
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = MatrixScene(scale)
     },
-    /** Black silk under one red light. */
-    CRIMSON {
+    /** A crown of black blades with fire behind it. */
+    BRIMSTONE {
         override val type by lazy {
             HullType(
                 words = "ChakraPetch-Bold", wordScale = 0.82f, letters = "ChakraPetch-Bold", letterScale = 0.86f,
@@ -111,58 +110,55 @@ enum class HullLook {
         }
         override val paint by lazy {
             HullPaint(
-                field = Color(0xFF050102), text = Color(0xFFFFF1F0), side = Color(0xFFC79C9C),
-                num = Color(0xFFFF6A6A), sign = Color(0xFFD59A9A), live = Color(0xFFE3061B),
-                app = Color(0xFF1E0A0E), appInk = Color(0xFFF3D9D9), edge = Color(0xFF7A0A16),
-                line = Color(0xFF4A0A12), spine = Color(0xFF1E0A0E), voice = Color(0xFF1E0A0E),
-                voiceInk = Color(0xFFF3D9D9), shift = Color(0xFF1E0A0E), corner = Color(0xFF1E0A0E),
-                tab = Color(0xFF12060A), tabInk = Color(0xFFD59A9A), space = Color(0xFF6A1624),
-                stop = Color(0xFFA02234), delete = Color(0xFF3A0F18), cell = Color(0xFF12060A),
-                cellInk = Color(0xFFF3D9D9), word = Color(0xFFD59A9A), nav = Color(0xFF1E0A0E),
-                navInk = Color(0xFFF3D9D9), paste = Color(0xFF4A0E1A), held = Color(0xFF6B1522),
-                dim = Color(0xFF6E4A4C), dimHint = Color(0xFF4A2A2D), on = Color(0xFFFFF1F0),
-                latch = Color(0xFFB80A1C), listen = Color(0xFFB80A1C), work = Color(0xFF8C1626),
-                liveInk = Color(0xFFFFFFFF), shiftInk = Color(0xFFF3D9D9), cornerInk = Color(0xFFF3D9D9),
-                deleteInk = Color(0xFFF3D9D9), pasteInk = Color(0xFFFFF1F0), heldInk = Color(0xFFFFFFFF),
-                onInk = Color(0xFF200004), latchInk = Color(0xFFFFFFFF), pad = Color(0xFFFFF1F0),
-                wave = Color(0xFFFF4A56),
+                field = Color(0xFF030101), text = Color(0xFFFFFFFF), side = Color(0xFFD9A9A2),
+                num = Color(0xFFFFC9BE), sign = Color(0xFFFFD3C6), live = Color(0xFFFF2413),
+                app = Color(0xFF100809), appInk = Color(0xFFFFE4DF), edge = Color(0xFFB80F0A),
+                line = Color(0xFF5A0A0A), spine = Color(0xFF100809), voice = Color(0xFF100809),
+                voiceInk = Color(0xFFFFE4DF), shift = Color(0xFF160A0B), corner = Color(0xFF160A0B),
+                tab = Color(0xFF0A0506), tabInk = Color(0xFFF0A79C), space = Color(0xFF7A0F10),
+                stop = Color(0xFFC21A14), delete = Color(0xFF2A0B0D), cell = Color(0xFF0A0506),
+                cellInk = Color(0xFFFFE4DF), word = Color(0xFFF0A79C), nav = Color(0xFF160A0B),
+                navInk = Color(0xFFFFE4DF), paste = Color(0xFF4A0A0C), held = Color(0xFF6B1210),
+                dim = Color(0xFF8A5A56), dimHint = Color(0xFF5E3532), on = Color(0xFFFFF1EE),
+                latch = Color(0xFFB8140D), listen = Color(0xFFE8301F), work = Color(0xFFF0A79C),
+                liveInk = Color(0xFF140000), shiftInk = Color(0xFFFFE4DF), cornerInk = Color(0xFFFFE4DF),
+                deleteInk = Color(0xFFFFE4DF), pasteInk = Color(0xFFFFF1EE), heldInk = Color(0xFFFFFFFF),
+                onInk = Color(0xFF200000), latchInk = Color(0xFFFFFFFF), pad = Color(0xFFFFFFFF),
+                wave = Color(0xFFFF4A36),
             )
         }
         override val dress get() = HullDress.EDGED
-        override val sheen get() = HullSheen.Edge(Color(0xFFFF2A3C))
-        override val pictures get() = List(3) { "silk$it" }
-        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
-            PictureScene(scale, pictures, veil = 0.5f, cross = Color(0xFFFF4A56), isBlade = true)
+        override val sheen get() = HullSheen.Edge(Color(0xFFFF3A24))
+        override val pictures get() = List(3) { "blades$it" } + "fire"
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = BladesScene(scale, pictures)
     },
-    /** A silver watch dial: engine turned inside its ring, brushed outside, with a blued steel frame. */
-    GENEVA {
+    /** Black on black on black: fluted lacquer, a satin frame, and one line of light. The only metal is Enter. */
+    NOIR {
         override val type by lazy {
             HullType(
-                words = "Jost-SemiBold", wordScale = 0.8f, letters = "Jost-SemiBold", letterScale = 0.9f, capitalScale = 0.92f,
+                words = "TenorSans-Regular", wordScale = 0.74f, letters = "TenorSans-Regular", letterScale = 0.86f, isFine = true,
             )
         }
         override val paint by lazy {
             HullPaint(
-                field = Color(0xFFD0D6DC), text = Color(0xFF0E1A30), side = Color(0xFF3C4960),
-                num = Color(0xFF1A469C), sign = Color(0xFF3C4960), live = Color(0xFFC4321C),
-                app = Color(0xFF1B2A47), appInk = Color(0xFFEEF2F7), edge = Color(0xFF8FA0B8),
-                line = Color(0xFF1B2A47), spine = Color(0xFF1B2A47), voice = Color(0xFF1B2A47),
-                voiceInk = Color(0xFFEEF2F7), shift = Color(0xFF1B2A47), corner = Color(0xFF1B2A47),
-                tab = Color(0xFF33456A), tabInk = Color(0xFFEEF2F7), space = Color(0xFF1B2A47),
-                stop = Color(0xFF56698C), delete = Color(0xFF33456A), cell = Color(0xFFA9B4C4),
-                cellInk = Color(0xFF0E1A30), word = Color(0xFF0E1A30), nav = Color(0xFF1B2A47),
-                navInk = Color(0xFFEEF2F7), paste = Color(0xFF1B2A47), held = Color(0xFF1B2A47),
-                dim = Color(0xFF8C98A9), dimHint = Color(0xFFA9B4C4), on = Color(0xFF1A469C),
-                latch = Color(0xFF1A469C), listen = Color(0xFF1A469C), work = Color(0xFFC4321C),
-                liveInk = Color(0xFFFFFFFF), shiftInk = Color(0xFFEEF2F7), cornerInk = Color(0xFFEEF2F7),
-                deleteInk = Color(0xFFFFFFFF), pasteInk = Color(0xFFEEF2F7), heldInk = Color(0xFFFFFFFF),
-                onInk = Color(0xFFFFFFFF), latchInk = Color(0xFFFFFFFF),
+                field = Color(0xFF050506), text = Color(0xFFF3F0EA), side = Color(0xFFA6A39E),
+                num = Color(0xFFB9B6B0), sign = Color(0xFFA6A39E), live = Color(0xFFE8D2A6),
+                app = Color(0xFF121214), appInk = Color(0xFFD9D6D0), edge = Color(0xFF3A3A3D),
+                line = Color(0xFF1E1E21), spine = Color(0xFF121214), voice = Color(0xFF121214),
+                voiceInk = Color(0xFFD9D6D0), shift = Color(0xFF17171A), corner = Color(0xFF17171A),
+                tab = Color(0xFF0C0C0E), tabInk = Color(0xFFB9B6B0), space = Color(0xFF26262A),
+                stop = Color(0xFF3A3A3F), delete = Color(0xFF1B1B1E), cell = Color(0xFF0E0E10),
+                cellInk = Color(0xFFF3F0EA), word = Color(0xFFB9B6B0), nav = Color(0xFF1B1B1E),
+                navInk = Color(0xFFF3F0EA), paste = Color(0xFF2A2A2E), held = Color(0xFF3A3A3F),
+                dim = Color(0xFF5E5E61), dimHint = Color(0xFF3C3C3E), on = Color(0xFFF3F0EA),
+                latch = Color(0xFFD9D6D0), listen = Color(0xFFE8D2A6), work = Color(0xFF9A9792),
+                shiftInk = Color(0xFFD9D6D0), cornerInk = Color(0xFFD9D6D0), deleteInk = Color(0xFFD9D6D0),
+                pasteInk = Color(0xFFF3F0EA), heldInk = Color(0xFFFFFFFF), pad = Color(0xFFF3F0EA),
             )
         }
-        override val sheen get() = HullSheen.BRUSHED
-        override val pictures get() = List(5) { "dial$it" }
-        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) =
-            PictureScene(scale, pictures, veil = 0.35f, cross = Color(0xFFC4321C))
+        override val dress get() = HullDress.LACQUER
+        override val sheen get() = HullSheen.Edge(Color(0xFFC9C6C0), HullSheen.SOFT)
+        override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = NoirScene(scale)
     },
     /** A flooded hall in a dream, with a door that stands alone before a moon far too large. The frame is laid in its tiles. */
     VAPOR {
@@ -221,8 +217,9 @@ enum class HullLook {
         /** The look that took the place of one with the stored [name], or null when that one still exists. */
         fun renamed(name: String): HullLook? = when (name) {
             "REACTOR" -> MATRIX
-            "FURNACE", "HOTROD" -> CRIMSON
-            "DAYLIGHT" -> GENEVA
+            "REDLINE" -> PULSAR
+            "FURNACE", "HOTROD", "CRIMSON" -> BRIMSTONE
+            "DAYLIGHT", "GENEVA" -> NOIR
             "DEEP" -> VAPOR
             else -> null
         }
@@ -311,6 +308,8 @@ internal class HullType(
     val drop: Float = 0f,
     /** The size of capitals, for a face whose capitals are too wide for the keys. */
     val capitalScale: Float = 1f,
+    /** Whether signs and stops are drawn light and round, to go with a fine face. */
+    val isFine: Boolean = false,
 )
 
 /** A look, ready to draw with. */
