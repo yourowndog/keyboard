@@ -104,7 +104,9 @@ internal abstract class HullScene(protected val scale: HullScale) {
         /** The middles of the letters, and of the characters that holding them types. */
         val LETTERS: List<Pair<Float, Float>> = rowOf(10, 23.75f, 90f) + rowOf(9, 47.5f, 165f) + rowOf(7, 95f, 240f)
         val HINTS: List<Pair<Float, Float>> =
-            rowOf(9, 39.75f, 60f) + (461.25f to 60f) + rowOf(9, 63.5f, 139f) + rowOf(4, 111f, 214f)
+            rowOf(9, 39.75f, 60f) + (30.75f to 60f) + (461.25f to 60f) + rowOf(9, 63.5f, 139f) + rowOf(4, 111f, 214f) +
+                // Beside the comma and the full stop.
+                listOf(115.75f to 291f, 383.5f to 291f, 396f to 291f)
 
         private fun rowOf(count: Int, x: Float, y: Float) = List(count) { x + it * HullGeometry.PITCH to y }
 

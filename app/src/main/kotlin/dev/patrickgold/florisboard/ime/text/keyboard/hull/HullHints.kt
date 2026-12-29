@@ -6,15 +6,23 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 
 /**
- * What holding a letter or a mark of the hull types: one digit or sign per key, and nothing for the keys that
- * have none. Only signs Sam really types are here. The rest are on the symbol pages.
+ * What holding a letter or a mark of the hull types: one digit or sign per key, two for a few
+ * of them, and nothing for the keys that have none. Only signs Sam really types are here. The rest are on the symbol pages.
  */
 internal object HullHints {
-    private val KEYS = "qwertyuiop" + "asdfghjkl" + "zxcv" + ",'."
-    private val PLAIN = "1234567890" + "%$()-_+*&" + "=!#~" + ";\"?"
+    private val KEYS = "qwertyuiop" + "asdfghjkl" + "zxcv" + ",.'-"
+    private val PLAIN = "1234567890" + "%$()-_+*&" + "=!#~" + ";?\"~"
 
     /** With Shift pressed by hand. A blank keeps the plain sign. */
-    private val SHIFTED = "!@#$%^&*()" + "  []-_=| " + "<>{}" + "   "
+    private val SHIFTED = "!@#$%^&*()" + "  []-_=| " + "<>{}" + "    "
+
+    /**
+     * A second character, for sliding aside while holding. To the left on the right half of the board and to the
+     * right on the left half, so that the thumb moves inwards. On the classic board, too, the full stop had ! on its left.
+     */
+    private val SECOND = mapOf('q' to '!', '.' to '!', '-' to '_')
+
+    fun second(key: Char): Char? = SECOND[key]
 
     fun plain(key: Char): Char? = PLAIN.getOrNull(KEYS.indexOf(key))
 
@@ -24,6 +32,7 @@ internal object HullHints {
         val letter = (key.data as? KeyData)?.code?.takeIf { it > 0 }?.toChar() ?: return
         key.computedSymbolHint = plain(letter)?.let(::sign)
         key.computedShiftHint = shifted(letter)?.let(::sign)
+        key.computedSecondHint = second(letter)?.let(::sign)
     }
 
     private fun sign(c: Char) = TextKeyData(code = c.code, label = c.toString())

@@ -463,7 +463,11 @@ fun TextKeyboardLayout(
         if (isHull) {
             // One drawing instead of a composable per key; the theme and key skins don't apply to it.
             val longPressDelay by prefs.keyboard.longPressDelay.observeAsState()
-            HullBoard(keyboard, evaluator, isPreview, { popupUiController.isShowingExtendedPopup }, longPressDelay)
+            HullBoard(
+                keyboard, evaluator, isPreview,
+                takenHold = { key -> key.takeIf { popupUiController.isShowingExtendedPopup }?.let(popupUiController::getActiveKeyData)?.code },
+                longPressDelay,
+            )
             if (debugShowTouchBoundaries) {
                 for (textKey in keyboard.keys()) TouchBoundary(textKey)
             }
