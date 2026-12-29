@@ -111,10 +111,10 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 | Look | What it is | Behind the letters |
 |---|---|---|
 | Ops | the launcher's slate, coral, cyan | a globe etched into the black, and a ruler that marks the tapped column |
-| Redline | greys and one red | black carbon, and shift lights that fill with typing speed |
-| Matrix | terminal in green phosphor, letters that glow | code that rains, and scrambles the letters it falls past |
-| Crimson | black silk under one red light | rendered cloth |
-| Geneva | silver watch dial, blued steel frame; the light look | rendered metal |
+| Pulsar | greys and one red | the plot of a pulsar, line under line, and a red trace that rises with typing speed |
+| Matrix | terminal in green phosphor, letters that glow | code that rains slowly, and now and then scrambles a letter |
+| Brimstone | black iron with red-hot edges; tough, but no devils and no flames | a crown of black blades, rendered, with fire behind it that burns higher with typing |
+| Noir | black on black on black, one platinum Enter | fluted lacquer, a letter on the middle of a flute, and one line of light across it |
 | Vapor | a flooded colonnade in a dream, frame in its tiles | a lone door in the sea before a moon far too large |
 
 - **Scene** (`HullScene`, `HullScenes.kt`): the only layer that is redrawn per frame. Frame and keys are
@@ -122,18 +122,21 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 - **Tap**: no key uses the older coloured ripple; instead a crosshair that closes on the key, the same in every look (`HullScene.crosshair`). Its arms stay clear
   of the letters beside it, and in the live colour, so that they do not read as hyphens.
 - **Tilt** (`HullTilt`): the gravity sensor, 30 times a second, only while the scene's clock runs. `HullSheen` is
-  how a look's frame answers: polished, satin, brushed, only its edges, or glazed tiles. It breaks at the joints and
+  how a look's frame answers: polished, satin, only its edges, edges and faces, or glazed tiles. It breaks at the joints and
   goes out under labels. Color dodge only makes paint lighter, so black seams and dark type stay as they are.
-- **Pictures** (`lit`): `looks/<name>0..n.webp`, one place lit from the left round to the right, faded
-  into each other by the tilt. Vapor's (`DreamScene`) are layers instead: the sky moves against the hall. The
-  sources are in `tools/looks`. They are dark, or light, enough by themselves: letters have no outline.
-- **Decrypting** (`MatrixScene.drawOver`, `SceneStir`): all letters when the board opens, under half a second; a typed
-  letter for 240 ms after it; some after a glitch; and one that a drop of rain passes, for 230 ms, but not while
-  somebody types. Any key ends it. Only dense characters, none that look like a sign.
-- **Dress** (`HullDress`): a rim of phosphor, red light along the frame's inside, or tiles.
+- **Pictures** (`lit`): Brimstone's `looks/blades0..2.webp` are one place lit from the left round to the right, faded
+  into each other by the tilt, and `fire` is added to them. Vapor's (`DreamScene`) are layers instead: the sky moves
+  against the hall. The sources are in `tools/looks`. They are dark enough by themselves: letters have no outline.
+- **Drawn** scenes (Ops, Pulsar, Noir) have no pictures. Pulsar's lines pass under a soft shade where `LETTERS` and
+  `HINTS` are, so those two tables must follow the keys.
+- **Decrypting** (`MatrixScene.drawOver`, `SceneStir`): all letters when the board opens, for up to 1.3 seconds; a few after
+  a glitch; and one that a drop of rain passes, for one drop in five, not while somebody types. A letter keeps a wrong
+  shape for 210 ms and comes back softly. Sam found 55 ms, and a scramble after every key, too fast and distracting.
+  Any key ends it. Only dense characters, none that look like a sign.
+- **Dress** (`HullDress`): a rim of phosphor, red light along the frame's inside, a satin edge, or tiles.
 - **Clock** (`SceneClock`): about 20 frames a second, 30 while typing. It stops 45 seconds after the last
   key, while the keyboard is hidden, and when Board motion or the system's animations are off.
-- **Glitch** (`HullGlitch`, Matrix only): starts after 1.5 seconds without a key and any key ends it.
+- **Glitch** (`HullGlitch`, Matrix only): every 18 to 34 seconds, not within 1.5 seconds of a key, and any key ends it.
   Rows of text move 2 units at most, the gaps between them 12.
 
 Faces differ in how large they look, so `HullType` scales each to the board's sizes. To add a look, add an
