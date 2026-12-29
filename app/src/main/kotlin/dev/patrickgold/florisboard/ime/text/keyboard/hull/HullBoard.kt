@@ -460,7 +460,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         fun ink(rest: Color) = if (isPressed) paint.onInk else rest
         val code = cap.id
         when {
-            cap.row > shiftRow + 1 -> sign(label, x, DOCK_MIDDLE, DOCK_SIGN, ink(paint.cellInk))
+            cap.row > shiftRow + 1 -> sign(label, x, dockMiddle(code), DOCK_SIGN, ink(paint.cellInk))
             isPad && code in '0'.code..'9'.code ->
                 sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
             isPad && label == "." -> box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
@@ -547,7 +547,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val isMark = cap.row > shiftRow
         val foot = if (isDock) 387f else if (isMark) 335f else top + 70f // Clear of the descenders of g, j, p, q and y.
         fill(paths.svg("M$l ${top}H${r}V${foot}H${l + 12}A12 12 0 0 1 $l ${foot - 12}Z"), paint.held)
-        if (isDock) sign(cap.key.label.orEmpty(), cap.spot.visible.centerX, DOCK_MIDDLE, DOCK_SIGN, paint.heldInk)
+        if (isDock) sign(cap.key.label.orEmpty(), cap.spot.visible.centerX, dockMiddle(cap.id), DOCK_SIGN, paint.heldInk)
         else if (isMark) mark(cap, paint.heldInk) else letter(cap, paint.heldInk)
         // P stands beside the right-hand rule: no sliver of it between the two.
         if (cap.row == 0 && cap.index == 9) box(r, HullGeometry.KEYS_TOP, 471f, 67f, paint.field)
@@ -711,6 +711,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         private const val DOCK_SEAM = 1.25f
         private const val DOCK_MIDDLE = 367f
         private const val DOCK_SIGN = 31f
+
+        /** The dash stands lower, or it would make an = with the _ over it. */
+        private fun dockMiddle(sign: Int) = DOCK_MIDDLE + if (sign == '-'.code) 6f else 0f
 
         /** Top of the dock's cells, and where the cursor stands between the arrows. */
         private const val CELL_TOP = 345f
