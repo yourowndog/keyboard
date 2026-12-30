@@ -130,12 +130,13 @@ fireworks, no props, nothing a grown-up would hide, and nothing plain either.
 - **Drawn** scenes (Ops, Pulsar, Noir) have no pictures. Pulsar's lines pass under a soft shade where `LETTERS` and
   `HINTS` are, so those two tables must follow the keys.
 - **Wreck** (`MatrixScene`): Sam asked for glitch instead of rain. One huge character, computed once at 2.5 units to a pixel
-  and cut at `CUTS`; three of the eight slabs stand far aside, the others hardly. Two bright smears, both in the gaps
+  and cut at `CUTS`; some of the slabs stand far aside, the others hardly. It is put together again only when one moves
+  (`pose`), and then its outline is left out beside every letter and sign, where it would look like a stroke of it. Two bright smears, both in the gaps
   between the rows, and wrong pixels over the space bar; nothing below that. Every 5 seconds one slab may slip, in three
   steps of 110 ms, and the slabs follow the tilt by whole pixels. One big shape and few big slips read as glitch; many
   small ones read as moss.
 - **Decrypting** (`MatrixScene.drawOver`): Matrix's answer to a tap, instead of the crosshair. The pressed letter flashes
-  white and torn, shows wrong shapes for 125 ms each, and is itself again after 0.62 seconds, while the picture within
+  white and torn, shows wrong shapes for 125 ms each, and is itself again, at once, after 0.62 seconds, while the picture within
   70 units jumps apart and lights up for 0.36 (`jolt`). All letters do it when the board opens (`SceneStir`), 210 ms a
   shape, for up to 1.3 seconds; at rest none does. Sam found 55 ms too fast and distracting. Only dense characters,
   none that look like a sign.

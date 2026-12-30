@@ -274,12 +274,10 @@ class HullTest {
     }
 
     @Test
-    fun `letters find their shape by themselves, when the board opens and after a press`() {
+    fun `letters find their shape by themselves when the board opens`() {
         val ids = (0..2).flatMap { row -> (0..9).map { row * 10 + it } }
         assertTrue(ids.all { SceneStir(3, ageMs = 0f).strength(it) > 0f })
         assertTrue(ids.all { SceneStir(3, SceneStir.LENGTH_MS).strength(it) == 0f })
-        assertEquals(1f, MatrixScene.decrypting(0f))
-        assertEquals(0f, MatrixScene.decrypting(MatrixScene.DECRYPT_MS))
     }
 
     @Test

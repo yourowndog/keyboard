@@ -383,21 +383,37 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val height = (size * 1.7f * scale.u).toInt().coerceAtLeast(4)
         private val atlas = Bitmap.createBitmap(width * characters.length, height * shades.size, Bitmap.Config.ARGB_8888).also { bitmap ->
             val canvas = android.graphics.Canvas(bitmap)
-            val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            // Set very small and without smoothing, then built up from squares, as the board's own letters are.
+            val grid = (size / DOT).toInt()
+            val small = Bitmap.createBitmap(grid * 2, grid * 2, Bitmap.Config.ARGB_8888)
+            val type = Paint().apply {
                 typeface = Typeface.DEFAULT_BOLD
-                textSize = size * scale.u
+                textSize = grid.toFloat()
                 textAlign = Paint.Align.CENTER
-                // As heavy as the letters it stands in for.
+                isAntiAlias = false
                 style = Paint.Style.FILL_AND_STROKE
-                strokeWidth = size * 0.045f * scale.u
+                strokeWidth = 0.5f
             }
-            shades.forEachIndexed { s, shade ->
-                ink.color = shade.toArgb()
-                ink.setShadowLayer(size * 0.28f * scale.u, 0f, 0f, GLOW.toArgb())
-                characters.forEachIndexed { c, character ->
-                    canvas.drawText(character.toString(), (c + 0.5f) * width, (s + 0.5f) * height + ink.textSize * 0.36f, ink)
+            val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+            val dot = DOT * scale.u
+            characters.forEachIndexed { c, character ->
+                small.eraseColor(0)
+                android.graphics.Canvas(small).drawText(character.toString(), grid.toFloat(), grid * 1.36f, type)
+                val shape = android.graphics.Path()
+                for (y in 0 until grid * 2) for (x in 0 until grid * 2) {
+                    if (small.getPixel(x, y) ushr 24 > 127) shape.addRect(x * dot, y * dot, (x + 1.04f) * dot, (y + 1.04f) * dot, android.graphics.Path.Direction.CW)
+                }
+                shades.forEachIndexed { s, shade ->
+                    ink.color = shade.toArgb()
+                    ink.setShadowLayer(size * 0.28f * scale.u, 0f, 0f, GLOW.toArgb())
+                    canvas.save()
+                    canvas.clipRect(c * width, s * height, (c + 1) * width, (s + 1) * height)
+                    canvas.translate((c + 0.5f) * width - grid * dot, (s + 0.5f) * height - grid * dot)
+                    canvas.drawPath(shape, ink)
+                    canvas.restore()
                 }
             }
+            small.recycle()
         }
         private val source = Rect()
         private val target = RectF()
@@ -420,7 +436,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         }
     }
 
-    private val ciphers = Glyphs(CIPHERS, 36f, listOf(CIPHER, FLASH, FLARE, NEARLY))
+    private val ciphers = Glyphs(CIPHERS, 36f, listOf(CIPHER, FLASH, NEARLY))
 
     private val dusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.8f, hint = 0.96f, reach = 10f) }
     private val padDusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(0.95f, 0.96f, 13f, PAD_DIGITS, PAD_SIGNS) }
@@ -432,6 +448,10 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     }
     private val soft = Paint(Paint.FILTER_BITMAP_FLAG)
 
+    private val pose = Bitmap.createBitmap(SHOWN, DOWN, Bitmap.Config.ARGB_8888)
+    private val shown = IntArray(SHOWN * DOWN)
+    private var posed: List<Int>? = null
+    private var isPosedPad = false
     private val source = Rect()
     private val target = RectF()
 
@@ -441,10 +461,32 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     override fun HullPen.draw(now: SceneMoment) {
         box(0f, TOP, W, BOTTOM, paint.field)
         hard.alpha = if (now.isPad) 180 else 255
-        for (i in 0 until SLABS) strip(WRECK, CUTS[i], CUTS[i + 1], 0f, W, slip(i, now))
+        val slips = List(SLABS) { slip(it, now) }
+        if (slips != posed || now.isPad != isPosedPad) pose(slips, now.isPad)
+        source.set(0, 0, SHOWN, DOWN)
+        target.set(0f, scale.y(TOP), scale.x(SHOWN * CELL), scale.y(TOP + DOWN * CELL))
+        canvas.nativeCanvas.drawBitmap(pose, source, target, hard)
         now.taps.lastOrNull()?.let { jolt(it, now) }
         box(0f, CLEAR, W, BOTTOM, paint.field)
         picture(if (now.isPad) padDusk else dusk)
+    }
+
+    /** Puts the picture together with its slabs where they are now: only when one of them moves. */
+    private fun pose(slips: List<Int>, isPad: Boolean) {
+        val near = if (isPad) NEAR_PAD else NEAR_LETTERS
+        for (i in 0 until SLABS) for (y in CUTS[i] until CUTS[i + 1]) for (x in 0 until SHOWN) {
+            val level = LEVELS[y * ACROSS + MARGIN + slips[i] + x]
+            shown[y * SHOWN + x] = GREENS[when {
+                // Beside a letter or a sign a line would be one more stroke of it.
+                level == EDGE && near[y * SHOWN + x] -> if (y % 2 == 0) 3 else SOFT
+                // The lines of the tube are plain only in the slabs that have slipped far.
+                level == 2 && i !in FAR -> SOFT
+                else -> level
+            }]
+        }
+        pose.setPixels(shown, 0, SHOWN, 0, 0, SHOWN, DOWN)
+        posed = slips
+        isPosedPad = isPad
     }
 
     /** The part of the picture from row [top] to [bottom], between [left] and [right] units, [slip] pixels aside. */
@@ -457,6 +499,8 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
 
     /** How many pixels slab [i] stands aside. It never slides: it is in one place, and then in another. */
     private fun slip(i: Int, now: SceneMoment): Int {
+        // The long bar behind the top row is torn along its middle.
+        if (i == 2) return (slip(1, now) + 5).coerceAtMost(MARGIN)
         val turn = floor(now.calm / SLIP_S).toInt()
         val hit = (turn downTo turn - 24).firstOrNull { (noise(it, 5) * SLABS).toInt() == i } ?: 0
         val since = (now.calm - turn * SLIP_S) * 1000
@@ -490,13 +534,12 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             val tap = now.taps.lastOrNull { it.key === cap.spot.touch }
             val x = cap.spot.visible.centerX
             val bottom = cap.spot.touch.bottom
-            val (age, strength) = if (tap != null) tap.ageMs to decrypting(tap.ageMs) else (now.stir?.ageMs ?: 0f) to (now.stir?.strength(id) ?: 0f)
+            val age = tap?.ageMs ?: now.stir?.ageMs ?: return@forEach
+            // A pressed letter is back at once: fading, it would look switched off.
+            val strength = if (tap != null) 1f else now.stir?.strength(id) ?: 0f
             if (strength > 0f) cipher(id, age, strength, tap != null, x, bottom - 33, 1f)
         }
-        if (now.isPad) for (tap in now.taps) {
-            val strength = decrypting(tap.ageMs)
-            if (strength > 0f) cipher(tap.x.toInt(), tap.ageMs, strength, true, tap.x, tap.y, 1.4f)
-        }
+        if (now.isPad) for (tap in now.taps) cipher(tap.x.toInt(), tap.ageMs, 1f, true, tap.x, tap.y, 1.4f)
     }
 
     private fun HullPen.cipher(id: Int, age: Float, strength: Float, isTapped: Boolean, x: Float, y: Float, size: Float) {
@@ -504,19 +547,15 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         target.set(scale.x(x - across), scale.y(y - down), scale.x(x + across), scale.y(y + down))
         canvas.nativeCanvas.drawBitmap(mist, null, target, soft.apply { alpha = (255 * strength).toInt() })
         val step = (age / if (isTapped) TAP_STEP_MS else CIPHER_MS).toInt()
-        // A pressed one flashes and is torn at first, and takes on the letters' colour as it settles.
-        val shade = if (!isTapped) 0 else SHADES[step.coerceAtMost(SHADES.size - 1)]
+        // A pressed one flashes and is torn at first.
+        val shade = if (!isTapped) 0 else if (step == 0) 1 else 2
         val tear = if (isTapped) (2 - step).coerceAtLeast(0) * 1.2f else 0f
         with(ciphers) { draw(noise(id, step + 1), shade, x, y, strength, size, tear) }
     }
 
     companion object {
         /** How long a pressed letter looks for its shape. */
-        const val DECRYPT_MS = 620f
-        private const val DECRYPT_FADE_MS = 140f
-
-        /** How much of another shape covers a letter [ageMs] after its key went down. */
-        fun decrypting(ageMs: Float) = ((DECRYPT_MS - ageMs) / DECRYPT_FADE_MS).coerceIn(0f, 1f)
+        const val DECRYPT_MS = 625f
 
         /** Dense ones only: nothing that looks like a sign on the keys. */
         private const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
@@ -536,12 +575,12 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private const val MIST_H = 66
 
         private val CIPHER = Color(0xFF1FBF4E)
-        private val FLARE = Color(0xFFB8FFCB)
         private val NEARLY = Color(0xFFD8FFE2)
         private val FLASH = Color(0xFFFFFFFF)
         private val GLOW = Color(0xCC39FF6A)
 
-        private val SHADES = intArrayOf(1, 2, 2, 3)
+        /** The side of one of their squares. */
+        private const val DOT = 2.9f
 
         /** Where a torn character is cut, from its top. */
         private val TEARS = floatArrayOf(0.42f, 0.58f, 1f)
@@ -550,14 +589,15 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private const val CELL = 2.5f
         private const val MARGIN = 26
         private const val ACROSS = (W / CELL).toInt() + 2 * MARGIN
+        private const val SHOWN = (W / CELL).toInt()
         private const val DOWN = ((BOTTOM - TOP) / CELL).toInt()
         private const val SEED = 31
 
         /** The rows at which it is cut, most of them between the rows of keys, and the slabs that slip far. */
-        private val CUTS = listOf(50f, 79f, 125f, 152f, 200f, 227f, 272f, 300f, 390f).map { rowAt(it) }
-        private const val SLABS = 8
+        private val CUTS = listOf(50f, 79f, 102.5f, 125f, 152f, 200f, 227f, 272f, 300f, 390f).map { rowAt(it) }
+        private const val SLABS = 9
         private val EDGES = listOf(70f, 77.5f, 120f, 122.5f, 200f, 270f, 277.5f).map { rowAt(it) }.toSet()
-        private val FAR = listOf(1, 4, 6)
+        private val FAR = listOf(1, 5, 7)
 
         /** From here down stand small signs and the space bar, which nothing may blur. */
         private const val CLEAR = 285f
@@ -565,10 +605,22 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val PAD_DIGITS = listOf(222f, 295f, 365f).flatMap { x -> listOf(87f, 160f, 233f).map { x to it } } + (295f to 306f)
         private val PAD_SIGNS = listOf(32f, 72f, 118f, 165f, 435f).flatMap { x -> listOf(87f, 160f, 233f).map { x to it } } + (365f to 312f)
 
-        /** The black first. */
-        private val GREENS = listOf(0xFF000000, 0xFF031C0B, 0xFF063014, 0xFF0A4A22, 0xFF1C8A45, 0xFF3BFF6E).map { it.toInt() }.toIntArray()
-        private val LIT_GREENS = listOf(0xFF000000, 0xFF0A4A22, 0xFF10602C, 0xFF178A42, 0xFF2FBF62, 0xFFB8FFCB).map { it.toInt() }.toIntArray()
+        /** The black first; then the outline, and the darker rows of a slab at rest. */
+        private const val EDGE = 6
+        private const val SOFT = 7
+        private val GREENS = listOf(0xFF000000, 0xFF031C0B, 0xFF063014, 0xFF0A4A22, 0xFF1C8A45, 0xFF3BFF6E, 0xFF1C8A45, 0xFF083F1C).map { it.toInt() }.toIntArray()
+        private val LIT_GREENS = listOf(0xFF000000, 0xFF0A4A22, 0xFF10602C, 0xFF178A42, 0xFF2FBF62, 0xFFB8FFCB, 0xFF2FBF62, 0xFF10602C).map { it.toInt() }.toIntArray()
         private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+        /** The pixels in which an outline would touch a letter or a sign. */
+        private val NEAR_LETTERS by lazy { near(LETTERS.map { it.first to it.second + 3 }, 15f, 24f, HINTS, 12f) }
+        private val NEAR_PAD by lazy { near(PAD_DIGITS, 21f, 32f, PAD_SIGNS, 17f) }
+        private fun near(large: List<Pair<Float, Float>>, across: Float, down: Float, small: List<Pair<Float, Float>>, reach: Float) =
+            BooleanArray(SHOWN * DOWN) { at ->
+                val (x, y) = (at % SHOWN + 0.5f) * CELL to TOP + (at / SHOWN + 0.5f) * CELL
+                large.any { abs(it.first - x) < across && abs(it.second - y) < down } ||
+                    small.any { abs(it.first - x) < reach && abs(it.second - y) < reach }
+            }
 
         private fun rowAt(y: Float) = ((y - TOP) / CELL).toInt()
         private fun columnAt(x: Float) = (x / CELL).toInt() + MARGIN
@@ -610,11 +662,6 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
             fun put(x: Int, y: Int, value: Float) {
                 if (x in 0 until ACROSS && y in 0 until DOWN) light[y * ACROSS + x] = max(light[y * ACROSS + x], value)
             }
-            // A few faint plates behind it.
-            repeat(5) {
-                val (left, top) = (pick(it, 62) * ACROSS).toInt() to (pick(it, 63) * DOWN).toInt()
-                for (y in 0 until (5 + pick(it, 61) * 12).toInt()) for (x in 0 until (24 + pick(it, 60) * 50).toInt()) put(left + x, top + y, 0.2f)
-            }
             // Here and there it runs out sideways.
             repeat(22) {
                 val y = (pick(it, 10) * 110).toInt()
@@ -629,7 +676,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
                 val isBetweenRows = y in EDGES
                 val isEdge = isInk(x, y) &&
                     (!isInk(x - 1, y) || !isInk(x + 1, y) || isBetweenRows && (!isInk(x, y - 1) || !isInk(x, y + 1)))
-                if (isEdge) return@IntArray 4
+                if (isEdge) return@IntArray EDGE
                 // Every other row a shade darker, as on a tube.
                 if (isInk(x, y)) return@IntArray 3 - y % 2
                 val level = (light[at] * 5 + (BAYER[y % 4 * 4 + x % 4] / 16f - 0.5f) * 0.9f).roundToInt().coerceIn(0, 3)
