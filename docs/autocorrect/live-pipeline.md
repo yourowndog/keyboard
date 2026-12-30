@@ -176,6 +176,15 @@ single digit is not enough.
 The typed word is added to the suggestions when it is not already present and
 is never itself marked for auto-commit.
 
+### Undo
+
+Backspace at a corrected word puts back what was typed. The undo is tied to the
+corrected word's position in the field, not just its text, so it still works
+after backspacing through the next word but never touches a later word with the
+same letters. Before 2026-12-30 it matched text alone, and an old correction of
+`teh` could turn a correctly typed `the` back into `teh` (29 likely cases in
+the September to December 2026 logs).
+
 ## Field gating
 
 `FieldPolicy` (`ime/editor/FieldPolicy.kt`) decides when prose rules may touch
