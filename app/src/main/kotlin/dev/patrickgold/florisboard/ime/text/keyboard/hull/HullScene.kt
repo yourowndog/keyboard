@@ -40,15 +40,11 @@ internal class SceneTap(val key: HullBox, val ageMs: Float) {
     val y get() = (key.top + key.bottom) / 2
 }
 
-/** Letters losing their shape and finding it again: when a board opens, or a few of them after a while. */
-internal class SceneStir(private val seed: Int, private val share: Float, val ageMs: Float) {
-    /** Whether letter [id] is still looking for its shape. */
-    fun reaches(id: Int): Boolean = strength(id) > 0f
-
+/** All letters looking for their shape, when a board opens. */
+internal class SceneStir(private val seed: Int, val ageMs: Float) {
     /** How much of another shape covers letter [id]: 1, then less and less, then 0. */
     fun strength(id: Int): Float =
-        if (HullScene.noise(id, seed + 7) >= share) 0f
-        else ((LENGTH_MS * (0.4f + 0.6f * HullScene.noise(id, seed)) - ageMs) / FADE_MS).coerceIn(0f, 1f)
+        ((LENGTH_MS * (0.4f + 0.6f * HullScene.noise(id, seed)) - ageMs) / FADE_MS).coerceIn(0f, 1f)
 
     companion object {
         const val LENGTH_MS = 1_300f
@@ -87,9 +83,12 @@ internal abstract class HullScene(protected val scale: HullScale) {
 
     /**
      * Softly dark where letters and signs stand, so that what is behind passes under them: [letter] and [hint]
-     * say how dark, 0 to 1, and [reach] how far around a sign.
+     * say how dark, 0 to 1, and [reach] how far around a sign. The places are those of the letters unless told otherwise.
      */
-    protected fun shade(letter: Float, hint: Float, reach: Float = 9f): ImageBitmap {
+    protected fun shade(
+        letter: Float, hint: Float, reach: Float = 9f,
+        letters: List<Pair<Float, Float>> = LETTERS, hints: List<Pair<Float, Float>> = HINTS,
+    ): ImageBitmap {
         val size = 2f
         val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
         val canvas = android.graphics.Canvas(picture)
@@ -97,13 +96,13 @@ internal abstract class HullScene(protected val scale: HullScale) {
         fun spot(x: Float, y: Float, rx: Float, ry: Float) =
             canvas.drawOval((x - rx) / size, (y - ry) / size, (x + rx) / size, (y + ry) / size, ink)
         ink.alpha = (255 * letter).toInt()
-        for ((x, y) in LETTERS) spot(x, y + 7, 14f, 18f)
+        for ((x, y) in letters) spot(x, y + 7, 14f, 18f)
         ink.alpha = (255 * hint).toInt()
-        for ((x, y) in HINTS) spot(x, y + 1, reach, reach)
+        for ((x, y) in hints) spot(x, y + 1, reach, reach)
         return picture.asImageBitmap()
     }
 
-    /** Every look's answer to a tap: hair lines that close on the key, clear of the letters beside it. */
+    /** The answer to a tap in every look but Matrix: hair lines that close on the key, clear of the letters beside it. */
     protected fun HullPen.crosshair(now: SceneMoment, color: Color, isBlade: Boolean = false) {
         val tap = now.taps.lastOrNull()?.takeIf { it.ageMs < CROSS_MS } ?: return
         val x = tap.x
@@ -166,12 +165,12 @@ internal class SceneClock {
     private var energy = 0f
     private var taps = emptyList<BoardLight.Tap>()
 
-    private class Stir(val at: Long, val seed: Int, val share: Float)
+    private class Stir(val at: Long, val seed: Int)
 
     private var stir: Stir? = null
 
-    private fun stir(now: Long, share: Float) {
-        stir = Stir(now, Random.nextInt(1000), share)
+    private fun stir(now: Long) {
+        stir = Stir(now, Random.nextInt(1000))
     }
 
     /** Call it while drawing, not in the composition. */
@@ -179,12 +178,13 @@ internal class SceneClock {
         frame
         val now = SystemClock.uptimeMillis()
         return SceneMoment(
-            t, energy, taps.mapNotNull { tap ->
+            // The clock may have stopped right after a tap, so its age is checked here as well.
+            t, energy, taps.filter { now - it.at < MatrixScene.DECRYPT_MS }.mapNotNull { tap ->
                 val key = art.characterAt(tap.x / scale.sx, tap.y / scale.sy + scale.top) ?: return@mapNotNull null
                 SceneTap(key, (now - tap.at).toFloat())
             },
             art.isPad,
-            stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, it.share, (now - it.at).toFloat()) },
+            stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, (now - it.at).toFloat()) },
             calm,
         )
     }
@@ -195,17 +195,21 @@ internal class SceneClock {
         var seenTaps = BoardLight.tapSerial
         var glitchAt = last + nextGlitch()
         // A board that opens decrypts into place.
-        if (hasGlitch) stir(last, share = 1f)
+        if (hasGlitch) stir(last)
         try {
             while (true) {
                 val isMoving = BoardMotion.enabled && ValueAnimator.areAnimatorsEnabled()
                 HullTilt.isAwake = BoardLight.isWindowShown && isMoving
                 if (!BoardLight.isWindowShown || !isMoving) {
                     HullGlitch.seed = 0
+                    if (taps.isNotEmpty()) {
+                        taps = emptyList()
+                        frame++
+                    }
                     delay(HIDDEN_POLL_MS)
                     last = SystemClock.uptimeMillis()
                     activeAt = last
-                    if (hasGlitch && isMoving && BoardLight.isWindowShown) stir(last, share = 1f)
+                    if (hasGlitch && isMoving && BoardLight.isWindowShown) stir(last)
                     continue
                 }
                 withFrameMillis { }
@@ -222,13 +226,11 @@ internal class SceneClock {
                 energy = energyAfter(energy, dt, typed)
                 calm += dt
                 t += dt * (1f + TYPING_SPEED_UP * energy)
-                taps = BoardLight.taps.filter { now - it.at < TAP_MS }
+                taps = BoardLight.taps.filter { now - it.at < if (hasGlitch) MatrixScene.DECRYPT_MS else TAP_MS }
                 HullGlitch.seed = if (!hasGlitch || now < glitchAt) 0 else 1 + ((now - glitchAt) / GLITCH_STEP_MS).toInt()
                 if (HullGlitch.seed > GLITCH_STEPS) {
                     HullGlitch.seed = 0
                     glitchAt = now + nextGlitch()
-                    // Afterwards some letters have to find their shape again.
-                    stir(now, share = 0.12f)
                 }
                 if (stir?.let { now - it.at > SceneStir.LENGTH_MS } == true) stir = null
                 frame++
@@ -254,7 +256,7 @@ internal class SceneClock {
 
     companion object {
         const val IDLE_MS = 45_000L
-        const val TAP_MS = 420L
+        private const val TAP_MS = 420f
         private const val HIDDEN_POLL_MS = 400L
         private const val CALM_FRAME_MS = 42L
         private const val BUSY_FRAME_MS = 25L
