@@ -391,8 +391,6 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
                 textSize = grid.toFloat()
                 textAlign = Paint.Align.CENTER
                 isAntiAlias = false
-                style = Paint.Style.FILL_AND_STROKE
-                strokeWidth = 0.5f
             }
             val ink = Paint(Paint.ANTI_ALIAS_FLAG)
             val dot = DOT * scale.u
@@ -419,7 +417,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val target = RectF()
         private val glass = Paint(Paint.FILTER_BITMAP_FLAG)
 
-        /** One of them by [pick], a number between 0 and 1, its middle and its ends pulled apart by [tear] units. */
+        /** One of them by [pick], a number between 0 and 1, its halves pulled apart by [tear] units. */
         fun HullPen.draw(pick: Float, shade: Int, x: Float, y: Float, alpha: Float, size: Float, tear: Float) {
             val index = (pick * characters.length).toInt().coerceIn(0, characters.length - 1)
             glass.alpha = (255 * alpha).toInt()
@@ -436,7 +434,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         }
     }
 
-    private val ciphers = Glyphs(CIPHERS, 36f, listOf(CIPHER, FLASH, NEARLY))
+    private val ciphers = Glyphs(CIPHERS, 31f, listOf(CIPHER, FLASH, NEARLY))
 
     private val dusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(letter = 0.8f, hint = 0.96f, reach = 10f) }
     private val padDusk: ImageBitmap by lazy(LazyThreadSafetyMode.NONE) { shade(0.95f, 0.96f, 13f, PAD_DIGITS, PAD_SIGNS) }
@@ -475,7 +473,16 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     private fun pose(slips: List<Int>, isPad: Boolean) {
         val near = if (isPad) NEAR_PAD else NEAR_LETTERS
         for (i in 0 until SLABS) for (y in CUTS[i] until CUTS[i + 1]) for (x in 0 until SHOWN) {
-            val level = LEVELS[y * ACROSS + MARGIN + slips[i] + x]
+            fun level(x: Int) = LEVELS[y * ACROSS + MARGIN + slips[i] + x]
+            fun isFlat(x: Int) = x in 0 until SHOWN && level(x) == FLAT && !near[y * SHOWN + x]
+            var level = level(x)
+            if (level == FLAT) {
+                // What is left of a level line has to be long: short pieces in a row would be dashes.
+                var (from, to) = x to x
+                while (isFlat(from - 1)) from--
+                while (isFlat(to + 1)) to++
+                level = if (i != 1 && isFlat(x) && to - from >= LEAST) EDGE else if (y % 2 == 0) 3 else SOFT
+            }
             shown[y * SHOWN + x] = GREENS[when {
                 // Beside a letter or a sign a line would be one more stroke of it.
                 level == EDGE && near[y * SHOWN + x] -> if (y % 2 == 0) 3 else SOFT
@@ -517,13 +524,20 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
     private fun HullPen.jolt(tap: SceneTap, now: SceneMoment) {
         val step = (tap.ageMs / JOLT_STEP_MS).toInt()
         val apart = JOLT.getOrNull(step) ?: return
-        val (left, right) = (tap.x - JOLT_REACH).coerceAtLeast(0f) to (tap.x + JOLT_REACH).coerceAtMost(W)
         val rows = listOf(tap.key.top, tap.y, tap.key.bottom).map { ((it - TOP) / CELL).roundToInt().coerceIn(0, DOWN) }
         for (half in 0..1) for (i in 0 until SLABS) {
             val (top, bottom) = max(rows[half], CUTS[i]) to min(rows[half + 1], CUTS[i + 1])
             if (top >= bottom) continue
             val slip = (slip(i, now) + if (half == 0) apart else -apart).coerceIn(-MARGIN, MARGIN)
-            strip(if (step < 2) LIT else WRECK, top, bottom, left, right, slip)
+            // Its ends are ragged and go out in two steps: a straight one would look like the edge of a window.
+            for (row in top until bottom step JOLT_ROWS) for (isNear in listOf(false, true)) {
+                val reach = (if (isNear) JOLT_NEAR else JOLT_FAR) + JOLT_RAGGED * noise(row, if (isNear) 7 else 8)
+                hard.alpha = if (isNear) 255 else 110
+                strip(
+                    if (step < 2) LIT else WRECK, row, min(bottom, row + JOLT_ROWS),
+                    (tap.x - reach).coerceAtLeast(0f), (tap.x + reach).coerceAtMost(W), slip,
+                )
+            }
         }
     }
 
@@ -549,7 +563,7 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         val step = (age / if (isTapped) TAP_STEP_MS else CIPHER_MS).toInt()
         // A pressed one flashes and is torn at first.
         val shade = if (!isTapped) 0 else if (step == 0) 1 else 2
-        val tear = if (isTapped) (2 - step).coerceAtLeast(0) * 1.2f else 0f
+        val tear = if (isTapped && step == 0) DOT / 2 else 0f
         with(ciphers) { draw(noise(id, step + 1), shade, x, y, strength, size, tear) }
     }
 
@@ -557,8 +571,8 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         /** How long a pressed letter looks for its shape. */
         const val DECRYPT_MS = 625f
 
-        /** Dense ones only: nothing that looks like a sign on the keys. */
-        private const val CIPHERS = "ｱｵｶｷｹｻｽﾀﾅﾈﾎﾏﾑﾓﾔ"
+        /** Of few strokes, which stay apart at this size, and nothing that looks like a sign on the keys. */
+        private const val CIPHERS = "アカケサスタナマムヤ"
         /** How long a letter keeps one wrong shape: when the board opens, and when its key is pressed. */
         private const val CIPHER_MS = 210f
         private const val TAP_STEP_MS = 125f
@@ -570,7 +584,10 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         /** How far apart the picture around a pressed key stands, and how far to either side of it. */
         private val JOLT = intArrayOf(6, 3, 1)
         private const val JOLT_STEP_MS = 120f
-        private const val JOLT_REACH = 70f
+        private const val JOLT_NEAR = 38f
+        private const val JOLT_FAR = 56f
+        private const val JOLT_RAGGED = 14f
+        private const val JOLT_ROWS = 3
         private const val MIST_W = 58
         private const val MIST_H = 66
 
@@ -580,10 +597,10 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private val GLOW = Color(0xCC39FF6A)
 
         /** The side of one of their squares. */
-        private const val DOT = 2.9f
+        private const val DOT = 2.4f
 
         /** Where a torn character is cut, from its top. */
-        private val TEARS = floatArrayOf(0.42f, 0.58f, 1f)
+        private val TEARS = floatArrayOf(0.5f, 1f)
 
         /** One pixel of the picture in design units, the picture's size in them, and how far a slab can go. */
         private const val CELL = 2.5f
@@ -608,8 +625,12 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         /** The black first; then the outline, and the darker rows of a slab at rest. */
         private const val EDGE = 6
         private const val SOFT = 7
-        private val GREENS = listOf(0xFF000000, 0xFF031C0B, 0xFF063014, 0xFF0A4A22, 0xFF1C8A45, 0xFF3BFF6E, 0xFF1C8A45, 0xFF083F1C).map { it.toInt() }.toIntArray()
-        private val LIT_GREENS = listOf(0xFF000000, 0xFF0A4A22, 0xFF10602C, 0xFF178A42, 0xFF2FBF62, 0xFFB8FFCB, 0xFF2FBF62, 0xFF10602C).map { it.toInt() }.toIntArray()
+        private const val FLAT = 8
+
+        /** The shortest level line, in pixels. */
+        private const val LEAST = 12
+        private val GREENS = listOf(0xFF000000, 0xFF031C0B, 0xFF063014, 0xFF0A4A22, 0xFF1C8A45, 0xFF3BFF6E, 0xFF1C8A45, 0xFF083F1C, 0xFF1C8A45).map { it.toInt() }.toIntArray()
+        private val LIT_GREENS = listOf(0xFF000000, 0xFF0A4A22, 0xFF10602C, 0xFF178A42, 0xFF2FBF62, 0xFFB8FFCB, 0xFF2FBF62, 0xFF10602C, 0xFF178A42).map { it.toInt() }.toIntArray()
         private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
         /** The pixels in which an outline would touch a letter or a sign. */
@@ -618,7 +639,8 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         private fun near(large: List<Pair<Float, Float>>, across: Float, down: Float, small: List<Pair<Float, Float>>, reach: Float) =
             BooleanArray(SHOWN * DOWN) { at ->
                 val (x, y) = (at % SHOWN + 0.5f) * CELL to TOP + (at / SHOWN + 0.5f) * CELL
-                large.any { abs(it.first - x) < across && abs(it.second - y) < down } ||
+                // Delete has an outline of its own.
+                x > 398 && y in 204f..276f || large.any { abs(it.first - x) < across && abs(it.second - y) < down } ||
                     small.any { abs(it.first - x) < reach && abs(it.second - y) < reach }
             }
 
@@ -674,9 +696,8 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
                 val (x, y) = at % ACROSS to at / ACROSS
                 // Its outline is lit, but no line lies between two letters or signs, where it would be one more sign.
                 val isBetweenRows = y in EDGES
-                val isEdge = isInk(x, y) &&
-                    (!isInk(x - 1, y) || !isInk(x + 1, y) || isBetweenRows && (!isInk(x, y - 1) || !isInk(x, y + 1)))
-                if (isEdge) return@IntArray EDGE
+                if (isInk(x, y) && (!isInk(x - 1, y) || !isInk(x + 1, y))) return@IntArray EDGE
+                if (isInk(x, y) && isBetweenRows && (!isInk(x, y - 1) || !isInk(x, y + 1))) return@IntArray FLAT
                 // Every other row a shade darker, as on a tube.
                 if (isInk(x, y)) return@IntArray 3 - y % 2
                 val level = (light[at] * 5 + (BAYER[y % 4 * 4 + x % 4] / 16f - 0.5f) * 0.9f).roundToInt().coerceIn(0, 3)
