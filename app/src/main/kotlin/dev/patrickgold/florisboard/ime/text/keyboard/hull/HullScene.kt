@@ -178,7 +178,8 @@ internal class SceneClock {
         frame
         val now = SystemClock.uptimeMillis()
         return SceneMoment(
-            t, energy, taps.mapNotNull { tap ->
+            // The clock may have stopped right after a tap, so its age is checked here as well.
+            t, energy, taps.filter { now - it.at < MatrixScene.DECRYPT_MS }.mapNotNull { tap ->
                 val key = art.characterAt(tap.x / scale.sx, tap.y / scale.sy + scale.top) ?: return@mapNotNull null
                 SceneTap(key, (now - tap.at).toFloat())
             },
@@ -201,6 +202,10 @@ internal class SceneClock {
                 HullTilt.isAwake = BoardLight.isWindowShown && isMoving
                 if (!BoardLight.isWindowShown || !isMoving) {
                     HullGlitch.seed = 0
+                    if (taps.isNotEmpty()) {
+                        taps = emptyList()
+                        frame++
+                    }
                     delay(HIDDEN_POLL_MS)
                     last = SystemClock.uptimeMillis()
                     activeAt = last
