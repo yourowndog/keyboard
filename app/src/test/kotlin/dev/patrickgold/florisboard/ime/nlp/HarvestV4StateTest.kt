@@ -223,6 +223,90 @@ class HarvestV4StateTest {
         assertEquals("next", next["final"])
     }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun outcomes(rows: List<Map<String, Any?>>) = rows.map { it.getValue("outcome") as Map<String, Any?> }
+
+    @Test
+    fun `an undo survives the word being edited and committed again`() {
+        val rows = mutableListOf<Map<String, Any?>>()
+        val state = HarvestV4State(
+            emit = { _, _, _, fields -> rows += fields.toMap() },
+            clockMs = { 7_000L },
+            timestamp = { "t$it" },
+        )
+        state.attach(context(), restarting = false, sessionId = "sess")
+        state.typed("tge")
+        state.commit("tie", HarvestRoute.AUTO_APPLIED, autoFrom = "tge")
+        state.edit("BKSP")
+        state.revert("tge", "tie")
+        state.edit("BKSP")
+        state.typed("he")
+        state.commit("the", HarvestRoute.TYPED_THROUGH)
+        state.finish()
+
+        val outcome = outcomes(rows).single()
+        assertEquals("the", outcome["final"])
+        assertEquals(true, outcome["reverted"])
+        assertEquals("tge", outcome["revertedTo"])
+        assertEquals("tie", outcome["revertedFrom"])
+    }
+
+    @Test
+    fun `backspacing through the next word still marks the correction undone`() {
+        var now = 1_000L
+        val rows = mutableListOf<Map<String, Any?>>()
+        val state = HarvestV4State(
+            emit = { _, _, _, fields -> rows += fields.toMap() },
+            clockMs = { now },
+            timestamp = { "t$it" },
+        )
+        state.attach(context(), restarting = false, sessionId = "sess")
+        state.typed("fso")
+        state.commit("fos", HarvestRoute.AUTO_APPLIED, autoFrom = "fso")
+        now = 1_500L
+        state.typed("i")
+        now = 9_000L
+        repeat(2) { state.edit("BKSP") }
+        state.revert("fso", "fos")
+        state.typed("next")
+        state.commit("next", HarvestRoute.TYPED_THROUGH)
+        state.finish()
+
+        val corrected = outcomes(rows).first()
+        assertEquals("fso", corrected["final"])
+        assertEquals(true, corrected["reverted"])
+        assertEquals("fos", corrected["revertedFrom"])
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(500L, (rows.first().getValue("signals") as Map<String, Any?>)["dwellMs"])
+        assertEquals(false, outcomes(rows).last()["reverted"])
+        assertEquals(2, rows.size)
+    }
+
+    @Test
+    fun `a held correction is written once, unmarked, when nobody undoes it`() {
+        val rows = mutableListOf<Map<String, Any?>>()
+        val state = HarvestV4State(
+            emit = { _, _, _, fields -> rows += fields.toMap() },
+            clockMs = { 7_000L },
+            timestamp = { "t$it" },
+        )
+        state.attach(context(), restarting = false, sessionId = "sess")
+        state.typed("teh")
+        state.commit("the", HarvestRoute.AUTO_APPLIED, autoFrom = "teh")
+        val words = listOf("quick", "brown", "fox", "jumped", "over")
+        words.forEach { word ->
+            state.typed(word)
+            state.commit(word, HarvestRoute.TYPED_THROUGH)
+        }
+        assertTrue(outcomes(rows).any { it["final"] == "the" }, "held past the limit")
+        state.revert("teh", "the")
+        state.finish()
+
+        val finals = outcomes(rows).map { it["final"] }
+        assertEquals((words + "the").sorted(), finals.map { it as String }.sorted())
+        assertTrue(outcomes(rows).none { it["reverted"] == true })
+    }
+
     @Test
     fun `accepting a recently rejected target records capitulation`() {
         var now = 8_000L
