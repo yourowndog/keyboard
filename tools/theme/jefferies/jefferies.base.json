@@ -142,7 +142,6 @@
   "smartbar-command-rule": { "background": "var(--recess)", "shape": "var(--radius-sm)", "margin": "1.5dp" },
   "smartbar-command-rule[code=-242]": { "background": "var(--coral)" },
   "smartbar-command-rule[code=-233]": { "background": "var(--cyan)" },
-  "smartbar-command-cap": { "background": "var(--chrome)", "shape": "rounded-corner(50%,0%,0%,50%)", "margin": "1.5dp" },
   "smartbar-action-key[code=-244]": { "background": "var(--recess)", "foreground": "var(--coral)" },
 
   "smartbar-action-tile": { "background": "var(--chrome)", "foreground": "var(--glyph)", "shape": "var(--radius)", "margin": "2dp" },

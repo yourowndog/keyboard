@@ -92,6 +92,7 @@ import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardManager
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.NlpInlineAutofill
+import dev.patrickgold.florisboard.ime.nlp.RecallCandidate
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionButton
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionsRow
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.ToggleOverflowPanelAction
@@ -649,6 +650,7 @@ private fun SmartbarMainRow(modifier: Modifier = Modifier) {
                         isTyping = shouldShowInlineSuggestionsUi || candidates.isNotEmpty(),
                         hasOwnContent = shouldShowInlineSuggestionsUi ||
                             candidates.any { it is ClipboardSuggestionCandidate },
+                        hasRecall = candidates.any { it is RecallCandidate },
                     ) {
                         if (shouldShowInlineSuggestionsUi) {
                             InlineSuggestionsUi(inlineSuggestions)

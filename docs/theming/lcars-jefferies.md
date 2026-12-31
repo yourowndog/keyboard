@@ -313,29 +313,26 @@ next key that is not a modifier spends a latch; a lock survives every chord.
 ### Command strip smartbar
 
 `SmartbarLayout.COMMAND_STRIP` ("Command strip" in Smartbar settings) is the
-reference's fixed strip: `MENU | EMOJI | LANG ... VOICE`. It is a layout choice,
-not a theme setting, so pick it in Settings, Smartbar, Layout.
+strip `MENU | EMOJI | ... | VOICE`. It is a layout choice, not a theme setting, so
+pick it in Settings, Smartbar, Layout.
 
-- MENU opens the actions overflow (`TOGGLE_ACTIONS_OVERFLOW`), EMOJI the media
-  panel, the third key (LANG in the reference) reads TEXT or CODE and switches
-  between the Text and Coding profiles (`-308`, styled with the `-227` cyan
-  rules; see `docs/keyboard/layout-pipeline.md`), VOICE starts voice input.
-  Long-pressing the TEXT/CODE key switches language; long-pressing VOICE still
-  opens voice history.
-- CLIP (`-213`, clipboard history) sits after TEXT/CODE while the strip is idle
-  and gives its room to suggestions while typing; holding EMOJI also opens the
-  clipboard, so it stays one gesture away mid-sentence.
+- The middle holds the quick menu (`QuickMenu`: CLIP, LAYOUT, HOTSPOT, DEV and the
+  voice provider) while there is nothing to suggest. LAYOUT turns it into a picker of
+  the board shapes and the Text board. When it shows, MENU reads MORE and opens the
+  actions overflow (`TOGGLE_ACTIONS_OVERFLOW`); mid-sentence MENU brings it back.
+- EMOJI opens the media panel, holding it the clipboard. VOICE starts voice input,
+  holding it opens voice history.
 - While text is selected the middle shows the selection strip instead of
   suggestions: COPY, CUT, PASTE and ALL (`SelectionCommand` in
   `SmartbarCommandStrip.kt`), cyan like Ctrl's revealed plates and styled by
   `smartbar-action-key[code=-31,-32,-33,-35]`. A delete swipe's growing
   selection does not trigger it.
-- While there are suggestions or inline autofill, they take TEXT/CODE's place
-  and the free middle up to the cyan rule. MENU, EMOJI and VOICE stay where they
+- While there are suggestions or inline autofill, they take the quick
+  menu's place up to the cyan rule. MENU, EMOJI and VOICE stay where they
   are, so the emoji panel is reachable mid-sentence and a tap aimed at EMOJI
   never lands on a suggestion.
-- Command widths are shares of the whole bar (MENU 14%, EMOJI and TEXT/CODE 15%,
-  VOICE 14%); the free middle takes exactly what is left. Labels are single
+- Command widths are shares of the whole bar (MENU 14%, EMOJI 15%,
+  VOICE 14%); the middle takes exactly what is left. Labels are single
   line, 14sp, tracked 1sp (`smartbar-action-key`).
 - Check visual changes here with the emulator loop in `tools/visual/`
   (`round.sh`) before installing on the phone; each round is compared with the
@@ -343,8 +340,8 @@ not a theme setting, so pick it in Settings, Smartbar, Layout.
 - Voice mode shows the existing `WhisperBar` and `VoiceVisualizer` unchanged.
 - The buttons are ordinary quick actions drawn wide with text labels
   (`QuickActionButton(square = false, label = ...)`), styled by
-  `smartbar-action-key[code=...]`. The coral and cyan bars and the half-stadium
-  cap are `smartbar-command-rule` and `smartbar-command-cap`, each keyed by the
+  `smartbar-action-key[code=...]`. The coral and cyan bars are
+  `smartbar-command-rule`, keyed by the
   `code` of the command they sit beside.
 - Code: `SmartbarCommandStrip.kt`.
 
