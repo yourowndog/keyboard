@@ -102,6 +102,7 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.DeckBoard
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBoard
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullSizes
@@ -368,7 +369,7 @@ fun TextKeyboardLayout(
             }
             // The hull places its own keys inside the height the frame chose, by the same settings.
             val hull = HullGeometry.planOf(
-                keyboard, isTerminal, HullSizes.of(geometryPrefs, keyboardWidth.toDouble()),
+                keyboard, isTerminal, HullSizes.of(geometryPrefs, keyboardWidth.toDouble(), HullGeometry.barPerRow(keyboard)),
                 widthOf = { row, index -> TextKeyboardGeometryBridge.widthMultiplier(keyboard, geometryOverrides, row, index) },
             )
             if (geometry != null) {
@@ -471,11 +472,11 @@ fun TextKeyboardLayout(
         if (plan != null) {
             // One drawing instead of a composable per key; the theme doesn't apply to it, a key skin does.
             val longPressDelay by prefs.keyboard.longPressDelay.observeAsState()
-            HullBoard(
-                keyboard, plan, evaluator, isPreview,
-                takenHold = { key -> key.takeIf { popupUiController.isShowingExtendedPopup }?.let(popupUiController::getActiveKeyData)?.code },
-                longPressDelay, keySkin,
-            )
+            val takenHold = { key: TextKey ->
+                key.takeIf { popupUiController.isShowingExtendedPopup }?.let(popupUiController::getActiveKeyData)?.code
+            }
+            if (plan.isDeck) DeckBoard(keyboard, plan, evaluator, isPreview, takenHold, longPressDelay, keySkin)
+            else HullBoard(keyboard, plan, evaluator, isPreview, takenHold, longPressDelay, keySkin)
             if (debugShowTouchBoundaries) {
                 for (textKey in keyboard.keys()) TouchBoundary(textKey)
             }

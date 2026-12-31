@@ -76,7 +76,7 @@ class BoardShapeTest {
 
     @Test
     fun `every shape has its rows on the symbol pages too`() {
-        assertEquals(BoardShape.CLASSIC, BoardShape.Default)
+        assertEquals(BoardShape.DECK, BoardShape.Default)
         for (shape in BoardShape.entries) {
             val letters = BoardShapeLayouts.modifier(shape, ecn("qwerty_wide_mod"))
             assertTrue(BoardShapeLayouts.isHullModifier(letters), "$shape")

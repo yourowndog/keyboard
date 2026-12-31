@@ -21,12 +21,19 @@ import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 /**
  * Which rows the daily (Coding) board has around its letters.
  *
- * All of them are drawn and placed by the hull (`ime/text/keyboard/hull`), in the chosen look, and all follow the size
- * settings. They keep what Sam fixed: Space and the arrows centred, and Tab at the left end of the space-bar
+ * All of them are placed by `ime/text/keyboard/hull` and follow the size settings. All but [DECK] are drawn in the
+ * chosen look. They keep what Sam fixed: Space and the arrows centred, and Tab at the left end of the space-bar
  * row. The shape only applies to the `qwerty_wide` family; any other
  * modifier layout, including the Text profile's, is left alone.
  */
 enum class BoardShape {
+    /**
+     * The command deck, redrawn from the picture Sam sent on 2026-12-31: keys with caps, a sign on a plate over every
+     * letter, and two rows around a cluster of arrows under the space bar. It has colours of its own
+     * (`ime/text/keyboard/hull/DeckArt`), whatever the look.
+     */
+    DECK,
+
     /**
      * Two rows under the space bar, every key in the column it had on Sam's old board. The
      * arrows are one large pair over both rows.
@@ -47,7 +54,7 @@ enum class BoardShape {
     HULL;
 
     companion object {
-        val Default = CLASSIC
+        val Default = DECK
     }
 }
 
@@ -59,6 +66,7 @@ internal object BoardShapeLayouts {
     const val BAND_MOD = "qwerty_wide_mod_band"
     const val HULL_MOD = "qwerty_wide_mod_hull"
     const val TWO_ROWS_MOD = "qwerty_wide_mod_two"
+    const val DECK_MOD = "qwerty_wide_mod_deck"
     private const val CODING_SYMBOLS_MOD = "western_wide_mod"
     private const val CODING_SYMBOLS = "western_wide"
     const val HULL_SYMBOLS = "western_wide_hull"
@@ -66,18 +74,20 @@ internal object BoardShapeLayouts {
 
     /** Which rows the symbol pages have in each shape: the same as under the letters, so that no key moves. */
     private val SYMBOLS_MODS = mapOf(
+        BoardShape.DECK to "western_wide_mod_deck",
         BoardShape.CLASSIC to "western_wide_mod_two",
         BoardShape.FIVE_ROW_JOYSTICK to "western_wide_mod_joystick",
         BoardShape.CENTER_BAND to "western_wide_mod_band",
         BoardShape.HULL to HULL_SYMBOLS_MOD,
     )
-    private val HULL_MODS = SYMBOLS_MODS.values + listOf(TWO_ROWS_MOD, JOYSTICK_MOD, BAND_MOD, HULL_MOD)
+    private val HULL_MODS = SYMBOLS_MODS.values + listOf(DECK_MOD, TWO_ROWS_MOD, JOYSTICK_MOD, BAND_MOD, HULL_MOD)
     const val TERMINAL_NUMBER_ROW = "western_arabic_terminal"
 
     /** The modifier layout [shape] uses in place of [modifier]. */
     fun modifier(shape: BoardShape, modifier: ExtensionComponentName): ExtensionComponentName {
         if (modifier.extensionId != EXTENSION || modifier.componentId != CODING_MOD) return modifier
         return when (shape) {
+            BoardShape.DECK -> ExtensionComponentName(EXTENSION, DECK_MOD)
             BoardShape.CLASSIC -> ExtensionComponentName(EXTENSION, TWO_ROWS_MOD)
             BoardShape.FIVE_ROW_JOYSTICK -> ExtensionComponentName(EXTENSION, JOYSTICK_MOD)
             BoardShape.CENTER_BAND -> ExtensionComponentName(EXTENSION, BAND_MOD)
@@ -104,6 +114,10 @@ internal object BoardShapeLayouts {
     /** Whether [modifier] is one of the hull's own. */
     fun isHullModifier(modifier: ExtensionComponentName?): Boolean =
         modifier?.extensionId == EXTENSION && modifier.componentId in HULL_MODS
+
+    /** Whether [modifier] is the one under the letters of [BoardShape.DECK]. */
+    fun isDeckModifier(modifier: ExtensionComponentName?): Boolean =
+        modifier?.extensionId == EXTENSION && modifier.componentId == DECK_MOD
 
     /** The letter layouts that load [CODING_MOD] (see `extension.json`). */
     private val CODING_MOD_CHARACTERS = setOf("qwerty_wide", "qwerty_wide_full")

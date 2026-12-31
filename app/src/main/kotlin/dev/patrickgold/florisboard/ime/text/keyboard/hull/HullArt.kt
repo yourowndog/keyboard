@@ -229,6 +229,9 @@ internal class HullPen(
         }
     }
 
+    /** How wide [text] comes out, in design units. */
+    fun widthOf(text: String, size: Float, face: Face = Face.WORD): Float = measure(text, size, face).size.width / u
+
     private fun measure(text: String, size: Float, face: Face): TextLayoutResult {
         val type = style.type
         val (font: FontFamily, k) = when (face) {

@@ -373,7 +373,8 @@ class LayoutManager(context: Context) {
         // Add hints to keys
         val isHull = modifierLayout != null && BoardShapeLayouts.isHullModifier(modifierToLoad?.name)
         if (keyboardMode == KeyboardMode.CHARACTERS && isHull) {
-            for (row in computedArrangement) for (key in row) HullHints.applyTo(key)
+            val hints = if (BoardShapeLayouts.isDeckModifier(modifierToLoad?.name)) HullHints.Deck else HullHints
+            for (row in computedArrangement) for (key in row) hints.applyTo(key)
         } else if (keyboardMode == KeyboardMode.CHARACTERS && computedArrangement.isNotEmpty()) {
             val symbolsKeyboard = computeKeyboardAsync(KeyboardMode.SYMBOLS, subtype).await()
             val symbolsArrangement = symbolsKeyboard.arrangement

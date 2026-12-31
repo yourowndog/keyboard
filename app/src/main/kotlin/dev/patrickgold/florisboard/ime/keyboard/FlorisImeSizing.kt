@@ -106,7 +106,7 @@ object FlorisImeSizing {
         }
         // The hull places its own keys, by the same settings, on a sheet that is measured in smart bars.
         val hullHeight = remember(keyboard, geometryPrefs, configuration.screenWidthDp) {
-            keyboard?.let { HullGeometry.planOf(it, isTerminal = false, HullSizes.of(geometryPrefs, configuration.screenWidthDp.toDouble())) }
+            keyboard?.let { HullGeometry.planOf(it, isTerminal = false, HullSizes.of(geometryPrefs, configuration.screenWidthDp.toDouble(), HullGeometry.barPerRow(it))) }
                 ?.sheet?.keysPerBar
         }
         if (hullHeight != null) return smartbarHeight * hullHeight
@@ -116,12 +116,12 @@ object FlorisImeSizing {
         return (solvedHeight?.toFloat() ?: (keyboardRowBaseHeight.value * FALLBACK_ROW_COUNT)).dp
     }
 
-    /** Whether the board that decides this window's height is the hull, on whichever page it is. */
+    /** How high the smart bar is for a base row of 1, by the board that decides this window's height. */
     @Composable
-    internal fun isHullFrame(): Boolean {
+    internal fun smartbarPerRow(): Float {
         val keyboardManager by LocalContext.current.keyboardManager()
         val keyboard by keyboardManager.frameReferenceKeyboard.collectAsState()
-        return remember(keyboard) { keyboard?.let { HullGeometry.isHull(it) } ?: false }
+        return remember(keyboard) { keyboard?.takeIf(HullGeometry::isHull)?.let(HullGeometry::barPerRow) ?: 0.753f }
     }
 
     /** Rows reserved for a keyboard that declares none, so the window never collapses to nothing. */
@@ -192,7 +192,7 @@ fun ProvideKeyboardRowBaseHeight(content: @Composable () -> Unit) {
             else -> heightFactorPortrait * (if (oneHandedMode) oneHandedModeScaleFactor else 1f)
         }
     }
-    val smartbarHeight = baseRowHeight * if (FlorisImeSizing.isHullFrame()) HullGeometry.BAR_PER_ROW else 0.753f
+    val smartbarHeight = baseRowHeight * FlorisImeSizing.smartbarPerRow()
 
     SideEffect {
         FlorisImeSizing.Static.keyboardRowBaseHeightPx = baseRowHeight.toInt()
