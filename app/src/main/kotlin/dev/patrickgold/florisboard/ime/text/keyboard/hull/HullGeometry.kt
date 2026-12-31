@@ -77,7 +77,7 @@ internal data class HullSizes(
                 seamDown = (0.5f + (p.keySpacingVerticalPx * down).toFloat()).coerceAtMost(MOST_SEAM),
                 inset = (p.primaryActionInsetHorizontalPx * across).toFloat().coerceAtMost(MOST_INSET),
                 letterWidth = (p.alphaKeyWidthPercent / 100f).coerceIn(LEAST_WIDTH, 1f),
-                dockWidth = (p.utilityKeyWidthPercent / 100f).coerceIn(LEAST_WIDTH, 1f),
+                dockWidth = (p.utilityKeyWidthPercent / 100f).coerceIn(LEAST_DOCK_WIDTH, 1f),
             )
         }
 
@@ -89,6 +89,9 @@ internal data class HullSizes(
         private const val MOST_SEAM = 12f
         private const val MOST_INSET = 60f
         private const val LEAST_WIDTH = 0.6f
+
+        /** Narrower, and Paste would come under the space bar. */
+        private const val LEAST_DOCK_WIDTH = 0.85f
     }
 }
 

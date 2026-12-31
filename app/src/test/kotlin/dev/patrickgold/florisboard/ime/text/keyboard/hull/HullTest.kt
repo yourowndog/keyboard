@@ -162,7 +162,7 @@ class HullTest {
         assertTrue(spots { copy(alphaKeyWidthPercent = 90) }[0][3].visible.width < spots { this }[0][3].visible.width - 3)
         // One key made wider by itself: its neighbours make room, and the row still fills the board.
         val wide = HullGeometry.place(page, HullSizes.of(SAMS, 1440.0)) { row, index -> if (row == 5 && index == 1) 1.5f else 1f }!!.spots[5]
-        assertTrue(wide[1].touch.width > spots { this }[5][1].touch.width + 15)
+        assertTrue(wide[1].touch.width > spots { this }[5][1].touch.width + 10)
         assertEquals(HullGeometry.WIDTH, wide.last().touch.right, 0.01f)
     }
 
