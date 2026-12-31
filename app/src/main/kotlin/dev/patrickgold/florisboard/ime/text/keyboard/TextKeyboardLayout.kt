@@ -104,6 +104,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullBoard
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullSizes
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullHold
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.isTerminal
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
@@ -329,7 +330,7 @@ fun TextKeyboardLayout(
         // preference change produces a different `geometryPrefs` value and recomputes exactly once,
         // and a change geometry does not depend on recomputes nothing. There is no post-layout
         // structural mutation after this block — what the solver decided is what the keys carry.
-        val desiredKey = remember(
+        val (desiredKey, plan) = remember(
             keyboard, keyboardWidth, keyboardHeight, geometryPrefs, geometryOrientation,
             activeProfileId, keyCustomizationsJson, density, isTerminal,
         ) {
@@ -365,6 +366,11 @@ fun TextKeyboardLayout(
                 // whatever coherent bounds they last had rather than being left half-placed.
                 is TextKeyboardGeometryBridge.Result.Unavailable -> null
             }
+            // The hull places its own keys inside the height the frame chose, by the same settings.
+            val hull = HullGeometry.planOf(
+                keyboard, isTerminal, HullSizes.of(geometryPrefs, keyboardWidth.toDouble()),
+                widthOf = { row, index -> TextKeyboardGeometryBridge.widthMultiplier(keyboard, geometryOverrides, row, index) },
+            )
             if (geometry != null) {
                 TextKeyboardGeometryBridge.applyTo(
                     keyboard = keyboard,
@@ -374,12 +380,14 @@ fun TextKeyboardLayout(
                     profileId = activeProfileId,
                     density = density,
                 )
-                // The hull places its own keys inside the height the solver chose.
-                HullGeometry.applyTo(keyboard, keyboardWidth, keyboardHeight, isTerminal)
                 TextKeyboardGeometryBridge.referenceCell(geometry, reference.visibleBounds)
                 reference.touchBounds.applyFrom(reference.visibleBounds)
             }
-            reference
+            if (hull != null) {
+                HullGeometry.applyTo(keyboard, hull, keyboardWidth, keyboardHeight)
+                TextKeyboardGeometryBridge.applyCustomizations(keyboard, customizationDoc, activeProfileId, density = density)
+            }
+            reference to hull
         }
 
         // Bounds are mutable and are stamped inside the geometry block above. Configure glide in
@@ -459,12 +467,12 @@ fun TextKeyboardLayout(
             BoardLight.density = density
             LaunchedEffect(Unit) { BoardLight.drive() }
         }
-        val isHull = remember(keyboard) { HullGeometry.isHull(keyboard) }
-        if (isHull) {
+        val isHull = plan != null
+        if (plan != null) {
             // One drawing instead of a composable per key; the theme doesn't apply to it, a key skin does.
             val longPressDelay by prefs.keyboard.longPressDelay.observeAsState()
             HullBoard(
-                keyboard, evaluator, isPreview,
+                keyboard, plan, evaluator, isPreview,
                 takenHold = { key -> key.takeIf { popupUiController.isShowingExtendedPopup }?.let(popupUiController::getActiveKeyData)?.code },
                 longPressDelay, keySkin,
             )

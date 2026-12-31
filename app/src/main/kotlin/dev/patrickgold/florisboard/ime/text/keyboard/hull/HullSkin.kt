@@ -54,7 +54,9 @@ internal fun HullPen.wear(skin: HullSkin?, cap: HullCap, isPressed: Boolean, isM
     } * scale.sy
     // The space bar runs on to where the looks have its stops.
     val right = if (cap.id == KeyCode.SPACE) scale.x(cap.spot.visible.right) else shape.getBounds().right
-    val box = shape.getBounds().let { Rect(it.left, it.top - grow, right, it.bottom + grow) }
+    // A low row leaves the space bar less to grow into.
+    val row = scale.y(cap.spot.visible.top)..scale.y(cap.spot.visible.bottom)
+    val box = shape.getBounds().let { Rect(it.left, (it.top - grow).coerceIn(row), right, (it.bottom + grow).coerceIn(row)) }
     // Only the ordinary key has a pressed texture of its own.
     val darken = isPressed && worn.slot != KeySkinSlot.KEY_PRESSED
     // Q's place is cut round the frame's corner.
