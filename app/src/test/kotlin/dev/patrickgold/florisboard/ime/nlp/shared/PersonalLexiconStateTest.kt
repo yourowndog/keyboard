@@ -43,6 +43,16 @@ class PersonalLexiconStateTest {
     }
 
     @Test
+    fun provenWordIsKnownWhateverSitsNextToIt() {
+        val lines = arrayOf("c\tur\t3", "c\tit\t2707", "c\tup\t900", "l\tur", "r\tur\tit")
+        assertFalse(lexicon(*lines).isKnown("ur"), "the rival test alone calls it a typo")
+        val lex = lexicon(*lines, "p\tur")
+        assertTrue(lex.isKnown("ur"))
+        assertTrue(lex.isRejected("ur", "it"))
+        assertTrue(lexicon(*lex.serialize().lines().toTypedArray()).isKnown("ur"))
+    }
+
+    @Test
     fun nonWordsAreIgnored() {
         assertEquals(0, lexicon("c\tadbw2\t5", "c\tx\t5", "c\t--\t5").size())
     }
