@@ -150,9 +150,8 @@ fun ThemeScreen() = FlorisScreen {
 
         KeyboardBackdropGroup()
 
-        KeySkinGroup()
-
         PreferenceGroup(title = stringRes(R.string.pref__look__group_keys)) {
+            KeySkinPreference()
             SwitchPreference(
                 prefs.theme.boardMotion,
                 icon = Icons.Default.Animation,
@@ -272,7 +271,7 @@ private fun PreferenceUiScope<FlorisPreferenceModel>.KeyboardBackdropGroup() {
  */
 @OptIn(ExperimentalJetPrefDatastoreUi::class)
 @Composable
-private fun PreferenceUiScope<FlorisPreferenceModel>.KeySkinGroup() {
+private fun PreferenceUiScope<FlorisPreferenceModel>.KeySkinPreference() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val store = remember(context) { KeySkinStore(context.applicationContext) }
@@ -282,26 +281,24 @@ private fun PreferenceUiScope<FlorisPreferenceModel>.KeySkinGroup() {
     var showGallery by remember { mutableStateOf(false) }
     val hasSkins = options.size > 1
 
-    PreferenceGroup(title = stringRes(R.string.pref__theme__key_skin__group)) {
-        Preference(
-            icon = Icons.Default.GridView,
-            title = stringRes(R.string.pref__theme__key_skin__label),
-            summary = if (hasSkins) {
-                options.firstOrNull { it.id == selectedId }?.label ?: options.first().label
-            } else {
-                stringRes(R.string.pref__theme__key_skin__empty)
-            },
-            onClick = { showGallery = true },
-            enabledIf = { hasSkins },
+    Preference(
+        icon = Icons.Default.GridView,
+        title = stringRes(R.string.pref__theme__key_skin__label),
+        summary = if (hasSkins) {
+            options.firstOrNull { it.id == selectedId }?.label ?: options.first().label
+        } else {
+            stringRes(R.string.pref__theme__key_skin__empty)
+        },
+        onClick = { showGallery = true },
+        enabledIf = { hasSkins },
+    )
+    if (showGallery) {
+        KeySkinGalleryDialog(
+            store = store,
+            options = options,
+            selected = selectedId,
+            onSelect = { id -> scope.launch { prefs.theme.keySkinId.set(id.storedValue) } },
+            onDismiss = { showGallery = false },
         )
-        if (showGallery) {
-            KeySkinGalleryDialog(
-                store = store,
-                options = options,
-                selected = selectedId,
-                onSelect = { id -> scope.launch { prefs.theme.keySkinId.set(id.storedValue) } },
-                onDismiss = { showGallery = false },
-            )
-        }
     }
 }

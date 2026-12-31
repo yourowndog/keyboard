@@ -71,12 +71,14 @@ activity without the IME was not attempted.
 
 ## MENU on the keyboard
 
-MENU on the smart bar opens `QuickActionsOverflowPanel`, now three fixed
-bands of quick-action tiles (`MenuConsoleBands`):
+MENU on the command strip brings the quick menu into the bar (`QuickMenu`): clipboard,
+layouts, hotspot, Developer options and voice provider. The same key then reads MORE
+(on the hull board MORE is a key of its own) and opens `QuickActionsOverflowPanel`,
+which holds only what is not on the bar, in three fixed bands of quick-action tiles (`MenuConsoleBands`):
 
 - EDIT: select all, copy, cut, paste, undo, redo
-- CONSOLE: Text/Code, one-handed, autocorrect, incognito, Escape, hide keyboard
-- SYSTEM: clipboard, language, settings
+- CONSOLE: one-handed, autocorrect, incognito, language, Escape, hide keyboard
+- SYSTEM: voice inbox, settings
 
 MENU draws as pressed while the panel is open. Tiles are ordinary quick
 actions themed by the `smartbar-action-tile` rules; band titles use the

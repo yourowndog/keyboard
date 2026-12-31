@@ -206,8 +206,7 @@
     <string name="pref__theme__idle_pulse_summary" comment="Summary of the idle pulse switch">A faint ring now and then while you are not typing</string>
     <string name="pref__theme__backdrop__animate" comment="Label of the switch that plays animated backdrops">Animate backdrop</string>
     <string name="pref__theme__backdrop__animate_summary" comment="Summary of the animate backdrop switch">Plays GIF and WebP backdrops. Off shows the first frame</string>
-    <string name="pref__theme__key_skin__group" comment="Title of the key skin group in Theme">Key skin</string>
-    <string name="pref__theme__key_skin__label" comment="Label of the key skin picker">Key texture</string>
+    <string name="pref__theme__key_skin__label" comment="Label of the key skin picker">Key skin</string>
     <string name="pref__theme__key_skin__empty" comment="Summary when this build has no key skins">This build has no key skins. Stage a pack into private-assets/keyskins/ and rebuild.</string>
     <string name="settings__theme_manager__title_manage" comment="Title of the theme manager screen for managing installed and custom themes">Manage installed themes</string>
     <string name="pref__theme__source_assets" comment="Label for the theme source field">OmniBoard App Assets</string>
@@ -273,7 +272,6 @@
     <string name="snygg__rule_element__key_plate">Key hint plate</string>
     <string name="snygg__rule_element__key_ornament">Key ornament</string>
     <string name="snygg__rule_element__smartbar_command_rule">Smartbar command rule</string>
-    <string name="snygg__rule_element__smartbar_command_cap">Smartbar command cap</string>
     <string name="snygg__rule_element__smartbar_chassis_rail_primary">Smartbar chassis rail (primary)</string>
     <string name="snygg__rule_element__smartbar_chassis_rail_secondary">Smartbar chassis rail (secondary)</string>
     <string name="snygg__rule_element__key_popup_box">Key popup box</string>
@@ -578,11 +576,11 @@
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Spell check languages</string>
 
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Personal dictionary</string>
-    <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Suggest words from Android\'s dictionary</string>
+    <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Use Android\'s dictionary</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Words saved by any keyboard on this phone</string>
     <string name="pref__dictionary__manage_system_user_dictionary__label" comment="Preference title">Edit Android\'s dictionary</string>
     <string name="pref__dictionary__manage_system_user_dictionary__summary" comment="Preference summary">Add, view and remove words</string>
-    <string name="pref__dictionary__enable_internal_user_dictionary__label" comment="Preference title">Suggest words from OmniBoard\'s dictionary</string>
+    <string name="pref__dictionary__enable_internal_user_dictionary__label" comment="Preference title">Use OmniBoard\'s dictionary</string>
     <string name="pref__dictionary__enable_internal_user_dictionary__summary" comment="Preference summary">Words saved only for this keyboard</string>
     <string name="pref__dictionary__manage_floris_user_dictionary__label" comment="Preference title">Edit OmniBoard\'s dictionary</string>
     <string name="pref__dictionary__manage_floris_user_dictionary__summary" comment="Preference summary">Add, view and remove words</string>
@@ -925,12 +923,12 @@
     <string name="action__default">Default</string>
     <string name="action__delete">Delete</string>
     <string name="action__delete_confirm_title">Confirm delete</string>
-    <string name="action__delete_confirm_message">Are you sure you want to delete \"{name}\"? This action can not be undone once executed.</string>
-    <string name="action__reset_confirm_title">Confirm reset</string>
-    <string name="action__reset_confirm_message">Are you sure you want to reset \"{name}\"? This action can not be undone once executed.</string>
+    <string name="action__delete_confirm_message">Delete \"{name}\"? You can\'t undo this.</string>
+    <string name="action__reset_confirm_title">Reset?</string>
+    <string name="action__reset_confirm_message">This clears \"{name}\". You can\'t undo it.</string>
     <string name="action__discard">Discard</string>
     <string name="action__discard_confirm_title">Unsaved changes</string>
-    <string name="action__discard_confirm_message">Are you sure you want to discard your unsaved changes? This action can not be undone once executed.</string>
+    <string name="action__discard_confirm_message">Discard your unsaved changes? You can\'t undo this.</string>
     <string name="action__edit">Edit</string>
     <string name="action__export">Export</string>
     <string name="action__export_file">Import file</string>
@@ -1111,8 +1109,16 @@
     <string name="smartbar__command__menu">Menu</string>
     <string name="smartbar__command__emoji">Emoji</string>
     <string name="smartbar__command__clip" comment="Command strip key that opens clipboard history">Clip</string>
-    <string name="smartbar__command__text" comment="Command strip key while the Text profile is active; tapping it switches to Coding">Text</string>
-    <string name="smartbar__command__code" comment="Command strip key while the Coding profile is active; tapping it switches to Text">Code</string>
+    <string name="smartbar__command__text" comment="Quick menu key for the Text profile's board">Text</string>
+    <string name="smartbar__command__more" comment="Smart bar key that opens the overflow panel">More</string>
+    <string name="smartbar__command__done" comment="Smart bar key that closes the layout picker">Done</string>
+    <string name="smartbar__command__layout" comment="Quick menu key that shows the layouts to choose from">Layout</string>
+    <string name="smartbar__command__hotspot" comment="Quick menu key for the phone's Wi-Fi hotspot">Hotspot</string>
+    <string name="smartbar__command__dev" comment="Quick menu key that opens Android's Developer options">Dev</string>
+    <string name="board_shape__short__one_row" comment="Board shape Hull, short enough for a smart bar key">1 row</string>
+    <string name="board_shape__short__two_rows" comment="Board shape Classic, short enough for a smart bar key">2 rows</string>
+    <string name="board_shape__short__five_rows" comment="Board shape Five rows, short enough for a smart bar key">5 rows</string>
+    <string name="board_shape__short__band" comment="Board shape Center band, short enough for a smart bar key">Band</string>
     <string name="smartbar__command__agent">Agent</string>
     <string name="smartbar__command__voice">Voice</string>
     <string name="smartbar__command__copy" comment="Selection strip: copy the selected text">Copy</string>
