@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
+import dev.patrickgold.florisboard.ime.theme.keyskin.KeySkinTexture
+import dev.patrickgold.florisboard.ime.theme.keyskin.drawKeySkinTexture
 import kotlin.math.roundToInt
 
 /** Builds px paths from design units. */
@@ -145,6 +147,10 @@ internal class HullPen(
         picture, dstOffset = IntOffset(scale.x(l).roundToInt(), scale.y(t).roundToInt()),
         dstSize = IntSize((scale.x(r) - scale.x(l)).roundToInt(), (scale.y(b) - scale.y(t)).roundToInt()), alpha = alpha,
     )
+
+    /** A key skin's [texture] over [box], which is in px. */
+    fun texture(texture: KeySkinTexture, box: Rect, darken: Boolean, trimBorder: Boolean) =
+        scope.translate(box.left, box.top) { drawKeySkinTexture(texture, darken, box.size, trimBorder) }
 
     fun dot(x: Float, y: Float, r: Float, color: Color) =
         scope.drawCircle(color, r * u, Offset(scale.x(x), scale.y(y)))

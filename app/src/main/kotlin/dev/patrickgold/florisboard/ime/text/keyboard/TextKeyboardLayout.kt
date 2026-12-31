@@ -469,12 +469,12 @@ fun TextKeyboardLayout(
         }
         val isHull = plan != null
         if (plan != null) {
-            // One drawing instead of a composable per key; the theme and key skins don't apply to it.
+            // One drawing instead of a composable per key; the theme doesn't apply to it, a key skin does.
             val longPressDelay by prefs.keyboard.longPressDelay.observeAsState()
             HullBoard(
                 keyboard, plan, evaluator, isPreview,
                 takenHold = { key -> key.takeIf { popupUiController.isShowingExtendedPopup }?.let(popupUiController::getActiveKeyData)?.code },
-                longPressDelay,
+                longPressDelay, keySkin,
             )
             if (debugShowTouchBoundaries) {
                 for (textKey in keyboard.keys()) TouchBoundary(textKey)
@@ -588,7 +588,7 @@ private fun TextKeyButton(
     val skinBackground: (DrawScope.() -> Unit)? = skinTexture?.let { (slot, texture) ->
         // Only the ordinary key has its own pressed texture; every other slot darkens instead.
         val darken = selector == SnyggSelector.PRESSED && slot != KeySkinSlot.KEY_PRESSED
-        val draw: DrawScope.() -> Unit = { drawKeySkinTexture(texture, darken) }
+        val draw: DrawScope.() -> Unit = { drawKeySkinTexture(texture, darken, trimBorder = !slot.carriesOwnGlyph) }
         draw
     }
     // Stacked hint plates (LCARS Jefferies). Render-only: the key's touch bounds are untouched, so a

@@ -105,4 +105,24 @@ class KeySkinTest {
         assertEquals("Swatch 021", KeySkinFiles.labelFor("swatch-021@320.png"))
         assertEquals("my skin", KeySkinFiles.labelFor("my_skin"))
     }
+
+    @Test
+    fun anEmptyBorderIsMeasuredButABigEmptySideIsArt() {
+        fun border(width: Int, height: Int, art: (Int, Int) -> Boolean) = KeySkinBorder.of(
+            IntArray(width * height) { if (art(it % width, it / width)) 0xFF336699.toInt() else 0x10FFFFFF }, width, height,
+        )
+        assertEquals(listOf(2, 1, 2, 3), border(20, 30) { x, y -> x in 2..17 && y in 1..26 })
+        assertEquals(listOf(0, 0, 0, 0), border(20, 30) { _, _ -> false })
+        // Art that sits in the lower half only stays there.
+        assertEquals(listOf(0, 0, 0, 0), border(20, 30) { _, y -> y >= 15 })
+    }
+
+    @Test
+    fun stretchZonesAreReadFromTheChunk() {
+        val divs = intArrayOf(16, 87, 1, 5, 216, 234)
+        val chunk = java.nio.ByteBuffer.allocate(32 + 4 * divs.size).order(java.nio.ByteOrder.nativeOrder())
+        chunk.put(1, 4).put(2, 2)
+        divs.forEachIndexed { i, at -> chunk.putInt(32 + 4 * i, at) }
+        assertEquals(listOf(16 until 87, 1 until 5) to listOf(216 until 234), KeySkinBorder.stretchZones(chunk.array()))
+    }
 }

@@ -40,6 +40,8 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.roundToInt
 
 /**
@@ -63,6 +65,37 @@ class KeySkinTexture(private val bitmap: Bitmap, chunk: ByteArray?, private val 
     /** Label colour that reads on this texture. */
     val labelColor: Color get() = KeySkinLabels.labelColorFor(centreLuminance)
 
+    /**
+     * The empty border painted round the art, in px of the texture. The packs leave more of it under a key than
+     * over it, for the gap between their own keyboard's rows, so a label would hang off the lower edge.
+     */
+    private val border: Rect = KeySkinBorder.of(bitmap)
+
+    /** Whether the nine-patch can stretch inside its art, across and down. Many packs stretch only the empty strip below. */
+    private val stretches: Pair<Boolean, Boolean> = run {
+        val (across, down) = chunk?.takeIf { isNinePatch }?.let(KeySkinBorder::stretchZones) ?: return@run false to false
+        across.any { it.first < bitmap.width - border.right && it.last >= border.left } to
+            down.any { it.first < bitmap.height - border.bottom && it.last >= border.top }
+    }
+
+    /** Draws the texture so that its art, without the empty border, fills `0,0 - width,height` of [canvas]. */
+    fun drawArt(canvas: Canvas, width: Float, height: Float, targetDpi: Int, paint: Paint?) {
+        val artWidth = (bitmap.width - border.left - border.right).coerceAtLeast(1)
+        val artHeight = (bitmap.height - border.top - border.bottom).coerceAtLeast(1)
+        val (across, down) = stretches
+        // Where the art can stretch, its fixed parts keep their physical size. Where it can't, all of it is scaled.
+        val kx = if (across) targetDpi.toFloat() / densityDpi else width / artWidth
+        val ky = if (down) targetDpi.toFloat() / densityDpi else height / artHeight
+        val right = (width / kx).roundToInt() + border.left + border.right
+        val bottom = (height / ky).roundToInt() + border.top + border.bottom
+        canvas.save()
+        canvas.scale(kx, ky)
+        canvas.translate(-border.left.toFloat(), -border.top.toFloat())
+        val whole = Rect(0, 0, right, bottom)
+        ninePatch?.draw(canvas, whole, paint) ?: canvas.drawBitmap(bitmap, null, whole, paint)
+        canvas.restore()
+    }
+
     /** Draws the texture filling `0,0 - width,height` of [canvas], scaled from its source density. */
     fun draw(canvas: Canvas, width: Float, height: Float, targetDpi: Int, paint: Paint?) {
         val patch = ninePatch
@@ -77,6 +110,56 @@ class KeySkinTexture(private val bitmap: Bitmap, chunk: ByteArray?, private val 
         } else {
             canvas.drawBitmap(bitmap, null, RectF(0f, 0f, width, height), paint)
         }
+    }
+}
+
+/** Measures the empty border of a texture. */
+object KeySkinBorder {
+    /** Fainter than this, out of 255, is a glow or a shadow and not the art. */
+    private const val FAINT = 30
+
+    /** A side emptier than this share of the texture is part of the drawing, not a border. */
+    private const val MAX_SHARE = 0.15f
+
+    fun of(bitmap: Bitmap): Rect {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        val (l, t, r, b) = of(pixels, bitmap.width, bitmap.height)
+        return Rect(l, t, r, b)
+    }
+
+    /**
+     * The parts of a compiled nine-patch that stretch, across and down, in px. [chunk] is what `Bitmap.getNinePatchChunk`
+     * gives: the two counts at 1 and 2, and from 32 on the start and end of every part.
+     */
+    fun stretchZones(chunk: ByteArray): Pair<List<IntRange>, List<IntRange>> {
+        val data = ByteBuffer.wrap(chunk).order(ByteOrder.nativeOrder())
+        val across = chunk[1].toInt()
+        val down = chunk[2].toInt()
+        fun zones(from: Int, count: Int) = List(count / 2) {
+            data.getInt(32 + 4 * (from + 2 * it)) until data.getInt(32 + 4 * (from + 2 * it + 1))
+        }
+        return zones(0, across) to zones(across, down)
+    }
+
+    /** Left, top, right and bottom border of ARGB [pixels]; none for a texture that is all empty. Pure, so it is unit tested. */
+    fun of(pixels: IntArray, width: Int, height: Int): List<Int> {
+        var left = width
+        var top = height
+        var right = -1
+        var bottom = -1
+        for (y in 0 until height) for (x in 0 until width) {
+            if (pixels[y * width + x] ushr 24 < FAINT) continue
+            left = minOf(left, x)
+            right = maxOf(right, x)
+            top = minOf(top, y)
+            bottom = y
+        }
+        if (right < 0) return listOf(0, 0, 0, 0)
+        fun border(empty: Int, whole: Int) = if (empty > whole * MAX_SHARE) 0 else empty
+        return listOf(
+            border(left, width), border(top, height), border(width - 1 - right, width), border(height - 1 - bottom, height),
+        )
     }
 }
 
@@ -209,10 +292,17 @@ private val PressedPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
 }
 private val NormalPaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
-/** Draws [texture] from the origin over [keySize] (the whole draw area by default); [darken] gives the pressed look. */
-fun DrawScope.drawKeySkinTexture(texture: KeySkinTexture, darken: Boolean, keySize: Size = size) {
+/**
+ * Draws [texture] from the origin over [keySize] (the whole draw area by default); [darken] gives the pressed look, and
+ * [trimBorder] lets the art itself fill the key, for keys that get a label.
+ */
+fun DrawScope.drawKeySkinTexture(
+    texture: KeySkinTexture, darken: Boolean, keySize: Size = size, trimBorder: Boolean = false,
+) {
     val targetDpi = (density * 160f).toInt()
     drawIntoCanvas { canvas ->
-        texture.draw(canvas.nativeCanvas, keySize.width, keySize.height, targetDpi, if (darken) PressedPaint else NormalPaint)
+        val paint = if (darken) PressedPaint else NormalPaint
+        if (trimBorder) texture.drawArt(canvas.nativeCanvas, keySize.width, keySize.height, targetDpi, paint)
+        else texture.draw(canvas.nativeCanvas, keySize.width, keySize.height, targetDpi, paint)
     }
 }

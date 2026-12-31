@@ -1,7 +1,7 @@
 # Key skins
 
 > Status: Canonical
-> Last verified: 2026-11-12 against `TextKeyboardLayout.kt`, `KeyRole.kt`, `ime/theme/keyskin/`
+> Last verified: 2026-12-31 against `TextKeyboardLayout.kt`, `KeyRole.kt`, `ime/theme/keyskin/`
 
 There are two ways to skin keys. **Skin packs** (below, first) are picked from a
 gallery in Settings → Look → Key skin and sit on top of whatever theme is
@@ -28,6 +28,11 @@ slot, named `<slot>@<dpi>[.9].png`:
   compiler writes). Android decodes the chunk from assets, and the corners stay
   fixed while the middle stretches, so one texture fits a narrow key and the
   spacebar. Plain PNGs are stretched.
+- **Empty borders are trimmed on keys that get a label.** The Sci-Fi packs leave 7 px over
+  a key and 27 under it, for their own row gap; without the trim letters hang off the edge
+  (`KeySkinBorder`), and since their nine-patches stretch only that strip, the art is scaled in height.
+- **14 of the 20 Sci-Fi packs have an empty `key`**: their letters stand bare on the board, and only a
+  pressed key and the special keys have art. 01, 02, 03, 07, 08 and 12 have caps, and so do all swatches.
 - A missing slot falls back to `key`. A missing `key_pressed` darkens `key`.
 - **Special-key textures carry their own art** (the DELETE grille, the ENTER
   elbow, the shift lamp, `SPACE`/`UP` lettering), so the keyboard draws no
@@ -49,7 +54,13 @@ drawing) and `app/settings/theme/KeySkinGallery.kt` (the gallery draws each
 pack as a miniature keyboard). The texture replaces the key's Snygg shadow,
 border and background through `SnyggBox(backgroundOverride = ...)`.
 
-The repository ships no packs. Sam's personal builds stage the Sci-Fi
+On the hull board a skin covers the keys that stand on the field and leaves the
+frame to the look; see [the hull board](../keyboard/hull-board.md#looks).
+
+The repository ships no packs, and a build from a checkout without
+`private-assets/keyskins/` has none: the Key skin row in Settings is then greyed
+out. Check with `unzip -l <apk> | grep -c keyskins/` (280 files or more) before a
+build goes on the phone. Sam's personal builds stage the Sci-Fi
 Keyboard's 20 packs (`sfk-01`..`sfk-20`) and 40 swatches through
 `private-assets/keyskins/`; see [LCARS assets](lcars-assets.md). Packs 02-04 are
 LCARS: 02 and 03 are labelled pills, and 04 is the control-panel set (shift
@@ -116,8 +127,6 @@ which is how a skin gives Ctrl-locked or caps-on its own texture.
 
 - No theme-extension skin ships. The LCARS Jefferies theme is flat colour and
   draws its ornaments in code.
-- Skin packs do not yet tint label colours to suit the texture: labels use the
-  theme's key foreground, which can be low-contrast on a light texture.
 - The `popup` slot is extracted but not drawn; popups keep the theme's pill.
 - Theme-extension images only scale; they do not stretch by region. Skin packs
   (above) do support compiled nine-patches; a Snygg slice property would bring
