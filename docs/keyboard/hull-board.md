@@ -193,7 +193,7 @@ Faces differ in how large they look, so `HullType` scales each to the board's si
 entry with its scene, its fonts with their licences in the theme's `fonts` folder, and a name in
 `EnumDisplayEntries`; `HullTest` checks its contrast. A renamed look needs a line in `HullLook.renamed`.
 
-**Key skins** (`HullSkin`, chosen in Settings → Theme → Key skin) stand over a look: the letters, digits and signs on the
+**Key skins** (`HullSkin`, chosen in Settings → Look → Key skin) stand over a look: the letters, digits and signs on the
 field get the skin's texture, and with a whole pack Delete, space and Enter too, which bring their own signs. Shift, Tab, 123 and
 the dock are the frame, so they keep the look's paint. Labels take the colour that reads on the texture; the stops of the space
 bar appear only when space will change the word. Under a skin Matrix's letters do not decrypt, and Delete has no bars to light.
