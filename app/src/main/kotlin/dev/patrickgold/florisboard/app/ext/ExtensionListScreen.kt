@@ -18,7 +18,6 @@ package dev.patrickgold.florisboard.app.ext
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -48,58 +47,32 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.extensionManager
 import dev.patrickgold.florisboard.ime.theme.ThemeExtension
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
-import dev.patrickgold.florisboard.lib.ext.ExtensionManager
 import dev.patrickgold.florisboard.lib.observeAsNonNullState
+import dev.patrickgold.jetpref.datastore.ui.Preference
 import org.florisboard.lib.compose.FlorisOutlinedBox
 import org.florisboard.lib.compose.FlorisTextButton
 import org.florisboard.lib.compose.defaultFlorisOutlinedBox
 import org.florisboard.lib.compose.florisScrollbar
 import org.florisboard.lib.compose.stringRes
 
-enum class ExtensionListScreenType(
-    val id: String,
-    @StringRes val titleResId: Int,
-    val getExtensionIndex: (ExtensionManager) -> ExtensionManager.ExtensionIndex<*>,
-    val launchExtensionCreate: ((NavController) -> Unit)?,
-) {
-    EXT_THEME(
-        id = "ext-theme",
-        titleResId = R.string.ext__list__ext_theme,
-        getExtensionIndex = { it.themes },
-        launchExtensionCreate = { it.navigate(Routes.Ext.Edit("null", ThemeExtension.SERIAL_TYPE)) },
-    ),
-    EXT_KEYBOARD(
-        id = "ext-keyboard",
-        titleResId = R.string.ext__list__ext_keyboard,
-        getExtensionIndex = { it.keyboardExtensions },
-        launchExtensionCreate = null,//{ it.navigate(Routes.Ext.Edit("null", KeyboardExtension.SERIAL_TYPE)) },
-    ),
-    EXT_LANGUAGEPACK(
-        id = "ext-languagepack",
-        titleResId = R.string.ext__list__ext_languagepack,
-        getExtensionIndex = { it.languagePacks },
-        launchExtensionCreate = null,//{ it.navigate(Routes.Ext.Edit("null", LanguagePackExtension.SERIAL_TYPE)) },
-    );
-}
-
+/** The installed theme files. Selecting a theme happens on Look; this page is for the files themselves. */
 @Composable
-fun ExtensionListScreen(type: ExtensionListScreenType, showUpdate: Boolean) = FlorisScreen {
-    panel = ConsolePanel.SYSTEM
-    title = stringRes(type.titleResId)
+fun ExtensionListScreen() = FlorisScreen {
+    panel = ConsolePanel.LOOK
+    title = stringRes(R.string.ext__list__ext_theme)
     previewFieldVisible = false
     scrollable = false
 
     val context = LocalContext.current
     val navController = LocalNavController.current
     val extensionManager by context.extensionManager()
-    val extensionIndex by type.getExtensionIndex(extensionManager).observeAsNonNullState()
+    val extensionIndex by extensionManager.themes.observeAsNonNullState()
 
     var fabHeight by remember {
         mutableStateOf(0)
@@ -115,19 +88,19 @@ fun ExtensionListScreen(type: ExtensionListScreenType, showUpdate: Boolean) = Fl
             state = listState,
             contentPadding = PaddingValues(bottom = fabHeightDp),
         ) {
-            if (showUpdate) {
-                item {
-                    ImportExtensionBox(navController)
-                }
-                item {
-                    UpdateBox(extensionIndex = extensionIndex)
-                }
+            item {
+                Preference(
+                    title = stringRes(R.string.ext__list__import__title),
+                    summary = stringRes(R.string.ext__list__import__summary),
+                    onClick = {
+                        navController.navigate(Routes.Ext.Import(ExtensionImportScreenType.EXT_ANY, null))
+                    },
+                )
             }
             items(extensionIndex) { ext ->
                 FlorisOutlinedBox(
                     modifier = Modifier.defaultFlorisOutlinedBox(),
                     title = ext.meta.title,
-                    subtitle = ext.meta.id,
                 ) {
                     Text(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -162,26 +135,24 @@ fun ExtensionListScreen(type: ExtensionListScreenType, showUpdate: Boolean) = Fl
         }
     }
 
-    if (type.launchExtensionCreate != null) {
-        floatingActionButton {
-            ExtendedFloatingActionButton(
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringRes(id = R.string.ext__editor__title_create_any),
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringRes(id = R.string.ext__editor__title_create_any),
-                    )
-                },
-                modifier = Modifier.onGloballyPositioned {
-                    fabHeight = it.size.height
-                },
-                shape = FloatingActionButtonDefaults.extendedFabShape,
-                onClick = { type.launchExtensionCreate.invoke(navController) },
-            )
-        }
+    floatingActionButton {
+        ExtendedFloatingActionButton(
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringRes(id = R.string.ext__editor__title_create_any),
+                )
+            },
+            text = {
+                Text(
+                    text = stringRes(id = R.string.ext__editor__title_create_any),
+                )
+            },
+            modifier = Modifier.onGloballyPositioned {
+                fabHeight = it.size.height
+            },
+            shape = FloatingActionButtonDefaults.extendedFabShape,
+            onClick = { navController.navigate(Routes.Ext.Edit("null", ThemeExtension.SERIAL_TYPE)) },
+        )
     }
 }

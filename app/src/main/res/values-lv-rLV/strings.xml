@@ -105,17 +105,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Izmēģināt iestatni</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Palīdzība</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Noklusējums</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Sistēmas noklusējums</string>
     <string name="settings__home__title" comment="Title of the Home screen">Laipni lūgts {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard nav iespējots sistēmas iestatījumos, tādēļ tā nebūs pieejama kā ievades avots atlasītājā. Klikšķināt šeit, lai atrisinātu to.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard nav atlasīts kā noklusējuma ievades veids. Klikšķināt šeit, lai to novērstu.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Valodas un izkārtojumi</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Attēlot valodu nosaukumu</string>
-    <string name="settings__localization__display_keyboard_labels_in_subtype_language" comment="Label of Display keyboard labels in subtype language preference">Attēlot tastatūras iezīmes apakšveida valodā</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Apakšveidi</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Pievienot apakšveidu</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Pārvaldīt uzstādītās valodas</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Izmēģinājuma: pārvaldit paplašinājumus, kas nodrošina noteiktu valodu atbalstu (pagaidām ķīniešu valodas uz apveidu balstītā ievade)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Labot apakšveidu</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Galvenā valoda</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">Uznirstošo lodziņu kartēšana</string>
@@ -152,8 +147,6 @@
     <string name="pref__theme__sunset_time__label" comment="Label of the sunset time preference">Saulrieta laikā</string>
     <string name="pref__theme__day" comment="Label of the day group (day means light theme)">Dienas izskats</string>
     <string name="pref__theme__night" comment="Label of the night group (night means dark theme)">Nakts izskats</string>
-    <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">        Uzsvara krāsa (Material You izskati)
-    </string>
     <string name="settings__theme_manager__title_manage" comment="Title of the theme manager screen for managing installed and custom themes">Pārvaldīt uzstādītos izskatus</string>
     <string name="pref__theme__source_assets" comment="Label for the theme source field">FlorisBoard lietotnes līdzekļi</string>
     <string name="pref__theme__source_internal" comment="Label for the theme source field">Iekšējā krātuve</string>
@@ -332,7 +325,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Taustiņu nospiešanas skaņas</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Ilgas taustiņu nospiešanas skaņas</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Taustiņa atkārtošanās skaņas</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Pavilkšanas kustību skaņas</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Pavilkšanas pārvietošanās kustības skaņas</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Sajūtu atgriezeniskā saite / Trīcēšana</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Iespējot sajūtu atgriezenisko saiti</string>
@@ -345,21 +337,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Taustiņa nospiešanas trīcēšana</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Ilgas taustiņa nospiešanas trīcēšana</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Taustiņa atkārtošanās darbības trīcēšana</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Pavilkšanas kustības trīcēšana</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Pavilkšanas pārvietošanās kustības trīcēšana</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">piemēram, taustiņi, pogas, sajūtu rakstzīmju cilnes</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">piemēram, uznirstošā izvēlne</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">piemēram, dzēšanas taustiņš</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">nav īstenots</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">piemēram, rādītāja vadīšanas pavilkšana</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Tastatūra</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Ciparu rinda</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Rādīt ciparu rindu virs rakstzīmju izkārtojuma</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Slēpta ciparu rinda</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Slēptas rakstzīmes</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Rādīt rīkpogu</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Tiek rādīta pielāgojama rīkpoga blakus atstarpes taustiņam</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Rīktaustiņa darbība</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Atstarpes taustiņa etiķete</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Lielo burtu rakstīšanas uzvedība</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Fonta izmēra reizinātājs</string>
@@ -384,10 +371,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">Iespējot viedjoslu</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Tiks rādīta tastatūras augšpusē</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">Izkārtojums</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">Izkārtojuma iespējas</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">Apvērst pārslēgšanas pogas</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">Apvērš darbību rindas slēdžus</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">Pašizpildoša izvēršanās/sakļaušanās</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">Pašizpildoši izvērš/sakļauj kopīgo darbību rindu atbilstoši pašreizējam stāvoklim</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">Darbību rindas novietojums</string>
     <!-- Typing strings -->
@@ -412,10 +397,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Atspējots sistēmā. Nepareizi vārdi netiks pasvītroti ar sarkanu līniju. Piesist, lai mainītu.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Nav norādīta iekļauta teksta lauka pareizrakstības pārbaudīšanas pakalpe. Piesist, lai mainītu.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Valodas</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Izmantot kontaktpersonu vārdus</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Meklēt vārdus kontaktpersonu sarakstā</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Izmantot lietotāja vārdnīcas ierakstus</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">Meklēt ierakstus lietotāja vārdnīcās</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Lietotāja vārdnīcas</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Iespējot sistēmas lietotāja vārdnīcu</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Ieteikt vārdus, kas tiek glabāti sistēmas lietotāja vārdnīcā</string>
@@ -459,7 +440,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Dzēšanas taustiņa nospiešana uzreiz pēc slidināšanas izdzēš visu vārdu</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Vispārējas kustības</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Atstarpes taustiņa kustības</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Citas kustības / Kustību sliekšņi</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Pavilkt uz augšu</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Pavilkt uz leju</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Pavilkt pa kreisi</string>
@@ -467,38 +447,24 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Pavilkt no atstarpes taustiņa uz augšu</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Pavilkt no atstarpes taustiņa pa kreisi</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Pavilkt no atstarpes taustiņa pa labi</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Atstarpes taustiņa ilga piespiešana</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Pavilkt no izdzēšanas taustiņa pa kreisi</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Dzēšanas taustiņa ilga piespiešana</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Pavilkšanas ātruma slieksnis</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Pavilkšanas attāluma slieksnis</string>
     <string name="settings__other__title" comment="Title of Other settings">Cits</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">Iestatījumu izskats</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">Sistēmas noklusējums (AMOLED)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">Gaišs</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">Tumšs</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">AMOLED tumšs</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">        Iestatījumu uzsvara krāsa
     </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">Iestatījumu valoda</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">Rādīt lietotnes ikonu palaidējā</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">Vienmēr iespējots Android 10+ sistēmas ierobežojumu dēļ</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">Par</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">FlorisBoard lietotnes ikona</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Atvērtā pirmavota licences</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Privātuma nosacījumi</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Avota kods</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Atvērtā pirmavota licences</string>
     <string name="about__version__title" comment="Preference title">Laidiens</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Laidiena numurs ir ievietots starpliktuvē</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Kaut kas nogāja greizi: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Izmaiņu žurnāls</string>
-    <string name="about__changelog__summary" comment="Preference summary">Kas jauns?</string>
     <string name="about__repository__title" comment="Preference title">Glabātava (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Pirmkods, apspriedes, nepilnības un uzziņa</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Privātuma nosacījumi</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Šī projekta privātuma nosacījumi</string>
     <string name="about__project_license__title" comment="Preference title">Projekta licence</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoard ir licencēts ar {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Kļūda: neizdevās ielādēt licences saturu.\n-&gt; Iemesls: {error_message}</string>
@@ -530,7 +496,6 @@
     <string name="physical_keyboard__title">Fiziska tastatūra</string>
     <string name="physical_keyboard__system_settings__title">Sistēmas fiziskās tastatūras iestatījumi</string>
     <string name="physical_keyboard__system_settings__summary">Izkārtojumi, tastatūras saīsnes un pārveidotājtaustiņi</string>
-    <string name="physical_keyboard__system_settings__summary_not_attached">Pieejams tikai tad, kad ir pievienotat tastatūra</string>
     <string name="physical_keyboard__show_on_screen_keyboard__title">Rādīt ekrāna tastatūru</string>
     <string name="physical_keyboard__show_on_screen_keyboard__summary">Rādīt ekrāna tastatūru, kamēr izmanto fizisko tastatūru</string>
     <!-- Back up & Restore -->
@@ -653,25 +618,14 @@
     <string name="devtools__reset_quick_actions_to_default__label">Atiestatīt viedjoslas ātrās darbības</string>
     <string name="devtools__reset_quick_actions_to_default__summary">Atiestatīt viedjoslas ātrās darbības uz noklusējuma izkārtojumu</string>
     <string name="devtools__reset_quick_actions_to_default__toast_success">Viedjoslas ātrās darbības sekmīgi atiestatītas uz noklusējumu</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">Atiestatīt iezīmi \"{flag_name}\"</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">Atkļūdošanas darbība uzstādīšanas ekrāna atkārtotai parādīšanai</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">Pārbaudes avārijas ziņošanas skats</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">Atkļūdošanas darbība, lai apzināti izraisītu avāriju</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Android sistēmas rīki</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Vispārējie Android iestatījumi</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Drošie Android iestatījumi</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Sistēmas Android iestatījumi</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Sistēmas darbības vietas</string>
     <string name="devtools__debuglog__title">Atkļūdošanas žurnāls</string>
     <string name="devtools__debuglog__copied_to_clipboard">Atkļūdošanas žurnāls tika ievietots starpliktuvē</string>
     <string name="devtools__debuglog__copy_log">Ievietot žurnālu starpliktuvē</string>
     <string name="devtools__debuglog__copy_for_github">Ievietot žurnālu starpliktuvē (GitHub formatējums)</string>
     <string name="devtools__debuglog__loading">Ielādē…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">Papildinājumi un paplašinājumi</string>
     <string name="ext__list__ext_theme">Izskata paplašinājumi</string>
-    <string name="ext__list__ext_keyboard">Tastatūras paplašinājumi</string>
-    <string name="ext__list__ext_languagepack">Valodu paku paplašinājumi</string>
     <string name="ext__meta__authors">Autori</string>
     <string name="ext__meta__components">Iekļautās sastāvdaļas</string>
     <string name="ext__meta__components_theme">Iekļautie izskati</string>
@@ -749,16 +703,8 @@
     <string name="ext__validation__enter_percent_size">Lūgums ievadīt izmēru procentos</string>
     <string name="ext__validation__enter_number_between_0_100">Lūgumsi evadīt pozitīvu skaitli no 0 līdz 100</string>
     <string name="ext__validation__hint_value_above_50_percent">Jebkura vērtība virs 50% darbosies tā, it kā būtu iestatīti 50%, jāapsver pazemināt procentu izmērs</string>
-    <string name="ext__update_box__internet_permission_hint">Tā kā šai lietotnei nav atļaujas piekļūt internetam, uzstādīto paplašinājumu atjauninājumi jāpārbadua pašrocīgi.</string>
-    <string name="ext__update_box__search_for_updates">Meklēt atjauninājumus</string>
-    <string name="ext__addon_management_box__managing_placeholder">Pārvalda {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">Visi uzdevumi, kas saistīti ar paplašinājumu ievietošanu, izgūšanu, izveidošanu, pielāgošanu un noņemšanu, ir paveicami centralizētajā papildinājumu pārvaldniekā.</string>
-    <string name="ext__addon_management_box__go_to_page">Doties uz {ext_home_title}</string>
-    <string name="ext__home__info">Paplašinājumus var lejupielādēt un uzstādīt no FlorisBoard papildinājumu glabātavas vai ievietot jebkuru paplašinājuma datni, kas ir lejupielādēta internetā.</string>
-    <string name="ext__home__visit_store">Apmeklēt papildinājumu glabātavu</string>
     <string name="ext__home__manage_extensions">Pārvaldīt uzstādītos paplašinājumus</string>
     <string name="ext__list__view_details">Skatīt izvērsumu</string>
-    <string name="ext__check_updates__title">Pārbaudīt atjauninājumus</string>
     <!-- Action strings -->
     <string name="action__add">Pievienot</string>
     <string name="action__apply">Pielietot</string>
@@ -796,7 +742,6 @@
     <string name="error__details">Izklāsts</string>
     <string name="error__invalid">Nederīgs</string>
     <string name="error__snackbar_message">Kaut kas ir noticis nepareizi</string>
-    <string name="error__snackbar_message_template">Kaut kas nogāja greizi: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">piem., {example}</string>
     <string name="general__no_browser_app_found_for_url">Netika atrasta neviena pārlūka lietotne URL {url} atvēršanai</string>

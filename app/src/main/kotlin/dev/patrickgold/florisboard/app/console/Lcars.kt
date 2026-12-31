@@ -53,7 +53,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -95,10 +94,12 @@ enum class ConsolePanel(val color: Color) {
     HOME(Lcars.SlateLight),
     LOOK(Lcars.Coral),
     LAYOUT(Lcars.SlateLight),
-    SOUND_TOUCH(Lcars.Slate),
-    COMMAND_STRIP(Lcars.Cyan),
+    SMART_BAR(Lcars.Cyan),
     TYPING(Lcars.Ink),
     GESTURES(Lcars.Slate),
+    SOUND_TOUCH(Lcars.SlateLight),
+    CLIPBOARD(Lcars.Ink),
+    EMOJI(Lcars.Slate),
     SYSTEM(Lcars.SlateLight),
 }
 
@@ -363,20 +364,5 @@ fun ConsoleStatus(text: String, color: Color, onClick: (() -> Unit)?, modifier: 
         )
         Spacer(Modifier.width(10.dp))
         Text(text = text.uppercase(), color = color, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/** A small label-over-value readout used in the home status strip. */
-@Composable
-fun ConsoleReadout(label: String, value: String, color: Color, modifier: Modifier = Modifier, width: Dp? = null) {
-    Column(modifier = modifier.then(if (width != null) Modifier.width(width) else Modifier)) {
-        Text(text = label.uppercase(), color = Lcars.InkQuiet, style = MaterialTheme.typography.labelSmall)
-        Text(
-            text = value.uppercase(),
-            color = color,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

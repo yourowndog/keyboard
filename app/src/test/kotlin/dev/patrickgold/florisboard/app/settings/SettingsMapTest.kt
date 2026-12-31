@@ -123,4 +123,25 @@ class SettingsMapTest {
         assertTrue(Routes.Settings.Gestures in hits("swipe"))
         assertTrue(hits("   ").isEmpty())
     }
+
+    @Test
+    fun `search knows every control on every settings page`() {
+        val index = File(settingsDir, "SettingsSearchIndex.kt").readText()
+        val pages = settingsDir.walkTopDown().filter { it.name.endsWith("Screen.kt") } +
+            File(settingsDir.parentFile, "devtools/DevtoolsScreen.kt")
+        // A preference call's first title; PreferenceGroup titles are headings, not controls.
+        val titled = Regex(
+            """\b\w*Preference\(\n(?:(?!\s*\)\n).*\n)*?\s+title = stringRes\((?:id = )?R\.string\.(\w+)""",
+        )
+        val titles = pages.flatMap { page ->
+            titled.findAll(page.readText()).map { page.name to it.groupValues[1] }
+        }.toList()
+        assertTrue(titles.size > 100, "expected the scan to find the settings controls, found ${titles.size}")
+        val missing = titles.filterNot { (_, title) -> Regex("""R\.string\.$title\b""").containsMatchIn(index) }
+            // Opens the theme files page, which is indexed under its own name.
+            .filterNot { (_, title) -> title == "settings__theme_manager__files__title" }
+            // The Text/Code switch, indexed as the Layout page it heads.
+            .filterNot { (_, title) -> title == "pref__keyboard__active_profile__label" }
+        assertEquals(emptyList(), missing, "controls that search cannot find")
+    }
 }

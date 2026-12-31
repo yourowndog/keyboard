@@ -17,22 +17,10 @@
 package dev.patrickgold.florisboard.app.settings.typing
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
-
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.SpaceBar
-import androidx.compose.material3.Text
+import dev.patrickgold.florisboard.app.console.MoreSettings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
@@ -41,7 +29,6 @@ import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.nlp.SpellingLanguageMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
-import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
@@ -56,6 +43,7 @@ fun TypingScreen() = FlorisScreen {
     panel = ConsolePanel.TYPING
     title = stringRes(R.string.settings__typing__title)
     previewFieldVisible = true
+    iconSpaceReserved = false
 
     val navController = LocalNavController.current
 
@@ -67,88 +55,74 @@ fun TypingScreen() = FlorisScreen {
                 summary = stringRes(R.string.pref__suggestion__enabled__summary),
             )
             SwitchPreference(
-                prefs.suggestion.blockPossiblyOffensive,
-                title = stringRes(R.string.pref__suggestion__block_possibly_offensive__label),
-                summary = stringRes(R.string.pref__suggestion__block_possibly_offensive__summary),
-                enabledIf = { prefs.suggestion.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.suggestion.api30InlineSuggestionsEnabled,
-                title = stringRes(R.string.pref__suggestion__api30_inline_suggestions_enabled__label),
-                summary = stringRes(R.string.pref__suggestion__api30_inline_suggestions_enabled__summary),
-                visibleIf = { AndroidVersion.ATLEAST_API30_R },
+                prefs.correction.autoCorrect,
+                title = stringRes(R.string.pref__correction__auto_correct__label),
+                summary = stringRes(R.string.pref__correction__auto_correct__summary),
+                visibleIf = { prefs.suggestion.enabled isEqualTo true },
             )
             ListPreference(
                 prefs.suggestion.incognitoMode,
-                icon = ImageVector.vectorResource(id = R.drawable.ic_incognito),
                 title = stringRes(R.string.pref__suggestion__incognito_mode__label),
                 entries = enumDisplayEntriesOf(IncognitoMode::class),
             )
         }
 
         PreferenceGroup(title = stringRes(R.string.pref__correction__title)) {
+            SwitchPreference(
+                prefs.correction.autoCapitalization,
+                title = stringRes(R.string.pref__correction__auto_capitalization__label),
+                summary = stringRes(R.string.pref__correction__auto_capitalization__summary),
+            )
             ListPreference(
                 prefs.keyboard.capitalizationBehavior,
                 title = stringRes(R.string.pref__keyboard__capitalization_behavior__label),
                 entries = enumDisplayEntriesOf(CapitalizationBehavior::class),
             )
             SwitchPreference(
-                prefs.correction.autoCapitalization,
-                title = stringRes(R.string.pref__correction__auto_capitalization__label),
-                summary = stringRes(R.string.pref__correction__auto_capitalization__summary),
+                prefs.correction.doubleSpacePeriod,
+                title = stringRes(R.string.pref__correction__double_space_period__label),
+                summary = stringRes(R.string.pref__correction__double_space_period__summary),
             )
             SwitchPreference(
                 prefs.correction.autoSpacePunctuation,
-                icon = Icons.Default.SpaceBar,
                 title = stringRes(R.string.pref__correction__auto_space_punctuation__label),
                 summary = stringRes(R.string.pref__correction__auto_space_punctuation__summary),
+            )
+        }
+
+        MoreSettings {
+            SwitchPreference(
+                prefs.suggestion.api30InlineSuggestionsEnabled,
+                title = stringRes(R.string.pref__suggestion__api30_inline_suggestions_enabled__label),
+                summary = stringRes(R.string.pref__suggestion__api30_inline_suggestions_enabled__summary),
+                visibleIf = { AndroidVersion.ATLEAST_API30_R },
+            )
+            SwitchPreference(
+                prefs.suggestion.blockPossiblyOffensive,
+                title = stringRes(R.string.pref__suggestion__block_possibly_offensive__label),
+                summary = stringRes(R.string.pref__suggestion__block_possibly_offensive__summary),
+                visibleIf = { prefs.suggestion.enabled isEqualTo true },
             )
             SwitchPreference(
                 prefs.correction.rememberCapsLockState,
                 title = stringRes(R.string.pref__correction__remember_caps_lock_state__label),
                 summary = stringRes(R.string.pref__correction__remember_caps_lock_state__summary),
             )
-            SwitchPreference(
-                prefs.correction.doubleSpacePeriod,
-                title = stringRes(R.string.pref__correction__double_space_period__label),
-                summary = stringRes(R.string.pref__correction__double_space_period__summary),
-            )
-        }
-
-        PreferenceGroup(title = stringRes(R.string.pref__spelling__title)) {
-            val florisSpellCheckerEnabled = remember { mutableStateOf(false) }
-            SpellCheckerServiceSelector(florisSpellCheckerEnabled)
-            ListPreference(
-                prefs.spelling.languageMode,
-                icon = Icons.Default.Language,
-                title = stringRes(R.string.pref__spelling__language_mode__label),
-                entries = enumDisplayEntriesOf(SpellingLanguageMode::class),
-                enabledIf = { florisSpellCheckerEnabled.value },
-            )
-            SwitchPreference(
-                prefs.spelling.useContacts,
-                icon = Icons.Default.Contacts,
-                title = stringRes(R.string.pref__spelling__use_contacts__label),
-                summary = stringRes(R.string.pref__spelling__use_contacts__summary),
-                enabledIf = { florisSpellCheckerEnabled.value },
-                visibleIf = { false }, // For now
-            )
-            SwitchPreference(
-                prefs.spelling.useUdmEntries,
-                icon = Icons.AutoMirrored.Filled.LibraryBooks,
-                title = stringRes(R.string.pref__spelling__use_udm_entries__label),
-                summary = stringRes(R.string.pref__spelling__use_udm_entries__summary),
-                enabledIf = { florisSpellCheckerEnabled.value },
-                visibleIf = { false }, // For now
-            )
-        }
-
-        PreferenceGroup(title = stringRes(R.string.settings__dictionary__title)) {
             Preference(
-                icon = Icons.AutoMirrored.Filled.LibraryBooks,
                 title = stringRes(R.string.settings__dictionary__title),
+                summary = stringRes(R.string.settings__dictionary__summary),
                 onClick = { navController.navigate(Routes.Settings.Dictionary) },
             )
+            PreferenceGroup(title = stringRes(R.string.pref__spelling__title)) {
+                val florisSpellCheckerEnabled = remember { mutableStateOf(false) }
+                SpellCheckerServiceSelector(florisSpellCheckerEnabled)
+                ListPreference(
+                    prefs.spelling.languageMode,
+                    title = stringRes(R.string.pref__spelling__language_mode__label),
+                    entries = enumDisplayEntriesOf(SpellingLanguageMode::class),
+                    visibleIf = { florisSpellCheckerEnabled.value },
+                )
+            }
         }
     }
 }

@@ -17,10 +17,7 @@
 package dev.patrickgold.florisboard.app.settings.media
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
-
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.EmojiSymbols
-import androidx.compose.material.icons.outlined.Schedule
+import dev.patrickgold.florisboard.app.console.MoreSettings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,10 +47,10 @@ import org.florisboard.lib.compose.stringRes
 @OptIn(ExperimentalJetPrefDatastoreUi::class)
 @Composable
 fun MediaScreen() = FlorisScreen {
-    panel = ConsolePanel.SYSTEM
+    panel = ConsolePanel.EMOJI
     title = stringRes(R.string.settings__media__title)
     previewFieldVisible = true
-    iconSpaceReserved = true
+    iconSpaceReserved = false
 
     val prefs by FlorisPreferenceStore
 
@@ -67,24 +64,54 @@ fun MediaScreen() = FlorisScreen {
             entries = enumDisplayEntriesOf(EmojiSkinTone::class),
         )
 
+        PreferenceGroup(title = stringRes(R.string.prefs__media__emoji_suggestion__title)) {
+            SwitchPreference(
+                prefs.emoji.suggestionEnabled,
+                title = stringRes(R.string.prefs__media__emoji_suggestion_enabled),
+                summary = stringRes(R.string.prefs__media__emoji_suggestion_enabled__summary),
+            )
+            SwitchPreference(
+                prefs.emoji.predictionEnabled,
+                title = stringRes(R.string.prefs__media__emoji_prediction_enabled),
+                summary = stringRes(R.string.prefs__media__emoji_prediction_enabled__summary),
+                visibleIf = { prefs.emoji.suggestionEnabled.isTrue() },
+            )
+        }
+
         PreferenceGroup(title = stringRes(R.string.prefs__media__emoji_history__title)) {
             SwitchPreference(
                 prefs.emoji.historyEnabled,
-                icon = Icons.Outlined.Schedule,
                 title = stringRes(R.string.prefs__media__emoji_history_enabled),
                 summary = stringRes(R.string.prefs__media__emoji_history_enabled__summary),
             )
+            Preference(
+                title = stringRes(R.string.prefs__media__emoji_history_reset),
+                onClick = {
+                    shouldDelete = ShouldDelete(false)
+                },
+                visibleIf = { prefs.emoji.historyEnabled.isTrue() },
+            )
+            Preference(
+                title = stringRes(R.string.prefs__media__emoji_history_pinned_reset),
+                onClick = {
+                    shouldDelete = ShouldDelete(true)
+                },
+                visibleIf = { prefs.emoji.historyEnabled.isTrue() },
+            )
+        }
+
+        MoreSettings {
             ListPreference(
                 prefs.emoji.historyPinnedUpdateStrategy,
                 title = stringRes(R.string.prefs__media__emoji_history_pinned_update_strategy),
                 entries = enumDisplayEntriesOf(EmojiHistory.UpdateStrategy::class),
-                enabledIf = { prefs.emoji.historyEnabled.isTrue() },
+                visibleIf = { prefs.emoji.historyEnabled.isTrue() },
             )
             ListPreference(
                 prefs.emoji.historyRecentUpdateStrategy,
                 title = stringRes(R.string.prefs__media__emoji_history_recent_update_strategy),
                 entries = enumDisplayEntriesOf(EmojiHistory.UpdateStrategy::class),
-                enabledIf = { prefs.emoji.historyEnabled.isTrue() },
+                visibleIf = { prefs.emoji.historyEnabled.isTrue() },
             )
             DialogSliderPreference(
                 primaryPref = prefs.emoji.historyPinnedMaxSize,
@@ -102,49 +129,19 @@ fun MediaScreen() = FlorisScreen {
                 min = 0,
                 max = 120,
                 stepIncrement = 1,
-                enabledIf = { prefs.emoji.historyEnabled.isTrue() },
-            )
-            Preference(
-                title = stringRes(R.string.prefs__media__emoji_history_pinned_reset),
-                onClick = {
-                    shouldDelete = ShouldDelete(true)
-                },
-                enabledIf = { prefs.emoji.historyEnabled.isTrue() },
-            )
-            Preference(
-                title = stringRes(R.string.prefs__media__emoji_history_reset),
-                onClick = {
-                    shouldDelete = ShouldDelete(false)
-                },
-                enabledIf = { prefs.emoji.historyEnabled.isTrue() },
-            )
-
-        }
-
-        PreferenceGroup(title = stringRes(R.string.prefs__media__emoji_suggestion__title)) {
-            SwitchPreference(
-                prefs.emoji.suggestionEnabled,
-                icon = Icons.Outlined.EmojiSymbols,
-                title = stringRes(R.string.prefs__media__emoji_suggestion_enabled),
-                summary = stringRes(R.string.prefs__media__emoji_suggestion_enabled__summary),
-            )
-            SwitchPreference(
-                prefs.emoji.predictionEnabled,
-                title = stringRes(R.string.prefs__media__emoji_prediction_enabled),
-                summary = stringRes(R.string.prefs__media__emoji_prediction_enabled__summary),
-                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+                visibleIf = { prefs.emoji.historyEnabled.isTrue() },
             )
             ListPreference(
                 prefs.emoji.suggestionType,
                 title = stringRes(R.string.prefs__media__emoji_suggestion_type),
                 entries = enumDisplayEntriesOf(EmojiSuggestionType::class),
-                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+                visibleIf = { prefs.emoji.suggestionEnabled.isTrue() },
             )
             SwitchPreference(
                 prefs.emoji.suggestionUpdateHistory,
                 title = stringRes(R.string.prefs__media__emoji_suggestion_update_history),
                 summary = stringRes(R.string.prefs__media__emoji_suggestion_update_history__summary),
-                enabledIf = {
+                visibleIf = {
                     prefs.emoji.suggestionEnabled.isTrue() && prefs.emoji.historyEnabled.isTrue()
                 },
             )
@@ -152,7 +149,7 @@ fun MediaScreen() = FlorisScreen {
                 prefs.emoji.suggestionCandidateShowName,
                 title = stringRes(R.string.prefs__media__emoji_suggestion_candidate_show_name),
                 summary = stringRes(R.string.prefs__media__emoji_suggestion_candidate_show_name__summary),
-                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+                visibleIf = { prefs.emoji.suggestionEnabled.isTrue() },
             )
             DialogSliderPreference(
                 prefs.emoji.suggestionQueryMinLength,
@@ -163,7 +160,7 @@ fun MediaScreen() = FlorisScreen {
                 min = 1,
                 max = 5,
                 stepIncrement = 1,
-                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+                visibleIf = { prefs.emoji.suggestionEnabled.isTrue() },
             )
             DialogSliderPreference(
                 prefs.emoji.suggestionCandidateMaxCount,
@@ -174,7 +171,7 @@ fun MediaScreen() = FlorisScreen {
                 min = 1,
                 max = 10,
                 stepIncrement = 1,
-                enabledIf = { prefs.emoji.suggestionEnabled.isTrue() },
+                visibleIf = { prefs.emoji.suggestionEnabled.isTrue() },
             )
         }
     }

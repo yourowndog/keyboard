@@ -54,6 +54,7 @@ fun KeyCustomizationScreen() = FlorisScreen {
     dockKeyboard = true
     title = stringRes(R.string.pref__keyboard__key_customization__title)
     previewFieldVisible = true
+    iconSpaceReserved = false
 
     val customizableKeys = KeyCustomizationManager.customizableKeys
     var selectedKeyIndex by remember { mutableIntStateOf(0) }
@@ -79,6 +80,8 @@ fun KeyCustomizationScreen() = FlorisScreen {
             val newJson = KeyCustomizationManager.setForKey(keyCustomizationsJson, selectedKey.code, newCustomization)
             scope.launch { keyCustomizations.set(newJson) }
         }
+
+        ProfilePreference()
 
         PreferenceGroup(title = stringRes(R.string.pref__keyboard__key_customization__select_key)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

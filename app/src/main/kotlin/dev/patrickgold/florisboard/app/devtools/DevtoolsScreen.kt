@@ -27,42 +27,28 @@ import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
-import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
-import dev.patrickgold.florisboard.app.settings.localization.LanguagePackManagerScreenAction
-import dev.patrickgold.florisboard.extensionManager
-import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.dictionary.FlorisUserDictionaryDatabase
 import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionArrangement
 import dev.patrickgold.florisboard.lib.compose.FlorisConfirmDeleteDialog
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
-import dev.patrickgold.florisboard.lib.util.launchAppSelfUninstall
-import dev.patrickgold.jetpref.datastore.model.observeAsState
-import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
-import org.florisboard.lib.android.AndroidSettings
 import kotlinx.coroutines.launch
 import org.florisboard.lib.android.AndroidVersion
-import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.android.showLongToastSync
-import org.florisboard.libnative.checkModelPath
-
-class DebugOnPurposeCrashException : Exception(
-    "Success! The app crashed purposely to display this beautiful screen we all love :)"
-)
 
 @Composable
 fun DevtoolsScreen() = FlorisScreen {
     panel = ConsolePanel.SYSTEM
     title = stringRes(R.string.devtools__title)
     previewFieldVisible = true
+    iconSpaceReserved = false
 
     val context = LocalContext.current
     val navController = LocalNavController.current
-    val extensionManager by context.extensionManager()
     val scope = rememberCoroutineScope()
 
     val (showDialog, setShowDialog) = remember { mutableStateOf(false) }
@@ -74,86 +60,19 @@ fun DevtoolsScreen() = FlorisScreen {
             summary = stringRes(R.string.devtools__enabled__summary),
         )
 
-        PreferenceGroup(title = stringRes(R.string.devtools__group_localization__title)) {
-            ListPreference(
-                prefs.localization.displayLanguageNamesIn,
-                title = stringRes(R.string.settings__localization__display_language_names_in__label),
-                entries = enumDisplayEntriesOf(DisplayLanguageNamesIn::class),
-            )
-            SwitchPreference(
-                prefs.localization.displayKeyboardLabelsInSubtypeLanguage,
-                title = stringRes(R.string.settings__localization__display_keyboard_labels_in_subtype_language),
-            )
+        PreferenceGroup(
+            title = stringRes(R.string.devtools__group_tools__title),
+            visibleIf = { prefs.devtools.enabled isEqualTo true },
+        ) {
             Preference(
-                title = stringRes(R.string.settings__localization__language_pack_title),
-                summary = stringRes(R.string.settings__localization__language_pack_summary),
-                onClick = {
-                    navController.navigate(
-                        Routes.Settings.LanguagePackManager(LanguagePackManagerScreenAction.MANAGE)
-                    )
-                },
-            )
-        }
-
-        PreferenceGroup(title = stringRes(R.string.devtools__title)) {
-            Preference(
-                title = "Check Local Brain",
-                summary = "Verifies /data/local/tmp/Gemma... exists via Rust",
-                onClick = {
-                    scope.launch {
-                        try {
-                            val path = "/data/local/tmp/Gemma2-2B-IT_multi-prefill-seq_q8_ekv1280.task"
-                            val exists = checkModelPath(path)
-                            context.showLongToastSync("Brain Status: $exists")
-                        } catch (e: Throwable) {
-                            context.showLongToastSync("Brain Error: ${e.message}")
-                        }
-                    }
-                },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.devtools.showPrimaryClip,
-                title = stringRes(R.string.devtools__show_primary_clip__label),
-                summary = stringRes(R.string.devtools__show_primary_clip__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.devtools.showInputStateOverlay,
-                title = stringRes(R.string.devtools__show_input_state_overlay__label),
-                summary = stringRes(R.string.devtools__show_input_state_overlay__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.devtools.showSpellingOverlay,
-                title = stringRes(R.string.devtools__show_spelling_overlay__label),
-                summary = stringRes(R.string.devtools__show_spelling_overlay__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.devtools.showInlineAutofillOverlay,
-                title = stringRes(R.string.devtools__show_inline_autofill_overlay__label),
-                summary = stringRes(R.string.devtools__show_inline_autofill_overlay__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-                visibleIf = { AndroidVersion.ATLEAST_API30_R },
-            )
-            SwitchPreference(
-                prefs.devtools.showKeyTouchBoundaries,
-                title = stringRes(R.string.devtools__show_key_touch_boundaries__label),
-                summary = stringRes(R.string.devtools__show_key_touch_boundaries__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.devtools.showDragAndDropHelpers,
-                title = stringRes(R.string.devtools__show_drag_and_drop_helpers__label),
-                summary = stringRes(R.string.devtools__show_drag_and_drop_helpers__summary),
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+                title = stringRes(R.string.devtools__layout_builder__label),
+                summary = stringRes(R.string.devtools__layout_builder__summary),
+                onClick = { navController.navigate(Routes.Devtools.LayoutBuilder) },
             )
             Preference(
                 title = stringRes(R.string.devtools__clear_udm_internal_database__label),
                 summary = stringRes(R.string.devtools__clear_udm_internal_database__summary),
                 onClick = { setShowDialog(true) },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
             )
             Preference(
                 title = stringRes(R.string.devtools__reset_quick_actions_to_default__label),
@@ -164,114 +83,48 @@ fun DevtoolsScreen() = FlorisScreen {
                     }
                     context.showLongToastSync(R.string.devtools__reset_quick_actions_to_default__toast_success)
                 },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
             )
             Preference(
-                title = stringRes(R.string.devtools__reset_flag__label, "flag_name" to "isImeSetUp"),
+                title = stringRes(R.string.devtools__run_setup_again__label),
                 summary = stringRes(R.string.devtools__reset_flag_is_ime_set_up__summary),
                 onClick = { scope.launch { prefs.internal.isImeSetUp.set(false) } },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
             )
-            Preference(
-                title = "Uninstall FlorisBoard",
-                summary = "Quickly remove this build",
-                onClick = { context.launchAppSelfUninstall() },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            Preference(
-                title = stringRes(R.string.devtools__test_crash_report__label),
-                summary = stringRes(R.string.devtools__test_crash_report__summary),
-                onClick = { throw DebugOnPurposeCrashException() },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            Preference(
-                title = "Debug log",
-                summary = "View and export the debug log",
-                onClick = { navController.navigate(Routes.Devtools.ExportDebugLog) },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-            Preference(
-                title = stringRes(R.string.devtools__layout_builder__label),
-                summary = stringRes(R.string.devtools__layout_builder__summary),
-                onClick = { navController.navigate(Routes.Devtools.LayoutBuilder) },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+        }
+
+        PreferenceGroup(
+            title = stringRes(R.string.devtools__group_overlays__title),
+            visibleIf = { prefs.devtools.enabled isEqualTo true },
+        ) {
+            SwitchPreference(
+                prefs.devtools.showKeyTouchBoundaries,
+                title = stringRes(R.string.devtools__show_key_touch_boundaries__label),
+                summary = stringRes(R.string.devtools__show_key_touch_boundaries__summary),
             )
             SwitchPreference(
-                prefs.glide.enabled,
-                title = "prefs.glide.enabled (debug)",
-                summaryOn = "This impacts your performance and may trigger the all keys invisible bug!",
-                summaryOff = "Recommended to keep this off!",
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+                prefs.devtools.showInputStateOverlay,
+                title = stringRes(R.string.devtools__show_input_state_overlay__label),
+                summary = stringRes(R.string.devtools__show_input_state_overlay__summary),
             )
-        }
-
-        PreferenceGroup(title = stringRes(R.string.devtools__group_android__title)) {
-            Preference(
-                title = stringRes(R.string.devtools__android_settings_global__title),
-                onClick = {
-                    navController.navigate(
-                        Routes.Devtools.AndroidSettings(AndroidSettings.Global.groupId)
-                    )
-                },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+            SwitchPreference(
+                prefs.devtools.showSpellingOverlay,
+                title = stringRes(R.string.devtools__show_spelling_overlay__label),
+                summary = stringRes(R.string.devtools__show_spelling_overlay__summary),
             )
-            Preference(
-                title = stringRes(R.string.devtools__android_settings_secure__title),
-                onClick = {
-                    navController.navigate(
-                        Routes.Devtools.AndroidSettings(AndroidSettings.Secure.groupId)
-                    )
-                },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+            SwitchPreference(
+                prefs.devtools.showInlineAutofillOverlay,
+                title = stringRes(R.string.devtools__show_inline_autofill_overlay__label),
+                summary = stringRes(R.string.devtools__show_inline_autofill_overlay__summary),
+                visibleIf = { AndroidVersion.ATLEAST_API30_R },
             )
-            Preference(
-                title = stringRes(R.string.devtools__android_settings_system__title),
-                onClick = {
-                    navController.navigate(
-                        Routes.Devtools.AndroidSettings(AndroidSettings.System.groupId)
-                    )
-                },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
+            SwitchPreference(
+                prefs.devtools.showPrimaryClip,
+                title = stringRes(R.string.devtools__show_primary_clip__label),
+                summary = stringRes(R.string.devtools__show_primary_clip__summary),
             )
-            Preference(
-                title = stringRes(R.string.devtools__android_locales__title),
-                onClick = { navController.navigate(Routes.Devtools.AndroidLocales) },
-                enabledIf = { prefs.devtools.enabled isEqualTo true },
-            )
-        }
-
-        PreferenceGroup(title = "prefs.internal.version*") {
-            val versionOnInstall by prefs.internal.versionOnInstall.observeAsState()
-            Preference(
-                title = "prefs.internal.versionOnInstall",
-                summary = versionOnInstall,
-            )
-            val versionLastUse by prefs.internal.versionLastUse.observeAsState()
-            Preference(
-                title = "prefs.internal.versionLastUse",
-                summary = versionLastUse,
-            )
-            val versionLastChangelog by prefs.internal.versionLastChangelog.observeAsState()
-            Preference(
-                title = "prefs.internal.versionLastChangelog",
-                summary = versionLastChangelog,
-            )
-        }
-
-        PreferenceGroup(title = "ExtensionManager index paths") {
-            Preference(
-                title = "keyboardExtensions",
-                summary = extensionManager.keyboardExtensions.internalModuleDir.absolutePath,
-                onClick = {
-                    context.showLongToastSync(extensionManager.keyboardExtensions.internalModuleDir.absolutePath)
-                },
-            )
-            Preference(
-                title = "themes",
-                summary = extensionManager.themes.internalModuleDir.absolutePath,
-                onClick = {
-                    context.showLongToastSync(extensionManager.themes.internalModuleDir.absolutePath)
-                },
+            SwitchPreference(
+                prefs.devtools.showDragAndDropHelpers,
+                title = stringRes(R.string.devtools__show_drag_and_drop_helpers__label),
+                summary = stringRes(R.string.devtools__show_drag_and_drop_helpers__summary),
             )
         }
 

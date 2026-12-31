@@ -16,19 +16,18 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import androidx.compose.material.icons.filled.Style
+import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullLook
+import dev.patrickgold.florisboard.ime.theme.backdrop.BackdropHue
 import dev.patrickgold.florisboard.app.console.ConsolePanel
 
 import androidx.compose.material.icons.Icons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.CallToAction
 import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.VisibilityOff
-import dev.patrickgold.florisboard.ime.smartbar.IncognitoDisplayMode
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +48,6 @@ import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.showLongToastSync
 import androidx.compose.material.icons.filled.Brightness2
 import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Opacity
@@ -57,28 +55,22 @@ import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
-import dev.patrickgold.florisboard.app.ext.AddonManagementReferenceBox
-import dev.patrickgold.florisboard.app.ext.ExtensionListScreenType
 import dev.patrickgold.florisboard.ime.theme.ThemeManager
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.themeManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
-import dev.patrickgold.jetpref.datastore.ui.ColorPickerPreference
 import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.LocalTimePickerPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
-import dev.patrickgold.jetpref.datastore.ui.isMaterialYou
-import org.florisboard.lib.color.ColorMappings
 import org.florisboard.lib.compose.stringRes
 
 @OptIn(ExperimentalJetPrefDatastoreUi::class)
@@ -104,68 +96,56 @@ fun ThemeScreen() = FlorisScreen {
         val dayThemeId by prefs.theme.dayThemeId.observeAsState()
         val nightThemeId by prefs.theme.nightThemeId.observeAsState()
 
+        val themeMode by prefs.theme.mode.observeAsState()
+
+        ListPreference(
+            prefs.keyboard.hullLook,
+            icon = Icons.Default.Style,
+            title = stringRes(R.string.pref__keyboard__hull_look__label),
+            entries = enumDisplayEntriesOf(HullLook::class),
+        )
+        // One theme is enough unless day and night differ, so the second row shows only then.
+        if (themeMode != ThemeMode.ALWAYS_NIGHT) {
+            Preference(
+                icon = Icons.Default.LightMode,
+                title = stringRes(
+                    if (themeMode == ThemeMode.ALWAYS_DAY) R.string.pref__theme__single else R.string.pref__theme__day,
+                ),
+                summary = themeManager.getThemeLabel(dayThemeId),
+                onClick = {
+                    navController.navigate(Routes.Settings.ThemeManager(ThemeManagerScreenAction.SELECT_DAY))
+                },
+            )
+        }
+        if (themeMode != ThemeMode.ALWAYS_DAY) {
+            Preference(
+                icon = Icons.Default.DarkMode,
+                title = stringRes(
+                    if (themeMode == ThemeMode.ALWAYS_NIGHT) R.string.pref__theme__single else R.string.pref__theme__night,
+                ),
+                summary = themeManager.getThemeLabel(nightThemeId),
+                onClick = {
+                    navController.navigate(Routes.Settings.ThemeManager(ThemeManagerScreenAction.SELECT_NIGHT))
+                },
+            )
+        }
         ListPreference(
             prefs.theme.mode,
             icon = Icons.Default.BrightnessAuto,
             title = stringRes(R.string.pref__theme__mode__label),
             entries = enumDisplayEntriesOf(ThemeMode::class),
         )
-        Preference(
-            icon = Icons.Default.LightMode,
-            title = stringRes(R.string.pref__theme__day),
-            summary = themeManager.getThemeLabel(dayThemeId),
-            enabledIf = { prefs.theme.mode isNotEqualTo ThemeMode.ALWAYS_NIGHT },
-            onClick = {
-                navController.navigate(Routes.Settings.ThemeManager(ThemeManagerScreenAction.SELECT_DAY))
-            },
-        )
-        Preference(
-            icon = Icons.Default.DarkMode,
-            title = stringRes(R.string.pref__theme__night),
-            summary = themeManager.getThemeLabel(nightThemeId),
-            enabledIf = { prefs.theme.mode isNotEqualTo ThemeMode.ALWAYS_DAY },
-            onClick = {
-                navController.navigate(Routes.Settings.ThemeManager(ThemeManagerScreenAction.SELECT_NIGHT))
-            },
-        )
         LocalTimePickerPreference(
             pref = prefs.theme.sunriseTime,
             title = stringRes(R.string.pref__theme__sunrise_time__label),
             icon = Icons.Default.WbTwilight,
-            enabledIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
+            visibleIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
         )
         LocalTimePickerPreference(
             pref = prefs.theme.sunsetTime,
             title = stringRes(R.string.pref__theme__sunset_time__label),
             icon = Icons.Default.Brightness2,
-            enabledIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
-        )
-        ColorPickerPreference(
-            pref = prefs.theme.accentColor,
-            title = stringRes(R.string.pref__theme__theme_accent_color__label),
-            defaultValueLabel = stringRes(R.string.action__default),
-            icon = Icons.Default.ColorLens,
-            defaultColors = ColorMappings.colors,
-            showAlphaSlider = false,
-            enableAdvancedLayout = false,
-            colorOverride = {
-                if (it.isMaterialYou(context)) {
-                    Color.Unspecified
-                } else {
-                    it
-                }
-            }
-        )
-
-        DialogSliderPreference(
-            prefs.theme.windowBackgroundOpacity,
-            icon = Icons.Default.Opacity,
-            title = stringRes(R.string.pref__theme__window_background_opacity__label),
-            summary = { stringRes(R.string.pref__theme__window_background_opacity__summary, "v" to it) },
-            valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-            min = 0,
-            max = 100,
-            stepIncrement = 5,
+            visibleIf = { prefs.theme.mode isEqualTo ThemeMode.FOLLOW_TIME },
         )
 
         KeyboardBackdropGroup()
@@ -203,21 +183,17 @@ fun ThemeScreen() = FlorisScreen {
                 title = stringRes(R.string.pref__keyboard__popup_enabled__label),
                 summary = stringRes(R.string.pref__keyboard__popup_enabled__summary),
             )
-            SwitchPreference(
-                prefs.keyboard.mergeHintPopupsEnabled,
-                icon = Icons.Default.Layers,
-                title = stringRes(R.string.pref__keyboard__merge_hint_popups_enabled__label),
-                summary = stringRes(R.string.pref__keyboard__merge_hint_popups_enabled__summary),
-            )
-            ListPreference(
-                listPref = prefs.keyboard.incognitoDisplayMode,
-                icon = Icons.Default.VisibilityOff,
-                title = stringRes(R.string.pref__keyboard__incognito_indicator__label),
-                entries = enumDisplayEntriesOf(IncognitoDisplayMode::class),
+            DialogSliderPreference(
+                prefs.theme.windowBackgroundOpacity,
+                icon = Icons.Default.Opacity,
+                title = stringRes(R.string.pref__theme__window_background_opacity__label),
+                summary = { stringRes(R.string.pref__theme__window_background_opacity__summary, "v" to it) },
+                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
+                min = 0,
+                max = 100,
+                stepIncrement = 5,
             )
         }
-
-        AddonManagementReferenceBox(type = ExtensionListScreenType.EXT_THEME)
     }
 }
 
@@ -265,15 +241,10 @@ private fun PreferenceUiScope<FlorisPreferenceModel>.KeyboardBackdropGroup() {
                 options = options,
                 selected = selectedId,
                 onSelect = { id -> scope.launch { prefs.theme.backdropId.set(id.storedValue) } },
+                onImport = { importImage.launch("image/*") },
                 onDismiss = { showGallery = false },
             )
         }
-        Preference(
-            icon = Icons.Default.AddPhotoAlternate,
-            title = stringRes(R.string.pref__theme__backdrop__import),
-            summary = stringRes(R.string.pref__theme__backdrop__import_summary),
-            onClick = { importImage.launch("image/*") },
-        )
         DialogSliderPreference(
             prefs.theme.backdropOpacity,
             icon = Icons.Default.Opacity,
@@ -282,15 +253,15 @@ private fun PreferenceUiScope<FlorisPreferenceModel>.KeyboardBackdropGroup() {
             min = 0,
             max = 100,
             stepIncrement = 5,
-            enabledIf = { prefs.theme.backdropId isNotEqualTo "" },
+            visibleIf = { prefs.theme.backdropId isNotEqualTo "" },
         )
-        BackdropHueControl(selectedId)
+        if (BackdropHue.supports(selectedId)) BackdropHueControl(selectedId)
         SwitchPreference(
             prefs.theme.backdropAnimate,
             icon = Icons.Default.Animation,
             title = stringRes(R.string.pref__theme__backdrop__animate),
             summary = stringRes(R.string.pref__theme__backdrop__animate_summary),
-            enabledIf = { prefs.theme.backdropId isNotEqualTo "" },
+            visibleIf = { prefs.theme.backdropId isNotEqualTo "" },
         )
     }
 }

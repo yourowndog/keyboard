@@ -40,7 +40,6 @@ import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullLook
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
-import dev.patrickgold.florisboard.ime.media.emoji.EmojiHairStyle
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiHistory
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSkinTone
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionType
@@ -202,6 +201,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
 
     val correction = Correction()
     inner class Correction {
+        /**
+         * Whether space or punctuation may replace the typed word with the best correction. Off,
+         * the same words still show on the smart bar; nothing changes unless one is tapped.
+         */
+        val autoCorrect = boolean(
+            key = "correction__auto_correct",
+            default = true,
+        )
         val autoCapitalization = boolean(
             key = "correction__auto_capitalization",
             default = true,
@@ -285,10 +292,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val preferredSkinTone = enum(
             key = "emoji__preferred_skin_tone",
             default = EmojiSkinTone.DEFAULT,
-        )
-        val preferredHairStyle = enum(
-            key = "emoji__preferred_hair_style",
-            default = EmojiHairStyle.DEFAULT,
         )
         val historyEnabled = boolean(
             key = "emoji__history_enabled",
@@ -376,10 +379,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "gestures__space_bar_swipe_right",
             default = SwipeAction.MOVE_CURSOR_RIGHT,
         )
-        val spaceBarLongPress = enum(
-            key = "gestures__space_bar_long_press",
-            default = SwipeAction.SHOW_INPUT_METHOD_PICKER,
-        )
         val deleteKeySwipeLeft = enum(
             key = "gestures__delete_key_swipe_left",
             default = SwipeAction.DELETE_CHARACTERS_PRECISELY,
@@ -465,10 +464,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "input_feedback__audio_feat_key_repeated_action",
             default = false,
         )
-        val audioFeatGestureSwipe = boolean(
-            key = "input_feedback__audio_feat_gesture_swipe",
-            default = false,
-        )
         val audioFeatGestureMovingSwipe = boolean(
             key = "input_feedback__audio_feat_gesture_moving_swipe",
             default = false,
@@ -506,10 +501,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "input_feedback__haptic_feat_key_repeated_action",
             default = true,
         )
-        val hapticFeatGestureSwipe = boolean(
-            key = "input_feedback__haptic_feat_gesture_swipe",
-            default = false,
-        )
         val hapticFeatGestureMovingSwipe = boolean(
             key = "input_feedback__haptic_feat_gesture_moving_swipe",
             default = true,
@@ -518,10 +509,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
 
     val internal = Internal()
     inner class Internal {
-        val homeIsBetaToolboxCollapsed = boolean(
-            key = "internal__home_is_beta_toolbox_collapsed_040a01",
-            default = false,
-        )
         val isImeSetUp = boolean(
             key = "internal__is_ime_set_up",
             default = false,
@@ -896,30 +883,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
     }
 
-    val other = Other()
-    inner class Other {
-        val settingsTheme = enum(
-            key = "other__settings_theme",
-            default = AppTheme.AUTO,
-        )
-        val accentColor = custom(
-            key = "other__accent_color",
-            default = when (AndroidVersion.ATLEAST_API31_S) {
-                true -> Color.Unspecified
-                false -> DEFAULT_GREEN
-            },
-            serializer = ColorPreferenceSerializer,
-        )
-        val settingsLanguage = string(
-            key = "other__settings_language",
-            default = "auto",
-        )
-        val showAppIcon = boolean(
-            key = "other__show_app_icon",
-            default = true,
-        )
-    }
-
     val physicalKeyboard = PhysicalKeyboard()
     inner class PhysicalKeyboard {
         val showOnScreenKeyboard = boolean(
@@ -979,14 +942,6 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val languageMode = enum(
             key = "spelling__language_mode",
             default = SpellingLanguageMode.USE_KEYBOARD_SUBTYPES,
-        )
-        val useContacts = boolean(
-            key = "spelling__use_contacts",
-            default = true,
-        )
-        val useUdmEntries = boolean(
-            key = "spelling__use_udm_entries",
-            default = true,
         )
     }
 
@@ -1202,20 +1157,9 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                 entry.transform(key = "emoji__history_recent_max_size")
             }
 
-            // Migrate advanced prefs to other prefs
+            // Migrate advanced prefs. The settings theme, accent colour, language and app icon ones are
+            // gone: settings always wear the LCARS console, so there is nothing to migrate them to.
             // Keep migration rules until: 0.7 dev cycle
-            "advanced__settings_theme" -> {
-                entry.transform(key = "other__settings_theme")
-            }
-            "advanced__accent_color" -> {
-                entry.transform(key = "other__accent_color")
-            }
-            "advanced__settings_language" -> {
-                entry.transform(key = "other__settings_language")
-            }
-            "advanced__show_app_icon" -> {
-                entry.transform(key = "other__show_app_icon")
-            }
             "advanced__incognito_mode" -> {
                 entry.transform(key = "suggestion__incognito_mode")
             }

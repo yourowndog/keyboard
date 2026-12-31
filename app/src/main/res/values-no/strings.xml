@@ -81,16 +81,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Prøv oppsettet ditt</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Hjelp</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Standard</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Systemstandard</string>
     <string name="settings__home__title" comment="Title of the Home screen">Velkommen til {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard er ikke aktivert i systemet og vil derfor ikke være tilgjengelig som inndatametode i inndatavelgeren. Klikk her for å løse dette problemet.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard er ikke valgt som standard inndatametode. Klikk her for å løse dette problemet.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Mål &amp; Oppsett</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Vis målnavn på</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Undertyper</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Legg til undertype</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Administrere installerte språkpakker</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Eksperimentelt: administrere utvidelser som legger til støtte for spesifikke språk (formbasert kinesisk inndata foreløpig)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Rediger undertype</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Primærspråk</string>
     <string name="settings__localization__subtype_characters_layout" comment="Label for layout dropdown in subtype dialog">Tegnoppsett</string>
@@ -186,7 +182,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Tastetrykk-lyder</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Tastetrykklyder ved langt trykk</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Gjentatte tastetrykklyder</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Sveipe-lyder</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Sveipe-lyder</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Haptisk tilbakemelding / Vibrasjon</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Aktiver haptisk tilbakemelding</string>
@@ -196,21 +191,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Tastevibrasjon</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Tastevibrasjon for lange trykk</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Gjentatte tastehandlingsvibrasjoner</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Glidesveipvibrasjoner</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Sveipebevegelsevibrasjoner</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">f.eks. taster, knapper, emoji faner</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">f.eks. popup meny</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">f.eks. sletteknapp</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">ikke implementert</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">f.eks. markør kontroll sveip</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Tastatur</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Nummerrad</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Vis nummerrad over tegnoppsettet</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Hintet nummerrad</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Symbolhint</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Vis verktøytast</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Vis en konfigurerbar verktøys-tast ved mellomromstasten</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Verktøytastfunksjon</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Skriftstørrelse multiplikator</string>
     <string name="pref__keyboard__group_layout__label" comment="Preference group title">Oppsett</string>
     <string name="pref__keyboard__one_handed_mode__label" comment="Preference title">Enhåndsmodus</string>
@@ -239,7 +229,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Deaktivert på systembasis. Ingen røde linjer vil vises i tekstfelt for feil ord. Klikk for å endre.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Ingen linjebundet stavekontrolltjeneste angitt. Klikk for å endre.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Språk</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Bruk brukerordlisteoppføringer</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Brukerordlister</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Aktiver system-brukerordliste</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Anbefal ord lagret i system-brukerordlisten</string>
@@ -277,7 +266,6 @@
     <string name="pref__glide__show_preview">Vis forhåndsvisning under glideskriving</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Generelle bevegelser</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Mellomromstastbevegelser</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Andre bevegelser / Terskelverdier for bevegelser</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Sveip oppover</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Sveip nedover</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Sveip mot venstre</string>
@@ -285,26 +273,19 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Sveip opp på mellomromstast</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Sveip til venstre på mellomromstast</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Sveip til høyre på mellomromstast</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Langt trykk på mellomromstast</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Sveip til venstre på slettetasten</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Sveipehastighetsterskel</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Sveipedistanseterskel</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">Om</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">FlorisBoard\'s app ikon</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Åpen kildekode-lisenser</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Persovernerklæring</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Kildekode</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Åpen kildekode-lisenser</string>
     <string name="about__version__title" comment="Preference title">Versjon</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Versjon kopiert til utklippstavlen</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Noe gikk galt: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Endringslogg</string>
-    <string name="about__changelog__summary" comment="Preference summary">Hva som er nytt</string>
     <string name="about__repository__title" comment="Preference title">Oppbevaringssted (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Kildekode, diskusjoner, saker og info</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Persovernerklæring</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Personvernærklæring for dette prosjektet</string>
     <string name="about__project_license__title" comment="Preference title">Prosjektlisens</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoard er lisensiert under {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Feil: Fikk ikke til å laste lisenstekst.\n-&gt; Årsak: {error_message}</string>
@@ -385,15 +366,7 @@
     <string name="devtools__enabled__summary" comment="Summary of Enable developer tools in Devtools">Verktøy som er spesifikt utviklet for feilsøking</string>
     <string name="devtools__clear_udm_internal_database__label" comment="Label of Clear internal user dictionary database in Devtools">Tøm intern brukerordlistedatabase</string>
     <string name="devtools__clear_udm_internal_database__summary" comment="Summary of Clear internal user dictionary database in Devtools">Fjerner alle ord fra ordlistedatabasetabellen</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">Tilbakestill \"{flag_name}\" flagg</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">Feilsøkingshandling for å vise oppsettskjermen på nytt</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">Test krasj-rapport-skjerm</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">Feilsøkshandling for å hensiktsmessig produsere en krasj</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Android systemverktøy</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Globale Android instillinger</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Sikre Android-innstillinger</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Android systeminstillinger</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Systemspråk</string>
     <!-- Extension strings -->
     <string name="ext__meta__description">Beskrivelse</string>
     <string name="ext__meta__homepage">Startside</string>

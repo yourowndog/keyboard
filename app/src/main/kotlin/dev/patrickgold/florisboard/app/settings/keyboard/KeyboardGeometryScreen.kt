@@ -20,19 +20,16 @@ import dev.patrickgold.florisboard.app.console.ConsolePanel
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import dev.patrickgold.florisboard.R
-import kotlinx.coroutines.launch
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
+import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
-import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
 import dev.patrickgold.florisboard.ime.onehanded.OneHandedMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.ListPreference
-import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
 import org.florisboard.lib.compose.stringRes
@@ -45,21 +42,14 @@ fun KeyboardGeometryScreen() = FlorisScreen {
     dockKeyboard = true
     title = stringRes(R.string.settings__keyboard_geometry__title)
     previewFieldVisible = true
+    iconSpaceReserved = false
 
     content {
         val activeProfileId by prefs.keyboard.activeProfileId.observeAsState()
         val activeProfile = KeyboardProfile.fromId(activeProfileId)
         val profile = prefs.keyboard.profile(activeProfile)
-        val scope = rememberCoroutineScope()
 
-        Preference(
-            title = stringRes(R.string.pref__keyboard__active_profile__label),
-            summary = stringRes(
-                R.string.pref__keyboard__active_profile__summary_single,
-                "v" to stringRes(activeProfile.labelRes),
-            ),
-            onClick = { scope.launch { prefs.keyboard.activeProfileId.set(activeProfile.toggled().id) } },
-        )
+        ProfilePreference()
 
         PreferenceGroup(title = stringRes(R.string.pref__keyboard__group_overall_size__label)) {
             DialogSliderPreference(
@@ -105,7 +95,14 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             )
         }
 
-        PreferenceGroup(title = stringRes(R.string.pref__keyboard__group_number_row__label)) {
+        // Only the five-row shape still has a number row.
+        PreferenceGroup(
+            title = stringRes(R.string.pref__keyboard__group_number_row__label),
+            visibleIf = {
+                prefs.keyboard.activeProfileId isEqualTo KeyboardProfile.CODING.id &&
+                    prefs.keyboard.boardShape isEqualTo BoardShape.FIVE_ROW_JOYSTICK
+            },
+        ) {
             SwitchPreference(
                 pref = profile.numberRowHeightIndependent,
                 title = stringRes(R.string.pref__keyboard__number_row_height_independent__label),
@@ -118,7 +115,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 min = 50,
                 max = 150,
                 stepIncrement = 5,
-                enabledIf = { profile.numberRowHeightIndependent.isTrue() },
+                visibleIf = { profile.numberRowHeightIndependent.isTrue() },
             )
         }
 
@@ -135,7 +132,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 min = 50,
                 max = 150,
                 stepIncrement = 5,
-                enabledIf = { profile.primaryActionRowHeightIndependent.isTrue() },
+                visibleIf = { profile.primaryActionRowHeightIndependent.isTrue() },
             )
             DialogSliderPreference(
                 pref = profile.primaryActionRowInsetHorizontal,
@@ -160,7 +157,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 min = 0.0f,
                 max = 10.0f,
                 stepIncrement = 0.5f,
-                enabledIf = { profile.primaryActionKeySpacingIndependent.isTrue() },
+                visibleIf = { profile.primaryActionKeySpacingIndependent.isTrue() },
             )
             DialogSliderPreference(
                 pref = profile.primaryActionRowGapAbove,
@@ -238,12 +235,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 min = 70,
                 max = 90,
                 stepIncrement = 1,
-                enabledIf = { prefs.keyboard.oneHandedModeEnabled.isTrue() },
-            )
-            ListPreference(
-                prefs.keyboard.landscapeInputUiMode,
-                title = stringRes(R.string.pref__keyboard__landscape_input_ui_mode__label),
-                entries = enumDisplayEntriesOf(LandscapeInputUiMode::class),
+                visibleIf = { prefs.keyboard.oneHandedModeEnabled.isTrue() },
             )
             DialogSliderPreference(
                 primaryPref = prefs.keyboard.bottomOffsetPortrait,

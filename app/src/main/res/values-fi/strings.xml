@@ -32,12 +32,10 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Testaa asetuksiasi</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Ohje</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Oletus</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Järjestelmän oletus</string>
     <string name="settings__home__title" comment="Title of the Home screen">Tervetuloa {app_name}iin</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoardia ei ole otettu järjestelmäasetuksissa käyttöön eikä sen vuoksi ole valittavissa syöttötavaksi. Klikkaa tästä ratkaistaksesi ongelman.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoardia ei ole valittu oletussyöttötavaksi. Klikkaa tästä ratkaistaksesi ongelman.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Kielet &amp; ulkoasut</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Kieli, jolla kielten nimet näytetään</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Alityypit</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Lisää asettelu</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Muokkaa asettelua</string>
@@ -133,7 +131,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Painallusäänet</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Pitkään painalluksen ääni</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Toistetun painalluksen äänet</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Pyyhkäisyeleen äänet</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Pyyhkäisysiirtoeleen äänet</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Haptinen palaute / värinä</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Ota haptinen palaute käyttöön</string>
@@ -143,20 +140,15 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Painalluksen värinä</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Pitkän painalluksen värinä</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Toistetun painalluksen värinä</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Pyyhkäisyeleen värinä</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Pyyhkäisysiirtoeleen värinä</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">esim. näppäin, -painike ja emojivälilehdet</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">esim. ponnahdusvalikko</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">esim. poistonäppäin</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">ei toteutettuna</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Näppäimistö</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Numerorivi</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Näytä numerorivi merkkiasettelun yläpuolella</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Korostettu numerorivi</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Korostetut symbolit</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Näytä toimintopainike</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Näyttää muokattavan toimintopainikkeen välilyönnin vieressä</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Toimintopainikkeen toiminto</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Kirjasinkoon kerroin</string>
     <string name="pref__keyboard__group_layout__label" comment="Preference group title">Ulkoasu</string>
     <string name="pref__keyboard__one_handed_mode__label" comment="Preference title">Yksikätinen tila</string>
@@ -192,10 +184,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Poissa käytössä koko järjestelmässä. Punaisia viivoja ei näytetä tekstikentässä ilmaisemaan virheellisiä sanoja. Napauta muuttaaksesi.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Tekstin oikeinkirjoituksen tarkistusta ei ole asetettu. Napauta muuttaaksesi.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Kielet</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Käytä nimiä yhteystiedoista</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Hae nimiä laitteen yhteystiedoista</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Käytä käyttäjän sanakirjan kohteita</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">Hae kohteita sanakirjoista</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Käyttäjän sanakirjat</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Ota käyttöön järjestelmän käyttäjän sanakirja</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Ehdota sanoja, jotka ovat järjestelmän käyttäjän sanakirjassa</string>
@@ -237,7 +225,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Poistopainikkeen painaminen heti pyyhkäisyn jälkeen poistaa koko sanan</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Yleiset eleet</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Välilyönnin eleet</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Muut eleet / eleiden kynnysarvot</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Pyyhkäisy ylös</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Pyyhkäisy alas</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Pyyhkäisy vasemmalle</string>
@@ -245,27 +232,20 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Pyyhkäisy ylös välilyöntinäppäimessä</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Pyyhkäisy vasemmalle välilyöntinäppäimessä</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Pyyhkäisy oikealle välilyöntinäppäimessä</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Pitkä painallus välilyöntinäppäimessä</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Pyyhkäisy vasemmalle delete-painikkeessa</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Poistopainikkeen pitkä painallus</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Pyyhkäisynopeuden kynnys</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Pyyhkäisyn pituuden kynnys</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">Tietoa</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">FlorisBoardin kuvake</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Avoimen lähdekoodin lisenssit</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Tietosuojakäytäntö</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Lähdekoodi</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Avoimen lähdekoodin lisenssit</string>
     <string name="about__version__title" comment="Preference title">Versio</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Versio kopioitu leikepöydälle</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Tapahtui virhe: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Muutosloki</string>
-    <string name="about__changelog__summary" comment="Preference summary">Mitä uutta</string>
     <string name="about__repository__title" comment="Preference title">Tietovarasto (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Lähdekoodi, keskustelut, virheraportit sekä tietoa</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Tietosuojakäytäntö</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Projektin tietosuojakäytäntö</string>
     <string name="about__project_license__title" comment="Preference title">Projektin lisenssi</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoardin on lisensoitu lisenssillä {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Virhe: Lisenssitekstin lataus epäonnistui.\n-&gt; Syy: {error_message}</string>
@@ -334,7 +314,6 @@
     <string name="devtools__title" comment="Title of Devtools screen. Translators: treat this string as 'Developer tools' for translation, except a similar short term is available for your language.">Kehittäjätyökalut</string>
     <string name="devtools__enabled__label" comment="Label of Enable developer tools in Devtools">Ota kehittäjätyökalut käyttöön</string>
     <string name="devtools__enabled__summary" comment="Summary of Enable developer tools in Devtools">Vianmääritykseen ja ongelmien ratkaisemiseen erityisesti kehitetyt työkalut</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Yleiset Androidin asetukset</string>
     <!-- Extension strings -->
     <string name="ext__meta__authors">Tekijät</string>
     <string name="ext__meta__description">Kuvaus</string>
@@ -400,7 +379,6 @@
     <string name="error__details">Lisätiedot</string>
     <string name="error__invalid">Virheellinen</string>
     <string name="error__snackbar_message">Jokin meni vikaan</string>
-    <string name="error__snackbar_message_template">Tapahtui virhe: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">esim. {example}</string>
     <string name="general__no_browser_app_found_for_url">Selainsovellusta ei löytynyt avaamaan osoitetta {url}</string>
