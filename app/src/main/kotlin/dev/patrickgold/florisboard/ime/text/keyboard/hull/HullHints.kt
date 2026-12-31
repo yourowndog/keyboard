@@ -10,11 +10,11 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
  * of them, and nothing for the keys that have none. Only signs Sam really types are here. The rest are on the symbol pages.
  */
 internal object HullHints {
-    private val KEYS = "qwertyuiop" + "asdfghjkl" + "zxcv" + ",.'-"
-    private val PLAIN = "1234567890" + "%$()-_+*&" + "=!#~" + ";?\"~"
+    private val KEYS = "qwertyuiop" + "asdfghjkl" + "zxcv" + ",.'-?|"
+    private val PLAIN = "1234567890" + "%$()-_+*&" + "=!#~" + ";?\"~!\\"
 
     /** With Shift pressed by hand. A blank keeps the plain sign. */
-    private val SHIFTED = "!@#$%^&*()" + "  []-_=| " + "<>{}" + "    "
+    private val SHIFTED = "!@#$%^&*()" + "  []-_=| " + "<>{}" + "      "
 
     /**
      * A second character, for sliding aside while holding. To the left on the right half of the board and to the

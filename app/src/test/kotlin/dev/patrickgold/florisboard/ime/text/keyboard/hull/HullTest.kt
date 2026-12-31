@@ -2,6 +2,7 @@ package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import dev.patrickgold.florisboard.ime.keyboard.geometry.GeometryPreferences
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
@@ -32,7 +33,11 @@ class HullTest {
             }
 
         fun idOf(key: JsonObject, isTerminal: Boolean): Int {
-            if (key["$"]?.jsonPrimitive?.content != "terminal_selector") return key["code"]!!.jsonPrimitive.int
+            when (key["$"]?.jsonPrimitive?.content) {
+                "terminal_selector" -> Unit
+                "shift_state_selector" -> return idOf(key.getValue("default").jsonObject, isTerminal)
+                else -> return key["code"]!!.jsonPrimitive.int
+            }
             val picked = key[if (isTerminal) "terminal" else "default"] ?: return 0
             return idOf(picked.jsonObject, isTerminal)
         }
@@ -45,57 +50,142 @@ class HullTest {
             return rows.dropLast(1) + listOf(merged) + mod.drop(1)
         }
 
-        /** The letters' own last row is a placeholder that the modifier's first row replaces. */
-        val PAGES = listOf(false, true).flatMap { isTerminal ->
+        /** The pages of one shape. The letters' own last row is a placeholder that the modifier's first row replaces. */
+        fun pages(shape: String, hasNumbers: Boolean = false) = listOf(false, true).flatMap { isTerminal ->
             val app = if (isTerminal) " in a terminal" else ""
+            val letters = page("characters/qwerty_wide", "charactersMod/qwerty_wide_mod_$shape", isTerminal)
             listOf(
-                "letters$app" to page("characters/qwerty_wide", "charactersMod/qwerty_wide_mod_hull", isTerminal),
-                "numbers$app" to page("symbols/western_wide_hull", "symbolsMod/western_wide_mod_hull", isTerminal),
-                "signs$app" to page("symbols2/western_wide_hull", "symbols2Mod/western_wide_mod_hull", isTerminal),
+                "letters$app" to if (hasNumbers) ids("numericRow/western_arabic_terminal", isTerminal) + letters else letters,
+                "numbers$app" to page("symbols/western_wide_hull", "symbolsMod/western_wide_mod_$shape", isTerminal),
+                "signs$app" to page("symbols2/western_wide_hull", "symbols2Mod/western_wide_mod_$shape", isTerminal),
             )
         }.toMap()
 
+        /** The board with one row, which most of the tests below are about. */
+        val PAGES = pages("hull")
+        val TWO_ROWS = pages("two")
+        val SHAPES = mapOf("one row" to PAGES, "two rows" to TWO_ROWS, "band" to pages("band"), "five rows" to pages("joystick", hasNumbers = true))
+
+        /** The size settings on Sam's phone on 2026-12-31, on a board 1440 px wide with 3.03 px to a dp. */
+        val SAMS = GeometryPreferences(
+            rowBaseHeightPx = 135.6, utilityRowHeightPercent = 50, primaryActionRowHeightPercent = 55,
+            keySpacingHorizontalPx = 6.06, keySpacingVerticalPx = 6.06,
+            primaryActionInsetHorizontalPx = 24.2, primaryActionGapAbovePx = 18.2, primaryActionGapBelowPx = 18.2,
+        )
+        val SIZES = mapOf(
+            "as designed" to HullSizes(),
+            "Sam's" to HullSizes.of(SAMS, 1440.0),
+            "smallest" to HullSizes.of(
+                SAMS.copy(alphaRowHeightPercent = 10, utilityRowHeightPercent = 10, primaryActionRowHeightPercent = 10, alphaKeyWidthPercent = 10, utilityKeyWidthPercent = 10),
+                1440.0,
+            ),
+            "largest" to HullSizes.of(
+                SAMS.copy(
+                    alphaRowHeightPercent = 300, utilityRowHeightPercent = 300, primaryActionRowHeightPercent = 300, alphaKeyWidthPercent = 300,
+                    keySpacingHorizontalPx = 60.0, keySpacingVerticalPx = 60.0, primaryActionInsetHorizontalPx = 250.0,
+                    primaryActionGapAbovePx = 250.0, utilityGapWithinPx = 250.0, utilityGapBelowPx = 250.0,
+                ),
+                1440.0,
+            ),
+        )
+
+        fun forEveryBoard(check: (name: String, page: List<List<Int>>, plan: HullPlan) -> Unit) {
+            for ((shape, pages) in SHAPES) for ((name, page) in pages) for ((size, sizes) in SIZES) {
+                val what = "$shape, $name, $size"
+                check(what, page, assertNotNull(HullGeometry.place(page, sizes), what))
+            }
+        }
+
         fun spotOf(page: List<List<Int>>, id: Int): HullBox =
-            HullGeometry.place(page)!!.flatten()[page.flatten().indexOf(id)].touch
+            HullGeometry.place(page)!!.spots.flatten()[page.flatten().indexOf(id)].touch
 
         fun word(text: String, commits: Boolean = false): SuggestionCandidate =
             WordSuggestionCandidate(text = text, isEligibleForAutoCommit = commits, sourceProvider = null)
     }
 
     @Test
-    fun `every page fits the hull and the classic board does not`() {
-        for ((name, page) in PAGES) assertNotNull(HullGeometry.place(page), name)
+    fun `every page of every shape fits the hull, and a board of another kind does not`() {
+        forEveryBoard { _, _, _ -> }
         assertNull(HullGeometry.place(page("characters/qwerty_wide", "charactersMod/qwerty_wide_mod")))
+        assertNull(HullGeometry.place(page("characters/qwerty_wide", "charactersMod/qwerty_text_mod")))
     }
 
     @Test
-    fun `every touch on the board lands on a key`() {
-        for ((name, page) in PAGES) {
-            val spots = HullGeometry.place(page)!!.flatten()
-            var y = HullGeometry.KEYS_TOP + 7
-            while (y < HullGeometry.BOTTOM) {
-                var x = 0.25f
-                while (x < HullGeometry.WIDTH) {
-                    assertTrue(spots.any { it.touch.contains(x, y) }, "$name: nothing at $x, $y")
-                    x += 2.5f
-                }
-                y += 2.5f
+    fun `every touch on the board lands on a key`() = forEveryBoard { name, _, plan ->
+        val spots = plan.spots.flatten()
+        var y = HullGeometry.KEYS_TOP + 0.5f
+        while (y < plan.sheet.bottom) {
+            var x = 0.25f
+            while (x < HullGeometry.WIDTH) {
+                // A gap between two rows of the dock is nobody's only where the setting asks for one.
+                assertTrue(spots.any { it.touch.contains(x, y) }, "$name: nothing at $x, $y")
+                x += 7.3f
             }
+            y += 4.9f
         }
     }
 
     @Test
-    fun `the middle of every key hits that key`() {
-        for ((name, page) in PAGES) {
-            val rows = HullGeometry.place(page)!!
-            val all = rows.flatten()
-            val codes = page.flatten()
-            all.forEachIndexed { i, spot ->
-                if (codes[i] == 0) return@forEachIndexed
-                val y = (spot.visible.top + spot.visible.bottom) / 2
-                val hit = all.indexOfFirst { it.touch.contains(spot.visible.centerX, y) }
-                assertEquals(codes[i], codes[hit], name)
+    fun `the middle of every key hits that key, and nothing is drawn outside its touch box or inside out`() = forEveryBoard { name, page, plan ->
+        val all = plan.spots.flatten()
+        val codes = page.flatten()
+        all.forEachIndexed { i, spot ->
+            if (codes[i] == 0) return@forEachIndexed
+            val y = (spot.visible.top + spot.visible.bottom) / 2
+            val hit = all.indexOfFirst { it.touch.contains(spot.visible.centerX, y) }
+            assertEquals(codes[i], codes[hit], name)
+            assertTrue(spot.visible.width > 8f && spot.visible.height > 8f, "$name: ${codes[i]} is ${spot.visible}")
+            assertTrue(spot.touch.left <= spot.visible.left && spot.touch.right >= spot.visible.right, "$name: ${codes[i]}")
+        }
+    }
+
+    @Test
+    fun `the size settings do what they say`() {
+        val page = TWO_ROWS.getValue("letters")
+        fun sheet(change: GeometryPreferences.() -> GeometryPreferences) = HullGeometry.place(page, HullSizes.of(SAMS.change(), 1440.0))!!.sheet
+        val now = sheet { this }
+        assertEquals(75f, now.letter)
+        assertEquals(41.25f, now.spaceBottom - now.spaceTop, 0.01f)
+        // The same height as the one-row board Sam had before, give or take a twentieth.
+        assertEquals(340f, now.bottom - HullGeometry.KEYS_TOP, 17f)
+        assertEquals(90f, sheet { copy(alphaRowHeightPercent = 120) }.letter)
+        assertTrue(sheet { copy(utilityRowHeightPercent = 75) }.let { it.docks[1].start - it.docks[0].start } > 50f)
+        assertTrue(sheet { copy(utilityGapWithinPx = 30.0) }.docks[1].start > now.docks[1].start + 10)
+        assertTrue(sheet { copy(primaryActionGapAbovePx = 60.0) }.spaceTop > now.spaceTop + 10)
+
+        fun spots(change: GeometryPreferences.() -> GeometryPreferences) = HullGeometry.place(page, HullSizes.of(SAMS.change(), 1440.0))!!.spots
+        fun gap(row: Int, a: Int, spots: List<List<HullSpot>>) = spots[row][a + 1].visible.left - spots[row][a].visible.right
+        for ((row, key) in listOf(0 to 3, 3 to 1, 4 to 1)) {
+            assertEquals(2.5f, gap(row, key, spots { this }), 0.05f)
+            assertTrue(gap(row, key, spots { copy(keySpacingHorizontalPx = 18.0) }) > 6f, "row $row")
+        }
+        assertTrue(spots { copy(alphaKeyWidthPercent = 90) }[0][3].visible.width < spots { this }[0][3].visible.width - 3)
+        // One key made wider by itself: its neighbours make room, and the row still fills the board.
+        val wide = HullGeometry.place(page, HullSizes.of(SAMS, 1440.0)) { row, index -> if (row == 5 && index == 1) 1.5f else 1f }!!.spots[5]
+        assertTrue(wide[1].touch.width > spots { this }[5][1].touch.width + 10)
+        assertEquals(HullGeometry.WIDTH, wide.last().touch.right, 0.01f)
+    }
+
+    @Test
+    fun `two rows put every sign where Sam's thumbs knew it`() {
+        for (isTerminal in listOf(false, true)) {
+            val page = TWO_ROWS.getValue(if (isTerminal) "letters in a terminal" else "letters")
+            val plan = HullGeometry.place(page, HullSizes.of(SAMS, 1440.0))!!
+            fun at(id: Int) = plan.spots.flatten()[page.flatten().indexOf(id)].touch
+            // Where 5, 50 and 95 of 100 of the recorded taps end, see the test for one row; the dash and the colon by their columns.
+            val taps = mapOf(
+                ',' to listOf(90f, 105f, 122f), '.' to listOf(362f, 376f, 390f), '\'' to listOf(384f, 395f, 406f),
+                '/' to listOf(330f, 343f, 358f), '@' to listOf(122f, 133f, 142f), '-' to listOf(330f, 344f, 358f), ':' to listOf(118f, 132f, 146f),
+            )
+            for ((sign, places) in taps) for (x in places) assertTrue(x >= at(sign.code).left && x < at(sign.code).right, "$sign at $x")
+            // The dash is above the slash, the colon above @, the quote above Paste and under the full stop.
+            for ((above, below) in listOf('-'.code to '/'.code, ':'.code to '@'.code, '\''.code to KeyCode.CLIPBOARD_PASTE)) {
+                assertEquals(at(above).left, at(below).left)
+                assertTrue(at(above).bottom <= at(below).top)
             }
+            assertEquals(HullGeometry.WIDTH / 2, at(KeyCode.ARROW_LEFT).right)
+            assertEquals(if (isTerminal) '|'.code else '?'.code, page[4].last())
+            assertEquals(isTerminal, KeyCode.TMUX_PREFIX in page.flatten())
         }
     }
 
@@ -114,6 +204,19 @@ class HullTest {
     }
 
     @Test
+    fun `no shape has a key under the space bar that can delete, select or replace text`() {
+        val unsafe = setOf(KeyCode.CLIPBOARD_PASTE, KeyCode.DELETE, KeyCode.CLIPBOARD_SELECT_ALL, KeyCode.CLIPBOARD_CUT, KeyCode.UNDO, KeyCode.CTRL)
+        forEveryBoard { name, page, plan ->
+            if ("letters" !in name) return@forEveryBoard
+            val space = plan.spots.flatten()[page.flatten().indexOf(KeyCode.SPACE)].touch
+            val below = plan.spots.getOrNull(plan.dockRow) ?: return@forEveryBoard
+            // What a thumb hits that comes down too low; the ends of the space bar are out of its way.
+            val near = below.filterIndexed { i, key -> page[plan.dockRow][i] in unsafe && key.touch.left < space.right - 12 && key.touch.right > space.left }
+            assertTrue(near.isEmpty(), name)
+        }
+    }
+
+    @Test
     fun `nothing under the space bar can delete, select or replace text`() {
         val safe = setOf(
             '/'.code, '@'.code, ':'.code, '-'.code, KeyCode.VIEW_SYMBOLS, KeyCode.VIEW_CHARACTERS, KeyCode.ARROW_LEFT,
@@ -122,7 +225,7 @@ class HullTest {
         for ((name, page) in PAGES) {
             // The number pad shortens the space bar, but a thumb still aims for where it was.
             val space = spotOf(PAGES.getValue("letters"), KeyCode.SPACE)
-            HullGeometry.place(page)!!.last().forEachIndexed { i, spot ->
+            HullGeometry.place(page)!!.spots.last().forEachIndexed { i, spot ->
                 val isUnder = spot.touch.left < space.right && spot.touch.right > space.left
                 if (page.last()[i] != 0 && isUnder) assertTrue(page.last()[i] in safe, "$name: ${page.last()[i]}")
             }
@@ -144,7 +247,7 @@ class HullTest {
     fun `the dock's signs, paste and CTRL stay where they are on every page`() {
         val fixed = "/@:-'".map { it.code } + listOf(KeyCode.CLIPBOARD_PASTE, KeyCode.CTRL, KeyCode.ARROW_LEFT)
         for (id in fixed) {
-            val places = PAGES.values.map { page -> HullGeometry.place(page)!!.last()[page.last().indexOf(id)].touch }
+            val places = PAGES.values.map { page -> HullGeometry.place(page)!!.spots.last()[page.last().indexOf(id)].touch }
             assertEquals(1, places.toSet().size, "$id moves")
         }
     }
@@ -197,7 +300,7 @@ class HullTest {
         assertNull(HullHints.plain('b'))
         assertNull(HullHints.shifted('l'))
 
-        val held = (('a'..'z') + listOf(',', '\'', '.', '-')).flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
+        val held = (('a'..'z') + listOf(',', '\'', '.', '-', '?', '|')).flatMap { listOfNotNull(HullHints.plain(it), HullHints.shifted(it)) }
         val shown = PAGES.values.flatten().flatten().filter { it > 32 }.map { it.toChar() }
         val ascii = ('!'..'~').filter { !it.isLetter() }
         assertEquals(emptyList(), ascii - held.toSet() - shown.toSet())
@@ -370,9 +473,9 @@ class HullTest {
     fun `a glitch covers the board and leaves letters, digits and signs readable`() {
         val readable = listOf(54f..68f, 72f..118f, 133f..146f, 148f..193f, 208f..221f, 223f..264f, 284f..333f)
         for (seed in 1..20) {
-            val tears = HullGlitch.tears(seed, HullGeometry.KEYS_TOP, HullGeometry.BOTTOM)
+            val tears = HullGlitch.tears(seed, HullGeometry.KEYS_TOP, HullGeometry.SCENE_BOTTOM)
             assertEquals(HullGeometry.KEYS_TOP, tears.first().top)
-            assertEquals(HullGeometry.BOTTOM, tears.last().bottom)
+            assertEquals(HullGeometry.SCENE_BOTTOM, tears.last().bottom)
             tears.zipWithNext { a, b -> assertEquals(a.bottom, b.top) }
             for (tear in tears) {
                 val cutsText = readable.any { tear.top < it.endInclusive && tear.bottom > it.start }
