@@ -267,6 +267,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             input = currentWordRaw,
             isWord = ::isKnownWord,
             hasBigram = { left, right -> BigramTable.get()?.hasHit(left, right) == true },
+        ) ?: WordSegmentation.findFromHabit(
+            input = currentWordRaw,
+            isWord = ::isKnownWord,
+            useCount = PersonalLexicon::count,
         )
         if (segmented != null &&
             !dev.patrickgold.florisboard.ime.nlp.PersonalPreferences.isProtectedFromAutocorrect(currentWordRaw)

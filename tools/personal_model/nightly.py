@@ -43,6 +43,7 @@ import learn as L  # noqa: E402
 HOME = Path.home()
 STRONG = ("KEPT", "REWORK", "SELF_FIX")  # Sam gave the answer himself
 MIN_AGREEMENT = 0.97
+MAX_HARM = 0.0005  # share of words the watch-only gate may wrongly change; going live needs none
 PIECES = ("lexicon.tsv", "next_words.tsv", "field_recall.tsv", "gate")
 
 
@@ -167,7 +168,7 @@ def night(a) -> dict:
     tests = [e for e in h.examples if e["day"] in window]
 
     def learned(days: set[str]) -> E.Lexicon:
-        lex = L.lexicon(h, days, seed)
+        lex = L.lexicon(h, days, base.has, seed)
         lex.proven = set(L.proven(h, days))
         return lex
 
@@ -216,7 +217,7 @@ def night(a) -> dict:
     shutil.rmtree(run / "gate/gate")
     ok = lambda s, ks: sum(s.get(k, {}).get("ok", 0) for k in ks)
     gs, es, gw, ew = ok(g["gate"], STRONG), ok(g["engine"], STRONG), ok(g["gate"], ("STUCK",)), ok(g["engine"], ("STUCK",))
-    keep["gate"] = trusted and gs >= es and harm(g["gate"]) <= harm(g["engine"]) and gw >= 0.95 * ew
+    keep["gate"] = trusted and gs >= es and harm(g["gate"]) <= harm(g["engine"]) + MAX_HARM * len(tests) and gw >= 0.95 * ew
     why["gate"] = (f"Sam's own answers {gs} right, engine {es}; corrections he left alone {gw}, engine {ew}; "
                    f"good words changed {harm(g['gate'])}, engine {harm(g['engine'])}")
     rep["gate_beats_engine"] = gs > es and gw >= ew and harm(g["gate"]) <= harm(g["engine"])

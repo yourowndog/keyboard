@@ -306,7 +306,8 @@ def main():
     a = ap.parse_args()
     a.build_id = json.loads((a.dataset / 'DATASET.json').read_text()).get('build_id')
     h = L.History(a.dataset)
-    run(h, E.Base(REPO), lambda days: L.lexicon(h, days), a.out, a)
+    base = E.Base(REPO)
+    run(h, base, lambda days: L.lexicon(h, days, base.has), a.out, a)
 
 
 if __name__ == '__main__':

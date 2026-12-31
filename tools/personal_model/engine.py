@@ -206,14 +206,11 @@ class Lexicon:
 class Engine:
     """One arm: the shipped tables plus one set of personal assets."""
 
-    def __init__(self, base: Base, bigrams=None, lexicon: Lexicon | None = None, bias=None, habits=None, habitual=True):
+    def __init__(self, base: Base, bigrams=None, lexicon: Lexicon | None = None):
         self.b = base
         self.bi = base.bigrams if bigrams is None else bigrams
         self.mx = {p: max(r.values()) for p, r in self.bi.items() if r}
         self.lex = lexicon or Lexicon()
-        self.bias = bias or {}
-        self.habits = habits or {}
-        self.habitual = habitual
 
     # -- scoring
     def bigram_bonus(self, prev, w) -> float | None:
@@ -227,8 +224,7 @@ class Engine:
         if tap is None or tap[1] is None:
             return min(2.0, math.hypot(a[0] - b[0], a[1] - b[1]))
         x, y = a[0] + tap[1], a[1] + tap[2]
-        ta, tb = self.bias.get(typed, (0.0, 0.0)), self.bias.get(want, (0.0, 0.0))
-        d = math.hypot(x - b[0] - tb[0], y - b[1] - tb[1]) - math.hypot(x - a[0] - ta[0], y - a[1] - ta[1])
+        d = math.hypot(x - b[0], y - b[1]) - math.hypot(x - a[0], y - a[1])
         return min(2.0, max(0.1, d))
 
     def spatial(self, t: str, c: str, taps=None) -> float:
@@ -267,9 +263,6 @@ class Engine:
                 s -= 10.0
         if dist == 0 and self.spatial(t, c) == 0:
             s -= 100.0
-        habit = self.habits.get((t, c))
-        if habit:
-            s -= habit
         return s - f * 0.1
 
     # -- the pipeline
@@ -294,7 +287,7 @@ class Engine:
                 found.add(f"{l} {r}")
         if found:
             return found.pop() if len(found) == 1 else None
-        return self.habitual_split(t) if self.habitual else None
+        return self.habitual_split(t)
 
     def habitual_split(self, t: str) -> str | None:
         """WordSegmentation.findFromHabit: both halves are words Sam uses all the time."""
