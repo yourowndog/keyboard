@@ -338,6 +338,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         // immediately after the candidate commit.
         val afterCandidateSpace = lastCommitAppendedSpace
         lastCommitAppendedSpace = false
+        if (autoCorrectUndoState?.survivesTypingAt(activeContent.selection.start) == false) {
+            autoCorrectUndoState = null
+        }
 
         // iOS/Gboard behavior: if we're typing punctuation and there's a trailing space,
         // delete the space. This makes "word " + "." = "word." instead of "word ."
@@ -679,7 +682,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 }
                 if (original.isNotEmpty() && text != original) {
                     // Track the word WITHOUT the space for the undo state, so our "trailing match" logic handles the space.
-                    autoCorrectUndoState = AbstractEditorInstance.AutoCorrectUndoState(text, original)
+                    autoCorrectUndoState = AbstractEditorInstance.AutoCorrectUndoState(
+                        correctedText = text,
+                        originalText = original,
+                        correctedEnd = content.composing.start + text.length,
+                    )
                     // Mark as logged so the word-boundary flush doesn't log it again
                     lastLoggedAutoCorrect = autoCorrectUndoState
                     // Log accepted autocorrect for harvest
@@ -1091,30 +1098,15 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val state = autoCorrectUndoState ?: return false
         val content = activeContent
         if (content.selection.isSelectionMode) return false
-        val corrected = state.correctedText
         val before = content.textBeforeSelection
-        
-        // Check if we are at the end of the corrected word
-        val isExactMatch = before.endsWith(corrected)
-        
-        // Check if we are at the corrected word + 1 char (e.g. space)
-        // This allows "win " -> Backspace -> "wint " (restores word AND keeps space)
-        val isTrailingMatch = before.length > corrected.length && 
-                              before.endsWith(corrected) == false && 
-                              before.dropLast(1).endsWith(corrected)
+        val matchLen = state.undoLength(before, content.selection.start) ?: return false
+        // "win " -> backspace -> "wint ": put back the exact separator that followed the word.
+        val textToRestore = state.originalText + before.takeLast(matchLen - state.correctedText.length)
 
-        if (!isExactMatch && !isTrailingMatch) {
-             return false
-        }
-        
-        val matchLen = if (isExactMatch) corrected.length else corrected.length + 1
-        // If we are reverting a trailing match (word + space), we must restore the space too.
-        // We grab the trailing char from 'before' to ensure we restore the exact separator used.
-        val textToRestore = if (isExactMatch) state.originalText else state.originalText + before.takeLast(1)
-        
         val ic = currentInputConnection() ?: return false
         val newTextBefore = before.dropLast(matchLen) + textToRestore
-        val newSelection = EditorRange.cursor(newTextBefore.length)
+        // An editor position, not a length: the text before the cursor is only a window onto the field.
+        val newSelection = EditorRange.cursor(content.selection.start - matchLen + textToRestore.length)
         runBlocking {
             ic.beginBatchEdit()
             ic.finishComposingText()
