@@ -829,6 +829,7 @@ class KeyboardManager(
     fun commitCandidate(
         candidate: SuggestionCandidate,
         harvestRoute: String = HarvestRoute.AUTO_APPLIED,
+        appendSpace: Boolean = true,
     ) {
         val committed = when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
@@ -847,6 +848,7 @@ class KeyboardManager(
                 } else {
                     null
                 },
+                appendSpace = appendSpace,
             )
         }
         if (committed) {
@@ -1586,7 +1588,10 @@ class KeyboardManager(
                             } else {
                                 val isNumber = text.isNotEmpty() && text.all { it.isDigit() }
                                 if (!UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0)) && !isNumber) {
-                                    nlpManager.getAutoCommitCandidate()?.let { commitCandidate(it) }
+                                    // The symbol goes right after the word, as it was typed.
+                                    nlpManager.getAutoCommitCandidate()?.let {
+                                        commitCandidate(it, appendSpace = false)
+                                    }
                                 }
                                 editorInstance.commitChar(text)
                             }

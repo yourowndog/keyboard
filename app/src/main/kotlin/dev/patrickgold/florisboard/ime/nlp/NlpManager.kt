@@ -356,7 +356,13 @@ class NlpManager(context: Context) {
                         maxCandidateCount = 8,
                         allowPossiblyOffensive = !prefs.suggestion.blockPossiblyOffensive.get(),
                         isPrivateSession = keyboardManager.activeState.isIncognitoMode,
-                    ).offerOnlyUnlessAutoCorrecting()
+                    ).let { list ->
+                        // The user just took a correction of this very word back. Still offer the
+                        // alternatives, but do not apply one again.
+                        val isRestored = editorInstance.restoredWord
+                            ?.isAt(content.composingText, content.composing.start) == true
+                        if (isRestored) withoutAutoCommit(list) else list
+                    }.offerOnlyUnlessAutoCorrecting()
                 }
             }
             // Generate phrase predictions when user just hit space (blank composing text)
@@ -475,6 +481,10 @@ class NlpManager(context: Context) {
             .map { RecallCandidate(text = it.entry, replaceLength = it.replaceLength) }
     }
 
+    private fun withoutAutoCommit(list: List<SuggestionCandidate>): List<SuggestionCandidate> = list.map {
+        if (it is WordSuggestionCandidate) it.copy(isEligibleForAutoCommit = false) else it
+    }
+
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {
         suggestionFence.suggestDirectly(suggestions, editorInstance.currentSessionGeneration())
         scope.launch { assembleCandidates() }
@@ -493,8 +503,7 @@ class NlpManager(context: Context) {
     private fun List<SuggestionCandidate>.offerOnlyUnlessAutoCorrecting(): List<SuggestionCandidate> {
         if (prefs.correction.autoCorrect.get()) return this
         val (fixes, others) = partition { it.isEligibleForAutoCommit }
-        return (others.take(1) + fixes + others.drop(1))
-            .map { if (it is WordSuggestionCandidate) it.copy(isEligibleForAutoCommit = false) else it }
+        return withoutAutoCommit(others.take(1) + fixes + others.drop(1))
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {

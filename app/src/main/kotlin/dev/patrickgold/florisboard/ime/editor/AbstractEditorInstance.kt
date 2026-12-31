@@ -145,6 +145,11 @@ abstract class AbstractEditorInstance(context: Context) {
         get() = LastCommitPosition(_lastCommitPosition)
     protected var autoCorrectUndoState: AutoCorrectUndoState? = null
 
+    /** The word the last undo put back. Autocorrect leaves it alone, see [RestoredWord]. */
+    @Volatile
+    var restoredWord: RestoredWord? = null
+        protected set
+
     fun expectedContent(): EditorContent? {
         return runBlocking { expectedContentQueue.peekNewestOrNull() }
     }
@@ -278,6 +283,7 @@ abstract class AbstractEditorInstance(context: Context) {
         runBlocking { expectedContentQueue.clear() }
         _lastCommitPosition.reset()
         autoCorrectUndoState = null
+        restoredWord = null
     }
 
     // ---------------------------------------------------------------------------------------
@@ -1101,5 +1107,19 @@ abstract class AbstractEditorInstance(context: Context) {
 
         /** Typing in front of the end of the corrected word replaces it, so there is nothing to undo. */
         fun survivesTypingAt(cursor: Int): Boolean = correctedEnd < 0 || cursor >= correctedEnd
+
+        /** The word an undo puts back; it starts where the corrected word started. */
+        fun restoredWord() = RestoredWord(originalText, start = correctedEnd - correctedText.length)
+    }
+
+    /**
+     * A typed word that an undo put back, at its editor position. Backspacing to the end of it makes
+     * it the composing word again, and without this the next punctuation key or space would apply
+     * the correction that was just refused. It covers this one word in this one field: nothing is
+     * learned, and the same letters typed elsewhere are corrected as usual.
+     */
+    data class RestoredWord(val text: String, val start: Int) {
+        fun isAt(composingText: String, composingStart: Int): Boolean =
+            composingStart == start && composingText == text
     }
 }
