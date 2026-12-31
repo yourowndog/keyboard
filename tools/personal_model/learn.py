@@ -179,7 +179,7 @@ def lexicon(h: History, days: set[str], seed: Lexicon | None = None) -> Lexicon:
 
 
 def proven(h: History, days: set[str], min_kept: int = 2, min_days: int = 2) -> dict[str, tuple[int, int]]:
-    """Words Sam keeps getting back from autocorrect: undone and then left alone, on two days or more.
+    """Words Sam keeps getting back from autocorrect: undone and then left alone, on two days or more, and clearly more often than it was a slip.
 
     The lexicon's rival test cannot tell `ur` from a slip for `it`, because `it` is so common.
     What Sam does next can: after a real slip he rewrites the word, after `ur` he types on.
@@ -201,7 +201,7 @@ def proven(h: History, days: set[str], min_kept: int = 2, min_days: int = 2) -> 
         if day in days:
             slip[typed] += 1
     return {w: (n, slip[w]) for w, n in kept.items()
-            if n >= min_kept and len(kept_days[w]) >= min_days and n > slip[w]}
+            if n >= min_kept and len(kept_days[w]) >= min_days and n > 1.5 * slip[w]}
 
 
 def bigrams(h: History, days: set[str], shipped: dict, is_word, min_count: int = 2, typed_only: bool = False) -> dict:
