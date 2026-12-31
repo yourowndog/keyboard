@@ -18,16 +18,22 @@ package dev.patrickgold.florisboard.app.console
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -55,27 +61,43 @@ object MoreSettingsState {
  */
 @Composable
 fun PreferenceUiScope<FlorisPreferenceModel>.MoreSettings(content: PreferenceUiContent<FlorisPreferenceModel>) {
-    var open by rememberSaveable { mutableStateOf(MoreSettingsState.consume()) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { open = !open }
-            .padding(horizontal = 16.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringRes(if (open) R.string.settings__more__hide else R.string.settings__more__show).uppercase(),
-            color = Lcars.Cyan,
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Text(
-            text = if (open) "–" else "+",
-            color = Lcars.Cyan,
-            style = MaterialTheme.typography.titleMedium,
-        )
+    val fromSearch = remember { MoreSettingsState.consume() }
+    var open by rememberSaveable { mutableStateOf(fromSearch) }
+    // Unfolding happens at the foot of the page, so without this it looks as if nothing did.
+    var reveal by remember { mutableStateOf(fromSearch) }
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(reveal) {
+        if (reveal) {
+            repeat(2) { withFrameNanos { } }
+            requester.bringIntoView()
+            reveal = false
+        }
     }
-    if (open) {
-        content(this)
+    Column(modifier = Modifier.bringIntoViewRequester(requester)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    open = !open
+                    reveal = open
+                }
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringRes(if (open) R.string.settings__more__hide else R.string.settings__more__show).uppercase(),
+                color = Lcars.Cyan,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                text = if (open) "–" else "+",
+                color = Lcars.Cyan,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        if (open) {
+            content(this@MoreSettings)
+        }
     }
 }
