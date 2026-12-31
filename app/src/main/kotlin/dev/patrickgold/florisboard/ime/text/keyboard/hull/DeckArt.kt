@@ -49,9 +49,9 @@ internal object DeckPaint {
 
     /** What is cut into the space bar. */
     val CUT = Color(0xFF262B36)
-    val STATUS = Color(0xFF2E3542)
+    val STATUS = Color(0xFF272D39)
     val GRILLE = Color(0xFF222833)
-    val HOLE = Color(0xFF263844)
+    val HOLE = Color(0xFF2A414D)
     val HOLE_LIT = Color(0xFF2B6F8D)
 
     /** The arrows' panel. */
@@ -125,7 +125,7 @@ internal class DeckArt(
         const val COLUMNS = 29
         const val AT_REST = 18
         const val HOLES = 7
-        val BRIGHTNESS = floatArrayOf(0.12f, 0.5f, 0.92f, 1f, 0.92f, 0.5f, 0.12f)
+        val BRIGHTNESS = floatArrayOf(0.1f, 0.38f, 0.82f, 1f, 0.82f, 0.38f, 0.1f)
 
         const val DELETE_DOTS = 19
         const val DELETE_TOP_DOTS = 10
@@ -286,7 +286,7 @@ internal class DeckArt(
                 sideLight(b)
             }
             KeyCode.DELETE -> delete(b, isPressed)
-            KeyCode.TAB -> stroke(around("M-8.85 .4H8M3.4 -4.6L8.4 .4L3.4 5.4M10.1 -5.3V6.1"), DeckPaint.INK, 1.5f)
+            KeyCode.TAB -> stroke(around("M-8.85 .4H6.4M1.7 -4.6L6.7 .4L1.7 5.4M9.5 -5.3V6.1"), DeckPaint.INK, 1.5f)
             KeyCode.ENTER -> enter(cap, fit)
             KeyCode.SPACE -> space(b, now, isPressed)
             KeyCode.TMUX_PREFIX -> word("MOD")
@@ -295,9 +295,9 @@ internal class DeckArt(
                 topLight(b)
             }
             KeyCode.CLIPBOARD_PASTE -> {
-                stroke(around("M-3.25 -5.1H-6.85A.7 .7 0 0 0 -7.55 -4.4V8A.7 .7 0 0 0 -6.85 8.7H6.65A.7 .7 0 0 0 7.35 8V-4.4A.7 .7 0 0 0 6.65 -5.1H2.95"), DeckPaint.SIGN, 1.6f)
-                fill(around("M-4.55 -6.6H-2.25A2.3 2.3 0 0 1 2.05 -6.6H4.35V-3H-4.55Z"), DeckPaint.SIGN)
-                fill(around("M-.9 -7.4A.8 .8 0 1 0 .7 -7.4A.8 .8 0 1 0 -.9 -7.4Z"), if (isPressed) DeckPaint.pressed(cap.color) else cap.color)
+                stroke(around("M-6.35 -7.35H6.15A1.2 1.2 0 0 1 7.35 -6.15V7.15A1.2 1.2 0 0 1 6.15 8.35H-6.35A1.2 1.2 0 0 1 -7.55 7.15V-6.15A1.2 1.2 0 0 1 -6.35 -7.35Z"), DeckPaint.SIGN, 1.6f)
+                fill(around("M-4.55 -8H-2.6A2.6 2.6 0 0 1 2.4 -8H4.35V-3.7H-4.55Z"), DeckPaint.SIGN)
+                fill(around("M-1.05 -7.45A.95 .95 0 1 0 .85 -7.45A.95 .95 0 1 0 -1.05 -7.45Z"), if (isPressed) DeckPaint.pressed(cap.color) else cap.color)
             }
             else -> arrow(cap, isPressed)
         }
@@ -446,6 +446,11 @@ internal class DeckArt(
         val rest = (AT_REST + BoardMotion.rhythm / SPACE_DOT_COUNT * (COLUMNS - AT_REST)) * share
         val filled = deleteSwipeLitDots(delete) / SPACE_DOT_COUNT.toFloat() * columns
         val at = Math.floorMod(columns / 2 + travel, columns)
+        // What the lit ones shed around them.
+        if (delete == 0 && travel == 0) for (half in listOf(5.2f, 3.6f)) {
+            val middle = b.top + 35.6f * f
+            box(b.left + 16f, middle - half * f, b.left + 11.3f + 4.58f * rest, middle + half * f, DeckPaint.CYAN.copy(alpha = 0.07f))
+        }
         for (r in 0 until HOLES) {
             val y = b.top + (26.3f + 9.3f + (r - HOLES / 2) * 1.69f) * f
             for (i in 0 until columns) {
@@ -456,7 +461,7 @@ internal class DeckArt(
                     else -> i < rest
                 }
                 // At rest the light grows from the left.
-                val swell = if (delete > 0 || travel != 0) 1f else min(1f, 0.4f + i / 7f * 0.6f)
+                val swell = if (delete > 0 || travel != 0) 1f else min(1f, 0.35f + i / 11f * 0.65f)
                 val color = if (isLit) lerp(DeckPaint.HOLE_LIT, if (delete > 0) DeckPaint.CORAL else Color(0xFF4CCBFA), BRIGHTNESS[r] * swell)
                 else lerp(DeckPaint.GRILLE, DeckPaint.HOLE, (1.15f - i / columns.toFloat()).coerceAtMost(1f))
                 dot(x, y, 0.92f * min(1f, f), if (isLit && BRIGHTNESS[r] < 0.2f) color.copy(alpha = 0.55f) else color)
@@ -468,7 +473,7 @@ internal class DeckArt(
     private fun HullPen.word(status: SpaceStatus, right: Float, baseline: Float, k: Float) {
         val size = STATUS_SIZE * k
         val widths = status.label.map { widthOf(it.toString(), size, Face.DIGIT) }
-        val gap = 1.9f * k
+        val gap = 2.1f * k
         val left = right - widths.sum() - gap * (widths.size - 1)
         val block = when (status.tone) {
             SpaceStatus.Tone.MODIFIER -> DeckPaint.CYAN
@@ -516,7 +521,7 @@ internal class DeckArt(
             "-" -> fill(at("M-3 -.1H3.1V2.1H-3Z"), color)
             "'" -> fill(at("M-1.3 -8H1.2V-2.3H-1.3Z"), color)
             "/" -> fill(at("M1.8 -8.2H4.3L-1.5 8.8H-4Z"), color)
-            "@" -> text(x, y + 2.4f * k, 21.6f * k, label, color, Anchor.MIDDLE)
+            "@" -> text(x, y + 7.4f * k, 21.6f * k, label, color, Anchor.MIDDLE)
             else -> text(x, y + 7f * k, 21.6f * k, label, color, Anchor.MIDDLE)
         }
     }
@@ -568,4 +573,4 @@ internal class DeckArt(
 
 /** What the space bar says while there is nothing else to say, as in the picture. */
 private val AT_EASE = SpaceStatus("SECURE", SpaceStatus.Tone.CONTEXT)
-private const val STATUS_SIZE = 13.7f
+private const val STATUS_SIZE = 13.9f
