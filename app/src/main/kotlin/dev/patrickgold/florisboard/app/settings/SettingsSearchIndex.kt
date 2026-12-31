@@ -117,7 +117,7 @@ object SettingsSearchIndex {
         }
         // Size and spacing
         page(R.string.settings__layout__title, Routes.Settings.KeyboardGeometry) {
-            on(R.string.settings__keyboard_geometry__title, "geometry, bigger, smaller, gap")
+            on(R.string.settings__keyboard_geometry__title, "geometry, height, width, bigger, smaller, gap")
             on(R.string.pref__keyboard__height_factor__label, "size, taller, shorter, bigger")
             on(R.string.pref__keyboard__key_spacing__label, "gap, tighter, wider")
             on(R.string.pref__keyboard__alpha_row_height__label, "size, taller, alpha")
@@ -244,7 +244,7 @@ object SettingsSearchIndex {
         page(R.string.settings__sound_touch__title, Routes.Settings.InputFeedback) {
             on(R.string.pref__input_feedback__audio_enabled__label, "sound, click, audio, beep, mute, silent")
             on(R.string.pref__input_feedback__audio_volume__label, "sound, loud, quiet, audio")
-            on(R.string.pref__input_feedback__haptic_enabled__label, "haptic, buzz, feel")
+            on(R.string.pref__input_feedback__haptic_enabled__label, "vibration, haptic, buzz, feel")
             on(
                 R.string.pref__input_feedback__haptic_vibration_mode__label,
                 "haptic, buzz",
