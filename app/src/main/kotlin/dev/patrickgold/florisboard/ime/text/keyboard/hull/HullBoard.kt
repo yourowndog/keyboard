@@ -517,7 +517,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val arrowsMiddle = (raisedTop + (sheet.docks.lastOrNull()?.endInclusive ?: sheet.bottom)) / 2
     private val cursorBar = if (!hasArrows) null else
         paths.svg("M${CURSOR - 1.5f} ${raisedTop + 5}H${CURSOR + 1.5f}V${sheet.bottom}H${CURSOR - 1.5f}Z")
-    private val arrowSize = if (sheet.isDouble) 1.35f else minOf(1f, sheet.sizes.dock / 44f)
+    private val arrowSize = if (sheet.isDouble) 1.2f else minOf(1f, sheet.sizes.dock / 44f)
     private val arrowLeft = paths.pinned("M197.5 365L214.5 351H220.5V379H214.5ZM224 351H228V379H224Z", 212.75f, 365f, arrowX(KeyCode.ARROW_LEFT), arrowsMiddle, arrowSize)
     private val arrowRight = paths.pinned("M277.5 365L260.5 351H254.5V379H260.5ZM247 351H251V379H247Z", 262.25f, 365f, arrowX(KeyCode.ARROW_RIGHT), arrowsMiddle, arrowSize)
 
@@ -635,8 +635,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 ?.let { text(x, top + 18f, 15f, it, paint.side, Anchor.MIDDLE) }
             return
         }
-        cap.key.hintedLabel?.let {
-            val second = cap.secondHint
+        // Under a number row the digits would stand twice, one right below the other. Holding still types them.
+        cap.key.hintedLabel?.takeUnless { isTop && plan.hasNumbers }?.let {
+            // The cells of two rows are lower: the dash and both of its hints would be three bars in a heap.
+            val second = cap.secondHint.takeUnless { cap.row >= dockRow && sheet.isDouble }
             val isDock = cap.row >= dockRow
             val y = if (isDock) cap.spot.visible.top + (if (sheet.isDouble) 9.5f else 8.5f) else top + if (isTop) 10f else 12f
             val at = when {
@@ -679,7 +681,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
     /** A dock sign makes room for the hints beside it: on one side, or on both. */
     private fun signX(cap: HullCap) =
-        cap.spot.visible.centerX - if (sheet.isDouble && isLetters && cap.key.hintedLabel != null && cap.secondHint == null) 4f else 0f
+        cap.spot.visible.centerX - if (sheet.isDouble && isLetters && cap.key.hintedLabel != null) 4f else 0f
 
     /** The comma or the full stop beside the space bar. */
     private fun HullPen.mark(cap: HullCap, color: Color) {
@@ -691,9 +693,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         }
     }
 
-    /** The dash stands lower, or it would make an = with the _ over it. */
+    /** In a dock of one row the dash stands lower, or it would make an = with the _ over it. */
     private fun dockMiddle(cap: HullCap) =
-        cellMiddle(cap) + (if (cap.id == '-'.code) 6f else if (sheet.isDouble && isLetters && cap.key.hintedLabel != null) 1.5f else 0f) * fit(cap)
+        cellMiddle(cap) + (if (sheet.isDouble) (if (isLetters && cap.key.hintedLabel != null) 1.5f else 0f) else if (cap.id == '-'.code) 6f else 0f) * fit(cap)
 
     /** On the pad, ! and ( keep clear of the frame, and ? stands under the signs above it. */
     private fun padShift(cap: HullCap) = when {
@@ -783,8 +785,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         // Keys that stand in the number row or the space row instead of the dock.
         if (cap.row < dockRow && cap.id in STRAYS) {
             val middle = if (cap.row < firstRow) numbersMiddle else spaceMiddle
-            val x = cap.spot.visible.centerX + if (cap.row < firstRow && cap.index == 0) 4f else 0f
-            return squeezed(x, middle + 5.5f, 16f, STRAYS.getValue(cap.id), ink(paint.word), maxWidth = if (cap.index == 0) 24f else 30f, Anchor.MIDDLE)
+            // The two at the ends of the number row are narrower: the frame's thin sides are beside them.
+            val side = if (cap.row >= firstRow) 0 else if (cap.index == 0) 1 else if (cap.index == rows[cap.row].lastIndex) -1 else 0
+            val x = cap.spot.visible.centerX + side * 4f
+            return squeezed(x, middle + 5.5f, 16f, STRAYS.getValue(cap.id), ink(paint.word), maxWidth = if (side != 0) 22f else 30f, Anchor.MIDDLE)
         }
         when (cap.id) {
             KeyCode.SHIFT -> {
@@ -814,7 +818,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
             }
             KeyCode.ESCAPE -> {
                 if (cap.id == inner || cap.id == outer) nestOnTop(now, from = cap.id)
-                word("ESC", labelX(cap), 30f)
+                word("ESC", labelX(cap), 30f, if (cap.id == outer) paint.cornerInk else paint.word)
             }
             KeyCode.CTRL -> squeezed(
                 cap.spot.visible.centerX, cellMiddle(cap) + 5.5f, if (cap.spot.visible.width > 40) 18f * fit(cap) else 16f,
