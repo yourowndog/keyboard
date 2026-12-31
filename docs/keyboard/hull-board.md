@@ -128,6 +128,10 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   `!`, which is where Sam's thumb went for both on the classic board. The dash gives `~`, slid left `_`. The hints
   on the key stand in the order of the slide.
 - **Marks.** Left of the space bar the comma (hold for `;`), right of it the full stop.
+- **Dock of two rows** (`isLow`, `BAND_GAP`): drawn after the dock at the foot of Sam's launcher, a dark band over a light one, both turning
+  the same corner. Each band is one piece: hairlines between its keys, a wide gap between the bands. The upper band ends in round
+  corners on the right; CTRL stands in a window cut out of the lower one, like the launcher's REC. The arrows are a step
+  over both bands. Its dash shows only the `~`; sliding left while holding still gives `_`.
 - **Dock of one row:** 123, Emoji, `@`, `:`, left, right, `-`, `/`, `'` (hold for `"`), Paste, CTRL. Holding Emoji or Paste opens the
   clipboard. Paste is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123 and ESC takes
   Emoji's place. Elsewhere hold Shift and slide it left for Escape.

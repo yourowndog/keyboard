@@ -358,13 +358,11 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     /** The lower of two rows, a band in the paint of the corner. */
     private fun isLow(row: Int) = sheet.isDouble && row == dockRow + 1
 
-    /** A line scored into the lower band along its edge. It leaves the corner in the band's own turn and stops at the arrows. */
+    /** A line scored into the outer band where it turns, up to the end of its first key. */
     private val bandScore = if (!sheet.isDouble) null else {
         val y = sheet.bottom - 5.5f
-        val ends = listOf(KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT).map { id ->
-            rows.withIndex().firstOrNull { id in it.value }?.let { plan.spots[it.index][it.value.indexOf(id)].touch }
-        }
-        paths.svg("M14 ${sheet.bottom}A4 4 0 0 1 18 ${y}H${ends[0]?.left ?: 0f}M${ends[1]?.right ?: WIDTH} ${y}H$WIDTH")
+        val first = plan.spots.last().filter { it.touch.width > 0 }.minBy { it.touch.left }
+        paths.svg("M14 ${sheet.bottom}A4 4 0 0 1 18 ${y}H${first.touch.right}")
     }
 
     private fun markX(mark: Char): Float = rows[shiftRow + 1].indexOf(mark.code).let { if (it < 0) 0f else plan.spots[shiftRow + 1][it].touch.centerX }
@@ -819,6 +817,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         }
         if (cap.id == KeyCode.DELETE) bars.forEach { solid(it, color, part) } else if (shape != null) solid(shape, color, part)
         fun ink(rest: Color) = if (isPressed) paint.onInk else if (isOn) paint.latchInk else rest
+        // As large as they are over two rows, they are loud enough in the tone of the words.
+        val arrowInk = if (sheet.isDouble) paint.word else paint.navInk
         fun word(word: String, x: Float, width: Float, rest: Color = paint.word) =
             squeezed(x, cellMiddle(cap) + 6.5f * fit(cap), LABEL * fit(cap), word, ink(rest), maxWidth = width, Anchor.MIDDLE)
         // Keys that stand in the number row or the space row instead of the dock.
@@ -852,7 +852,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                     else -> "ABC"
                 }
                 val room = cap.spot.touch.width - 13
-                val size = (if (room > 50) 30f else 18f) * fit(cap)
+                val size = (if (room <= 50) 18f else if (sheet.isDouble) 26f else 30f) * fit(cap)
                 squeezed(labelX(cap), cellMiddle(cap) + size * 0.33f, size, word, ink(paint.cornerInk), maxWidth = room, Anchor.MIDDLE)
             }
             KeyCode.ESCAPE -> {
@@ -909,8 +909,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 if (word != null) squeezed(436f - sheet.sizes.inset, spaceMiddle + 7, 22f, word, ink(paint.liveInk), maxWidth = 50f, Anchor.MIDDLE)
                 else stroke(enterArrow, ink(paint.liveInk), 3f)
             }
-            KeyCode.ARROW_LEFT -> fill(arrowLeft, ink(paint.navInk))
-            KeyCode.ARROW_RIGHT -> fill(arrowRight, ink(paint.navInk))
+            KeyCode.ARROW_LEFT -> fill(arrowLeft, ink(arrowInk))
+            KeyCode.ARROW_RIGHT -> fill(arrowRight, ink(arrowInk))
         }
     }
 
