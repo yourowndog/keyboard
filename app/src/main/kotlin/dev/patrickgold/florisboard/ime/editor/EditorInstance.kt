@@ -651,6 +651,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
      * Phantom space will be activated if the text is committed.
      *
      * @param candidate The candidate to complete in this editor.
+     * @param appendSpace False when a symbol key triggered the commit and follows directly: "teh-"
+     *  becomes "the-", not "the -".
      *
      * @return True on success, false if an error occurred or the input connection is invalid.
      */
@@ -658,14 +660,15 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         candidate: SuggestionCandidate,
         harvestRoute: String = HarvestRoute.AUTO_APPLIED,
         barIndex: Int? = null,
+        appendSpace: Boolean = true,
     ): Boolean {
         val text = candidate.text.toString()
         if (text.isEmpty() || activeInfo.isRawInputEditor) return false
         val content = activeContent
         
         // We append a space to the candidate to match iOS/Gboard behavior (immediate separation).
-        val textWithSpace = "$text$SPACE"
-        lastCommitAppendedSpace = true
+        val textWithSpace = if (appendSpace) "$text$SPACE" else text
+        lastCommitAppendedSpace = appendSpace
 
         return if (content.composing.isValid) {
             val original = content.composingText
@@ -1107,6 +1110,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val newTextBefore = before.dropLast(matchLen) + textToRestore
         // An editor position, not a length: the text before the cursor is only a window onto the field.
         val newSelection = EditorRange.cursor(content.selection.start - matchLen + textToRestore.length)
+        // Set before the text lands, so the suggestions computed for it already know.
+        restoredWord = state.restoredWord()
         runBlocking {
             ic.beginBatchEdit()
             ic.finishComposingText()
