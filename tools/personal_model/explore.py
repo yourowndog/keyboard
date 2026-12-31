@@ -44,7 +44,7 @@ b0=run(E.Engine(base,lexicon=lx)); summ('today',b0)
 lp=L.lexicon(h,tr,seed); pv=L.proven(h,tr); lp.proven=set(pv); print('proven',len(pv),sorted(pv.items(),key=lambda x:-x[1][0])[:70])
 summ('+proven',run(E.Engine(base,lexicon=lp)),b0)
 for mc,ty in((2,False),(3,False),(2,True)):
-    bg=L.bigrams(h,tr,base.bigrams,mc,ty); summ('+bigrams %d %s %d'%(mc,ty,sum(map(len,bg.values()))),run(E.Engine(base,bg,lx)),b0)
+    bg=L.bigrams(h,tr,base.bigrams,lambda w:len(w)==1 and w in 'aiu' or base.has(w) or lx.known(w),mc,ty); bo=run(E.Engine(base,bg,lx)); summ('+bigrams %d %s %d'%(mc,ty,sum(map(len,bg.values()))),bo,b0); print([(e['kind'][:4],e['prev'],e['typed'],e['want'],a,b) for e,a,b in zip(te,b0,bo) if ok(e,a)!=ok(e,b)][:45])
     if mc==2 and not ty: B=bg
 bias=L.tap_bias(h,tr); print(bias); summ('+bias',run(E.Engine(base,lexicon=lx,bias=bias)),b0)
 for wt in(1,2,4):

@@ -73,7 +73,7 @@ class History:
         unclear   anything else
         """
         events = defaultdict(list)
-        applied = {}
+        applied, uid = {}, {}
         with gzip.open(build / "events.jsonl.gz", "rt", encoding="utf-8") as fh:
             for line in fh:
                 if not any(f'"{t}"' in line for t in ("REVERTED", "WORD_SLOT", "AUTO_APPLIED", "WORD_COMMITTED")):
@@ -86,6 +86,7 @@ class History:
                     word = e.get("typed") if t == "REVERTED" else (e.get("word") or e.get("final") or e.get("text"))
                 elif t == "WORD_SLOT":
                     word = (e.get("outcome") or {}).get("final")
+                    uid[(e["_stream"], e.get("slot"))] = e["_uid"]
                 else:
                     word = e.get("typed")
                 events[(e["_stream"], e.get("sess"))].append(
@@ -94,6 +95,7 @@ class History:
         out = []
         for evs in events.values():
             evs.sort(key=lambda x: (x[0], x[1]))
+            slots = any(x[2] == "WORD_SLOT" for x in evs)
             for i, (_ts, _id, t, word, rejected, day, undoes, _slot, stream) in enumerate(evs):
                 if t != "REVERTED":
                     continue
@@ -110,21 +112,22 @@ class History:
                         fate = "kept"
                     elif new and osa(typed, new) <= 2:
                         fate, want = "reworked", new
+                    elif new and not slots:
+                        fate = "kept"  # before v4 every word logs only its commit: this is the next word
                 out.append(dict(day=day, typed=typed, bad=bad, fate=fate, want=want,
-                                slot=(stream, applied.get((stream, undoes)))))
+                                uid=uid.get((stream, applied.get((stream, undoes))))))
         return out
 
     def _examples(self, build: Path):
-        undone = {u["slot"]: u for u in self.undos if u["slot"][1]}
+        undone = {u["uid"]: u for u in self.undos if u["uid"]}
         out = []
         for s in rows(build / "typing_slots.jsonl.gz"):
             final = norm(s.get("final"))
             prev = norm((s.get("prev") or [None])[-1])
             buf, attempts = replay(s["keys"])
             typed, route = text(buf), s.get("route")
-            stream = s["uid"].rsplit(":", 1)[0]
             base = dict(day=s["day"], prev=prev, engine=(s.get("gate") or {}))
-            u = undone.get((stream, s.get("slot")))
+            u = undone.get(s["uid"])
             if u or s.get("reverted"):
                 if not u or u["fate"] == "unclear":
                     continue
@@ -193,8 +196,12 @@ def proven(h: History, days: set[str], min_kept: int = 2, min_days: int = 2) -> 
             if n >= min_kept and len(kept_days[w]) >= min_days and n > slip[w]}
 
 
-def bigrams(h: History, days: set[str], shipped: dict, min_count: int = 2, typed_only: bool = False) -> dict:
-    """Word pairs from every day, laid over the shipped table; the larger count wins."""
+def bigrams(h: History, days: set[str], shipped: dict, is_word, min_count: int = 2, typed_only: bool = False) -> dict:
+    """Word pairs from every day, laid over the shipped table; the larger count wins.
+
+    Both halves must be words (`is_word`). A pair ending in a typo that got away would
+    otherwise count as evidence that the typo was meant.
+    """
     fresh = Counter()
     prev = {}
     for d, sess, w, src in h.words:
@@ -207,7 +214,7 @@ def bigrams(h: History, days: set[str], shipped: dict, min_count: int = 2, typed
         prev[sess] = w
     out = {p: dict(r) for p, r in shipped.items()}
     for (p, w), n in fresh.items():
-        if n >= min_count:
+        if n >= min_count and is_word(p) and is_word(w):
             row = out.setdefault(p, {})
             row[w] = max(row.get(w, 0), n)
     return out
