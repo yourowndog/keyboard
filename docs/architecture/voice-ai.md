@@ -188,7 +188,7 @@ the attention broker (`wrist-attention.service`, watch-cockpit
   long-polls the broker for new questions and rechecks open ones every four
   seconds, so one answered on the watch disappears here too.
 - An idle command strip shows who asks and what. While Sam types, MENU reads
-  AGENT instead, so suggestions keep their width; holding it still opens MENU.
+  AGENT instead, so suggestions keep their width; holding it still opens the overflow panel.
   Tapping either opens `AgentAttentionPanel` with the command and the choices.
 - An answer can be undone for five seconds; the broker releases it to the agent
   after six. Silence is never an answer.

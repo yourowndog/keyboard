@@ -44,7 +44,6 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
-import dev.patrickgold.florisboard.ime.text.keyboard.rememberHotspotLit
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import org.florisboard.lib.compose.stringRes
@@ -59,13 +58,12 @@ internal sealed interface MenuConsoleEntry {
 }
 
 /**
- * What MENU on the command strip opens: an LCARS console in three labelled bands instead of
- * FlorisBoard's unordered action grid.
+ * What MORE on the smart bar opens: whatever is not on the bar's quick menu
+ * ([dev.patrickgold.florisboard.ime.smartbar.QuickMenu]) already, in three labelled bands.
  *
  * - EDIT: the editing commands worth having at the thumb.
  * - CONSOLE: quick changes to how the keyboard behaves, without leaving the app being typed in.
- * - SYSTEM: clipboard history, voice inbox, language, full settings, and the phone's hotspot and
- *   Developer options.
+ * - SYSTEM: voice inbox and full settings.
  *
  * The bands are fixed so the same command is always in the same place. Each tile matches the
  * rest of the strip's haptics, enabled state and Snygg theming.
@@ -80,27 +78,16 @@ internal object MenuConsoleBands {
         TextKeyData.REDO,
     )
     val console = listOf(
-        TextKeyData.TOGGLE_KEYBOARD_PROFILE,
         TextKeyData.TOGGLE_COMPACT_LAYOUT,
         TextKeyData.TOGGLE_AUTOCORRECT,
         TextKeyData.TOGGLE_INCOGNITO_MODE,
+        TextKeyData.LANGUAGE_SWITCH,
         TextKeyData.ESCAPE,
         TextKeyData.IME_HIDE_UI,
     )
-    val system = listOf(
-        TextKeyData.IME_UI_MODE_CLIPBOARD,
-        TextKeyData.LANGUAGE_SWITCH,
-        TextKeyData.SETTINGS,
-        TextKeyData.TOGGLE_HOTSPOT,
-        TextKeyData.DEV_SETTINGS,
-    )
-    val systemEntries: List<MenuConsoleEntry> = listOf(
-        MenuConsoleEntry.Key(TextKeyData.IME_UI_MODE_CLIPBOARD),
+    val system: List<MenuConsoleEntry> = listOf(
         MenuConsoleEntry.VoiceInbox,
-        MenuConsoleEntry.Key(TextKeyData.LANGUAGE_SWITCH),
         MenuConsoleEntry.Key(TextKeyData.SETTINGS),
-        MenuConsoleEntry.Key(TextKeyData.TOGGLE_HOTSPOT),
-        MenuConsoleEntry.Key(TextKeyData.DEV_SETTINGS),
     )
 }
 
@@ -148,7 +135,7 @@ fun QuickActionsOverflowPanel() {
             )
             MenuBand(
                 title = stringRes(R.string.menu_console__band_system),
-                entries = MenuConsoleBands.systemEntries,
+                entries = MenuConsoleBands.system,
                 evaluator = evaluator,
                 onOpenVoiceInbox = {
                     keyboardManager.activeState.batchEdit {
@@ -185,7 +172,6 @@ private fun MenuBand(
                         evaluator = evaluator,
                         type = QuickActionBarType.INTERACTIVE_TILE,
                         square = false,
-                        active = rememberHotspotLit(entry.data.code),
                         modifier = Modifier
                             .weight(1f)
                             .height(56.dp),

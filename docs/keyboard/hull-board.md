@@ -26,7 +26,7 @@ Everything is in `ime/text/keyboard/hull/`.
 | `HullSkin.kt` | Which keys wear a key skin, and how it is drawn |
 | `HullHints.kt` | What holding each letter types |
 | `HullHold.kt` | The tab of a held letter, and what the smart bar and the board tell each other |
-| `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
+| `HullSmartbar.kt` | App name, three suggestions or the quick menu, VOICE; the same bar while voice runs (`HullVoiceBar`) |
 | `HullSuggestions.kt` | Which suggestion goes where |
 | `AppKeys.kt` | `TerminalSelector` for the dock, the last plate, and commands per app (not placed on this board yet) |
 
@@ -65,11 +65,17 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 
 ## What the parts do
 
-- **Looks.** Open MENU: the window at the top shows a swatch of each look. Tapping one paints the board
-  and closes MENU, but the swatches stay so that looks can be tried; the right-hand end names the look
+- **Quick menu** (`ime/smartbar/QuickMenu.kt`). While the bar has nothing to say, its window holds MORE, CLIP, LAYOUT,
+  HOTSPOT, DEV and the voice provider, so they are one tap away and the letters stay in view. That is the case in an
+  empty field, in a terminal, and after 0.7 seconds without a suggestion between words. A plate, an autofill chip, a copied
+  text or an agent's question goes first. LAYOUT turns the window into a picker of every `BoardShape` and the Text board; it
+  stays open until DONE or the next key. HOTSPOT and the layout in use are solid blocks while on. The provider's name
+  moves on to the next provider. MORE opens the panel over the letters (MENU), which repeats nothing from the bar.
+- **Looks.** Open MORE: the window at the top shows a swatch of each look. Tapping one paints the board
+  and closes the panel, but the swatches stay so that looks can be tried; the right-hand end names the look
   and steps to the next, and DONE brings the suggestions back. Also in settings, under Keyboard.
-- **App name.** Tap for MENU, hold to switch Text and Code. Says AGENT, in the live colour, while an agent
-  waits for an answer; a tap then opens the question. Hotspot and Dev options are in MENU.
+- **App name.** Tap to bring the quick menu into the window mid-sentence, or to put it away (typing does too); hold to switch Text and Code. Says AGENT, in the live colour, while an agent
+  waits for an answer; a tap then opens the question.
 - **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). The live
   colour means space will change what was typed; a quieter one means a prediction for the next word.
 - **Selected text** puts COPY, CUT, PASTE and ALL in the window.
