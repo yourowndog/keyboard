@@ -112,7 +112,7 @@ with `app_process`, as the shell user.
 
 - `HotspotController.state` is ON or OFF only when Android's tethering broadcast
   says so, including changes made in quick settings. A press shows TURNING_ON or
-  TURNING_OFF until then. The key and HOTSPOT on the smart bar are drawn pressed while ON.
+  TURNING_OFF until then. The key is drawn pressed, and HOTSPOT on the smart bar says ON, while ON.
 - The first press raises Android's "Allow USB debugging?" prompt for the
   keyboard's own key, stored in `noBackupFilesDir/adb`. Android forgets a key
   that goes unused for seven days, even with "Always allow" ticked, and asks
