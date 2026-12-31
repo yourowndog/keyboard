@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.ime.text.keyboard.cursorTravelDot
 import dev.patrickgold.florisboard.ime.text.keyboard.deleteSwipeLitDots
+import dev.patrickgold.florisboard.ime.theme.keyskin.KeySkin
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardLight
 import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
@@ -85,6 +86,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
     /** The character that letting go of a held key types, once the hold counts, or null before that. */
     takenHold: (TextKey) -> Int?,
     longPressDelay: Int,
+    keySkin: KeySkin? = null,
 ) {
     val density = LocalDensity.current
     val width = constraints.maxWidth.toFloat()
@@ -93,8 +95,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
     val measurer = rememberTextMeasurer(cacheSize = 256)
     val scale = remember(width, height) { HullScale(width, height) }
     val isTerminal = evaluator.editorInfo.isTerminal
-    val art = remember(keyboard, scale, isTerminal, style) {
-        HullBoardArt(keyboard, scale, isTerminal, style.paint)
+    val art = remember(keyboard, scale, isTerminal, style, keySkin) {
+        HullBoardArt(keyboard, scale, isTerminal, style.paint, keySkin?.let(::HullSkin))
     }
 
     val state = evaluator.state
@@ -161,7 +163,8 @@ internal fun BoxWithConstraintsScope.HullBoard(
                     with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT && style.dress != HullDress.PHOSPHOR, held) }
                 }
             }
-            if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl) {
+            // Letters that decrypt are type on the field, not on a skin.
+            if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl && keySkin == null) {
                 Canvas(Modifier.fillMaxSize()) {
                     with(scene) { HullPen(this@Canvas, scale, measurer, style).drawOver(clock.moment(scale, art), art.letters) }
                 }
@@ -247,6 +250,9 @@ internal class HullCap(
     /** What sliding aside while holding types, see [HullHints]. */
     val secondHint: String? get() = key.computedPopups.relevant.firstOrNull()?.takeIf { it.code > KeyCode.SPACE }?.code?.toChar()?.toString()
 
+    /** Whether it stands on the field by itself: not part of the frame, and not a cell of the dock. */
+    val isOnField: Boolean get() = kind == Kind.CHARACTER && rest == null
+
     enum class Kind { CHARACTER, PAGE, SPECIAL }
 }
 
@@ -285,7 +291,9 @@ internal object HullFrame {
 }
 
 /** The shapes of one board at one size, and how to draw them. Coordinates are design units. */
-internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal: Boolean, look: HullPaint) {
+internal class HullBoardArt(
+    keyboard: TextKeyboard, scale: HullScale, isTerminal: Boolean, look: HullPaint, private val skin: HullSkin? = null,
+) {
     private val paths = HullPaths(scale)
     private val frame = paths.svg(HullFrame.FRAME)
     private val voice = paths.svg(HullFrame.VOICE)
@@ -316,7 +324,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
     val solids: List<SheenPiece> = listOf(
         SheenPiece(SheenPiece.APP, app, isTiled = true), SheenPiece(SheenPiece.SPINE, spine, isTiled = true),
         SheenPiece(SheenPiece.VOICE, voice, isTiled = true),
-    ) + caps.mapNotNull { cap ->
+    ) + caps.filter { skin?.wornBy(it, isPressed = false) == null }.mapNotNull { cap ->
         val isCorner = cap.id == KeyCode.SHIFT || cap.id == KeyCode.VIEW_SYMBOLS || cap.id == KeyCode.VIEW_CHARACTERS
         // 123 runs on under Tab, which has a light of its own.
         val shape = cap.rest?.let { if (isCorner && cap.id != KeyCode.SHIFT) Path().apply { op(it, tab, PathOperation.Difference) } else it }
@@ -459,8 +467,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val x = cap.spot.visible.centerX
         val bottom = touch.bottom
         val label = cap.key.label.orEmpty()
-        if (isPressed) solid(cap.pressed, paint.on) else cap.rest?.let { solid(it, cap.color) }
-        fun ink(rest: Color) = if (isPressed) paint.onInk else rest
+        val worn = wear(skin, cap, isPressed, isMark = cap.row > shiftRow)
+        if (worn == null) if (isPressed) solid(cap.pressed, paint.on) else cap.rest?.let { solid(it, cap.color) }
+        fun ink(rest: Color) = worn?.ink ?: if (isPressed) paint.onInk else rest
+        val face = if (held == null) ink(paint.text) else worn?.dim ?: paint.dim
         val code = cap.id
         when {
             cap.row > shiftRow + 1 -> sign(label, x, dockMiddle(code), DOCK_SIGN, ink(paint.cellInk))
@@ -468,7 +478,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 sign(label, x, PAD_MIDDLES[cap.row], 60f, ink(paint.pad))
             isPad && label == "." ->
                 if (type.isFine) dot(x, 320f, 4.4f, ink(paint.sign)) else box(x - 5f, 315f, x + 5f, 325f, ink(paint.sign))
-            cap.row > shiftRow -> mark(cap, if (held == null) ink(paint.text) else paint.dim)
+            cap.row > shiftRow -> mark(cap, face)
             !isLetters -> sign(
                 label, x + padShift(cap), PAD_MIDDLES[cap.row], if (isPad) 32f else 36f, ink(paint.sign),
             )
@@ -476,13 +486,13 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         if (!isLetters) return
 
         val isCovered = held != null && HullTab.over(held).covers(cap)
-        if (!isCovered && cap.row <= shiftRow) letter(cap, if (held == null) ink(paint.text) else paint.dim)
+        if (!isCovered && cap.row <= shiftRow) letter(cap, face)
         if (isPressed) return
         val top = cap.spot.visible.top - 2f
         if (now.isCtrl) {
             // Ctrl is latched: the hint says what the chord does, and the rest go blank.
             if (cap.row <= shiftRow) CtrlReveal.plateLabel(cap.key.computedData.code)
-                ?.let { text(x, top + 18f, 15f, it, paint.side, Anchor.MIDDLE) }
+                ?.let { text(x, top + 18f, 15f, it, worn?.hint ?: paint.side, Anchor.MIDDLE) }
             return
         }
         cap.key.hintedLabel?.let {
@@ -497,7 +507,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 else -> 16f
             }
             fun hint(label: String, dx: Float) =
-                sign(label, x + dx, y, HullSigns.BASE, if (held == null) hintColor(label) else paint.dimHint)
+                sign(
+                    label, x + dx, y, HullSigns.BASE,
+                    if (held == null) worn?.hint ?: hintColor(label) else worn?.dim ?: paint.dimHint,
+                )
             hint(it, at)
             // On the side that a finger slides to for it, see [HullTab].
             if (second != null) hint(second, if (cap.spot.visible.left < CURSOR) at + 11f else at - if (isDock) 20f else 12.5f)
@@ -590,6 +603,11 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.CTRL -> now.isCtrl
             else -> false
         }
+        if (wear(skin, cap, isPressed) != null) {
+            // Its texture has its own sign. The stops are news, so they stay.
+            if (cap.id == KeyCode.SPACE) spaceStops(cap, now, isPressed)
+            return
+        }
         val shape = if (isPressed) cap.pressed else cap.rest
         val isEmptyPaste = cap.id == KeyCode.CLIPBOARD_PASTE && !now.canPaste
         val color = when {
@@ -642,14 +660,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
                 HullSigns.PASTE, cap.spot.touch.centerX, 365f, DOCK_SIGN, ink(if (isEmptyPaste) paint.pasteOff else paint.pasteInk),
             )
             KeyCode.DELETE -> stroke(deleteCross, paint.deleteInk, CROSS)
-            KeyCode.SPACE -> {
-                // The stops light up while space is about to change the word.
-                val (t, b) = spaceEdges(isPressed)
-                val right = cap.spot.touch.right
-                val stop = if (now.willFix) paint.live else if (isPressed) paint.on else paint.stop
-                solid(paths.svg("M${right - 25} ${t}H${right - 15}V${b}H${right - 25}Z"), stop, part)
-                solid(paths.svg("M${right - 12} ${t}H${right - 8}V${b}H${right - 12}Z"), stop, part)
-            }
+            KeyCode.SPACE -> spaceStops(cap, now, isPressed)
             KeyCode.ENTER -> {
                 // GO, SEARCH, SEND: when the app names what Enter does, the key says so.
                 val word = cap.key.label?.uppercase()?.takeIf { it.length in 2..6 && it != "ENTER" }
@@ -659,6 +670,15 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             KeyCode.ARROW_LEFT -> fill(arrowLeft, ink(paint.navInk))
             KeyCode.ARROW_RIGHT -> fill(arrowRight, ink(paint.navInk))
         }
+    }
+
+    /** The stops of the space bar light up while space is about to change the word. */
+    private fun HullPen.spaceStops(cap: HullCap, now: HullMoment, isPressed: Boolean) {
+        val (t, b) = spaceEdges(isPressed)
+        val right = cap.spot.touch.right
+        val stop = if (now.willFix) paint.live else if (isPressed) paint.on else paint.stop
+        solid(paths.svg("M${right - 25} ${t}H${right - 15}V${b}H${right - 25}Z"), stop, HullPart.BAR)
+        solid(paths.svg("M${right - 12} ${t}H${right - 8}V${b}H${right - 12}Z"), stop, HullPart.BAR)
     }
 
     /** The character key at a place on the sheet, for the scene to answer. */
@@ -673,7 +693,10 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
 
     /** Delete's meter: head and bars light up while it repeats or a delete swipe grows. */
     fun HullPen.litBars() {
-        val isPressed = caps.any { it.id == KeyCode.DELETE && it.key.isPressed }
+        val delete = caps.firstOrNull { it.id == KeyCode.DELETE } ?: return
+        // A skin's Delete has no bars. The space bar still counts a delete swipe.
+        if (skin?.wornBy(delete, isPressed = false) != null) return
+        val isPressed = delete.key.isPressed
         val filled = barsLit(BoardMotion.grilleLit, isPressed, DeleteSwipeReadout.level)
         for (i in 0 until filled) solid(litBars[i], paint.live)
         if (filled > 0) stroke(deleteCross, paint.liveInk, CROSS)
@@ -684,7 +707,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
         val delete = DeleteSwipeReadout.level
         val travel = DeleteSwipeReadout.cursorTravel
         if (delete == 0 && travel == 0) return
-        val run = caps.first { it.id == KeyCode.SPACE }.spot.touch
+        val space = caps.first { it.id == KeyCode.SPACE }
+        val color = skin?.wornBy(space, isPressed = false)?.ink ?: paint.field
+        val run = space.spot.touch
         val middle = run.centerX
         val pitch = (run.width - 60f) / SPACE_DOT_COUNT
         for (i in 0 until SPACE_DOT_COUNT) {
@@ -693,7 +718,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, scale: HullScale, isTerminal
             } else {
                 i == cursorTravelDot(travel)
             }
-            dot(middle + (i - (SPACE_DOT_COUNT - 1) / 2f) * pitch, 308f, if (isLit) 6f else 3f, paint.field)
+            dot(middle + (i - (SPACE_DOT_COUNT - 1) / 2f) * pitch, 308f, if (isLit) 6f else 3f, color)
         }
     }
 

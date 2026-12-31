@@ -1,7 +1,7 @@
 # The Hull Board
 
 > Status: Canonical
-> Last verified: 2026-12-29
+> Last verified: 2026-12-31
 
 `BoardShape.HULL` is the default Coding board. Letters are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
@@ -23,6 +23,7 @@ Everything is in `ime/text/keyboard/hull/`.
 | `HullBoard.kt` | The frame's outline (`HullFrame`) and the drawing of every key |
 | `HullLook.kt` | The looks: paint and typefaces of each, and which one is on |
 | `HullArt.kt` | Paths, text, and the signs drawn by hand (`HullSigns`) |
+| `HullSkin.kt` | Which keys wear a key skin, and how it is drawn |
 | `HullHints.kt` | What holding each letter types |
 | `HullHold.kt` | The tab of a held letter, and what the smart bar and the board tell each other |
 | `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
@@ -150,6 +151,11 @@ Faces differ in how large they look, so `HullType` scales each to the board's si
 entry with its scene, its fonts with their licences in the theme's `fonts` folder, and a name in
 `EnumDisplayEntries`; `HullTest` checks its contrast. A renamed look needs a line in `HullLook.renamed`.
 
-Snygg rules and key skins do not reach the hull's keys, and MENU, emoji and clipboard keep the theme's
+**Key skins** (`HullSkin`, chosen in Settings → Theme → Key skin) stand over a look: the letters, digits and signs on the
+field get the skin's texture, and with a whole pack Delete, space and Enter too, which bring their own signs. Shift, Tab, 123 and
+the dock are the frame, so they keep the look's paint. Labels take the colour that reads on the texture; the stops of the space
+bar still say when space will change the word. Under a skin Matrix's letters do not decrypt, and Delete has no bars to light.
+
+Snygg rules do not reach the hull's keys, and MENU, emoji and clipboard keep the theme's
 colours. Of the ordinary popups only Enter's strip is used. Board motion's opening sweep and the board
 light still apply. `rememberHullField` paints the strip behind the system's navigation bar to match.
