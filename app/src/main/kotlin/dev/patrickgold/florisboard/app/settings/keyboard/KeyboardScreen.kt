@@ -76,7 +76,6 @@ fun KeyboardScreen() = FlorisScreen {
             ListPreference(
                 prefs.keyboard.hullLook,
                 title = stringRes(R.string.pref__keyboard__hull_look__label),
-                enabledIf = { prefs.keyboard.boardShape isEqualTo BoardShape.HULL },
                 entries = enumDisplayEntriesOf(HullLook::class),
             )
             ListPreference(

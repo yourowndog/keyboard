@@ -745,6 +745,14 @@
         "direction": "ltr"
       },
       {
+        "id": "qwerty_wide_mod_two",
+        "label": "QWERTY Coding Mod, two rows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "qwerty_wide_mod_hull",
         "label": "QWERTY Coding Mod, one hull",
         "authors": [
@@ -1239,6 +1247,30 @@
         "direction": "ltr"
       },
       {
+        "id": "western_wide_mod_two",
+        "label": "Western Coding Mod, two rows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_band",
+        "label": "Western Coding Mod, one row with all arrows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_joystick",
+        "label": "Western Coding Mod, no rows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "western_wide_mod_hull",
         "label": "Western Coding Mod, one hull",
         "authors": [
@@ -1361,6 +1393,30 @@
       {
         "id": "western_text_mod",
         "label": "Western Text bottom row",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_two",
+        "label": "Western Coding Mod, two rows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_band",
+        "label": "Western Coding Mod, one row with all arrows",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_joystick",
+        "label": "Western Coding Mod, no rows",
         "authors": [
           "Sam/Claude"
         ],

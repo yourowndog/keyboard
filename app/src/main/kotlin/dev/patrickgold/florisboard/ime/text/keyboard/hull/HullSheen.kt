@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -36,26 +37,23 @@ internal sealed interface HullSheen {
 
         internal val LINE = Band(5f, -1f to 0f, 0f to 0.5f, 1f to 0f)
 
-        /** Where words and signs stand on the frame, in design units: a hard line goes out under them. */
-        private val LABELS = listOf(
-            Rect(8f, 24f, 56f, 43f), Rect(417f, 24f, 473f, 43f), Rect(8f, 254f, 54f, 273f), Rect(24f, 311f, 62f, 330f),
-            Rect(5f, 352f, 62f, 381f), Rect(83f, 354f, 107f, 380f), Rect(123f, 354f, 146f, 380f), Rect(166f, 354f, 177f, 380f),
-            Rect(293f, 347f, 322f, 372f), Rect(335f, 353f, 352f, 381f), Rect(378f, 347f, 403f, 378f), Rect(415f, 352f, 435f, 379f),
-            Rect(446f, 357f, 473f, 376f), Rect(418f, 230f, 439f, 250f), Rect(420f, 294f, 458f, 321f),
-        )
+        /** Where words and signs stand in the smart bar. */
+        private val BAR_LABELS = listOf(Rect(8f, 24f, 56f, 43f), Rect(417f, 24f, 473f, 43f))
         private const val SHADE_SIZE = 2f
-        val shade by lazy {
-            val width = (HullGeometry.WIDTH / SHADE_SIZE).toInt()
-            val height = (HullGeometry.BOTTOM / SHADE_SIZE).toInt()
-            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+        val barShade by lazy { shade(BAR_LABELS, HullGeometry.KEYS_TOP) }
+
+        /** Dark under the [labels] of a sheet that ends at [bottom]: a hard line goes out there. All in design units. */
+        fun shade(labels: List<Rect>, bottom: Float): ImageBitmap {
+            val (width, height) = (HullGeometry.WIDTH / SHADE_SIZE).toInt() to (bottom / SHADE_SIZE).toInt().coerceAtLeast(1)
+            return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
                 val canvas = android.graphics.Canvas(bitmap)
                 val ink = android.graphics.Paint().apply {
                     color = android.graphics.Color.BLACK
                     maskFilter = BlurMaskFilter(3f, BlurMaskFilter.Blur.NORMAL)
                 }
-                for (label in LABELS) with(label) {
+                for (label in labels) with(label) {
                     canvas.drawRect(
-                        (left - 3) / SHADE_SIZE, (top - 3) / SHADE_SIZE, (right + 3) / SHADE_SIZE, (bottom + 3) / SHADE_SIZE, ink,
+                        (left - 3) / SHADE_SIZE, (top - 3) / SHADE_SIZE, (right + 3) / SHADE_SIZE, (this.bottom + 3) / SHADE_SIZE, ink,
                     )
                 }
             }.asImageBitmap()
@@ -81,7 +79,12 @@ internal class SheenPiece(
 }
 
 /** Light over the solid [pieces]. It only makes paint lighter, so black seams and dark type stay as they are. */
-internal fun HullPen.sheen(pieces: List<SheenPiece>) {
+internal fun HullPen.sheen(
+    pieces: List<SheenPiece>,
+    /** See [HullSheen.shade], and the sheet's end that it goes with. */
+    shade: ImageBitmap = HullSheen.barShade,
+    bottom: Float = HullGeometry.KEYS_TOP,
+) {
     val middle = HullGeometry.WIDTH / 2 + HullTilt.x * TRAVEL
     val sheen = style.look.sheen
     if (sheen is HullSheen.Edge) {
@@ -102,7 +105,7 @@ internal fun HullPen.sheen(pieces: List<SheenPiece>) {
     if (!band.hasLine) return
     dodging {
         for (piece in pieces) if (piece.takesLine) fill(piece.path, band(HullSheen.LINE, middle + jog(piece)))
-        sheet(HullSheen.shade)
+        image(shade, 0f, 0f, HullGeometry.WIDTH, bottom, alpha = 1f)
     }
 }
 
@@ -115,7 +118,7 @@ private inline fun HullPen.dodging(draw: () -> Unit) {
 private fun jog(piece: SheenPiece) = (HullScene.noise(piece.id, 9) - 0.5f) * 20
 
 private fun HullPen.ends(x: Float, reach: Float): Pair<Offset, Offset> {
-    val y = HullGeometry.BOTTOM / 2
+    val y = LIGHT_MIDDLE
     return Offset(scale.x(x - reach), scale.y(y - reach * SLANT)) to Offset(scale.x(x + reach), scale.y(y + reach * SLANT))
 }
 
@@ -127,10 +130,10 @@ private fun HullPen.band(band: HullSheen.Band, x: Float): Brush {
 
 private fun HullPen.glaze(middle: Float) {
     val size = HullGeometry.PITCH / 4
-    for (row in 0..32) {
+    for (row in 0..HullPen.TILE_ROWS) {
         val y = row * size + 2
-        if (y > HullGeometry.BOTTOM || y + size < scale.top) continue
-        val light = middle - (y - HullGeometry.BOTTOM / 2) * SLANT
+        if (scale.y(y) > scale.height || y + size < scale.top) continue
+        val light = middle - (y - LIGHT_MIDDLE) * SLANT
         for (column in 0..39) {
             val x = column * size
             val near = 1 - abs(x + size / 2 - light) / GLAZE_REACH
@@ -141,6 +144,9 @@ private fun HullPen.glaze(middle: Float) {
         }
     }
 }
+
+/** Where the leaning light crosses its own middle, the same for the smart bar and the keys. */
+private const val LIGHT_MIDDLE = 195f
 
 /** How far the light goes to each side, how it leans, and how far along the outlines and over the tiles it reaches. */
 private const val TRAVEL = 215f

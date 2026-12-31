@@ -31,16 +31,17 @@ internal class HullPaths(private val scale: HullScale) {
     /** SVG path data in design units, stretched with the board. */
     fun svg(data: String): Path = PathParser().parsePathString(data).toPath().apply {
         transform(Matrix().apply {
+            translate(0f, scale.offset)
             scale(scale.sx, scale.sy)
             translate(0f, -scale.top)
         })
     }
 
-    /** SVG path data in design units that keeps its proportions, pinned at ([x], [y]). */
-    fun pinned(data: String, x: Float, y: Float): Path = PathParser().parsePathString(data).toPath().apply {
+    /** SVG path data in design units that keeps its proportions, its point ([x], [y]) put at ([toX], [toY]), [size] times as large. */
+    fun pinned(data: String, x: Float, y: Float, toX: Float, toY: Float, size: Float = 1f): Path = PathParser().parsePathString(data).toPath().apply {
         transform(Matrix().apply {
-            translate(scale.x(x), scale.y(y))
-            scale(scale.u, scale.u)
+            translate(scale.x(toX), scale.y(toY))
+            scale(scale.u * size, scale.u * size)
             translate(-x, -y)
         })
     }
@@ -82,8 +83,8 @@ internal class HullPen(
     val tiles by lazy(LazyThreadSafetyMode.NONE) {
         val size = HullGeometry.PITCH / 4
         paths.svg(
-            (0..40).joinToString("") { "M${it * size} 0V${HullGeometry.BOTTOM}" } +
-                (0..32).joinToString("") { "M0 ${it * size + 2}H${HullGeometry.WIDTH}" },
+            (0..40).joinToString("") { "M${it * size} 0V${TILE_ROWS * size}" } +
+                (0..TILE_ROWS).joinToString("") { "M0 ${it * size + 2}H${HullGeometry.WIDTH}" },
         )
     }
     private val u get() = scale.u
@@ -102,7 +103,7 @@ internal class HullPen(
     /** [picture] over the whole sheet, the smart bar's part included. */
     fun sheet(picture: ImageBitmap, alpha: Float = 1f) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(0f).roundToInt()),
-        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(0f)).roundToInt()),
+        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.SCENE_BOTTOM) - scale.y(0f)).roundToInt()),
         alpha = alpha,
     )
 
@@ -111,14 +112,14 @@ internal class HullPen(
         // As large as covers the height with some to spare, and never stretched: a moon has to be round.
         val k = scale.sy * LAYER_HEIGHT / picture.height
         val left = (scale.x(HullGeometry.WIDTH) - picture.width * k) / 2 + dx * scale.sx
-        val top = scale.y((HullGeometry.KEYS_TOP + HullGeometry.BOTTOM - LAYER_HEIGHT) / 2 + dy)
+        val top = scale.y((HullGeometry.KEYS_TOP + HullGeometry.SCENE_BOTTOM - LAYER_HEIGHT) / 2 + dy)
         scope.translate(left, top) { scale(k, k, pivot = Offset.Zero) { drawImage(picture, alpha = alpha) } }
     }
 
     /** [picture] over the keys' part of the sheet. */
     fun picture(picture: ImageBitmap, alpha: Float = 1f, blend: BlendMode = BlendMode.SrcOver) = scope.drawImage(
         picture, dstOffset = IntOffset(0, scale.y(HullGeometry.KEYS_TOP).roundToInt()),
-        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.BOTTOM) - scale.y(HullGeometry.KEYS_TOP)).roundToInt()),
+        dstSize = IntSize(scale.x(HullGeometry.WIDTH).roundToInt(), (scale.y(HullGeometry.SCENE_BOTTOM) - scale.y(HullGeometry.KEYS_TOP)).roundToInt()),
         alpha = alpha, blendMode = blend,
     )
 
@@ -259,17 +260,20 @@ internal class HullPen(
     /** Board type follows the board's size, not the system font scale, so it always fits its key. */
     private fun textUnit(size: Float): TextUnit = scope.run { (size * u).toSp() }
 
-    private companion object {
-        const val MIN_FIT = 0.62f
-        const val MIN_SQUEEZE = 0.76f
+    companion object {
+        /** Rows of tiles, enough for the tallest board. */
+        const val TILE_ROWS = 90
+
+        private const val MIN_FIT = 0.62f
+        private const val MIN_SQUEEZE = 0.76f
         /** Text is measured in whole px: what was squeezed to fit must not count as too wide. */
-        const val SLACK = 0.5f
+        private const val SLACK = 0.5f
 
         /** How high a layer is, in units. The keys' part of the sheet has 340. */
-        const val LAYER_HEIGHT = 358f
+        private const val LAYER_HEIGHT = 358f
 
         /** The type size that [HullType.drop] is given for. */
-        const val LETTER_SIZE = 42f
+        private const val LETTER_SIZE = 42f
     }
 }
 

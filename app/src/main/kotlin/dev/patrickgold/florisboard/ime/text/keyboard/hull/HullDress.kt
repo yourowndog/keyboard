@@ -58,11 +58,11 @@ internal fun HullPen.strip(path: Path, color: Color) =
     if (dress == HullDress.LACQUER && color == paint.live) fill(path, metal(path)) else fill(path, color)
 
 /** Red light along the inside of the whole frame, strongest at the lower left. Goes under its parts. */
-internal fun HullPen.edgeLight(frame: Path, voice: Path) {
+internal fun HullPen.edgeLight(frame: Path, voice: Path, shoulders: Path? = null) {
     if (dress != HullDress.EDGED) return
     val light = Brush.horizontalGradient(listOf(EDGE_LIGHT, SEAM_LIGHT), startX = scale.x(60f), endX = scale.x(300f))
     stroke(frame, light, 2.4f)
-    stroke(paths.svg(HullFrame.SHOULDERS), light, 2.4f)
+    shoulders?.let { stroke(it, light, 2.4f) }
     stroke(voice, light, 2.4f)
 }
 

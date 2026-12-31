@@ -110,15 +110,15 @@ digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
 `prefs.keyboard.boardShape` (Settings > Keyboard > Board shape) picks how the daily board
 arranges its terminal keys. `BoardShapeLayouts` swaps only the `qwerty_wide_mod` modifier
-(and, for the five-row shape, the number row; for the hull, the symbol pages and what holding a letter types); the letters never change, and
-the Text profile and other alphabets are untouched.
+(and the symbol pages, what holding a letter types and, for the five-row shape, the number row); the letters never change, and
+the Text profile and other alphabets are untouched. [The hull](hull-board.md) places and draws all of them, by the size settings.
 
 | Shape | Modifier | Rows outside the letters |
 | --- | --- | --- |
-| `HULL` (default) | `qwerty_wide_mod_hull` | `⇥ , space . ↵` and a one-row dock, placed by its own table: [the hull board](hull-board.md) |
-| `CLASSIC` | `qwerty_wide_mod` | `⇥ , space . ↵`, two utility rows |
+| `CLASSIC` (default) | `qwerty_wide_mod_two` | `⇥ , space . ↵`, two rows in Sam's old columns |
+| `HULL` | `qwerty_wide_mod_hull` | `⇥ , space . ↵` and a one-row dock |
 | `FIVE_ROW_JOYSTICK` | `qwerty_wide_mod_joystick` | `numericRow/western_arabic_terminal` (`⎋ #+= 1…0 CTRL`, always shown), `⇥ MOD , space . ◎ ↵` |
-| `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD #+= « ← ↑ ↓ → » paste | CTRL` |
+| `CENTER_BAND` | `qwerty_wide_mod_band` | `⇥ , space . ↵`, one band `⎋ MOD #+= « ← ↑ ↓ → » paste ' CTRL` |
 
 Sam's fixed points hold in every shape and are pinned by `BoardShapeTest` and `HullTest`: Tab first on
 the space-bar row, equal width units either side of Space, and the arrow cluster centred.

@@ -29,7 +29,7 @@ import kotlin.math.sin
 
 private const val W = HullGeometry.WIDTH
 private const val TOP = HullGeometry.KEYS_TOP
-private const val BOTTOM = HullGeometry.BOTTOM
+private const val BOTTOM = HullGeometry.SCENE_BOTTOM
 
 /** The thin line between the letters and the space row, where a scene may say something. */
 private const val RULE = 278f
@@ -545,9 +545,9 @@ internal class MatrixScene(scale: HullScale) : HullScene(scale) {
         letters.forEach { cap ->
             if (cap.key.isPressed || HullHold.tab != null) return@forEach
             val id = cap.row * 10 + cap.index
-            val tap = now.taps.lastOrNull { it.key === cap.spot.touch }
+            val tap = now.taps.lastOrNull { it.cap === cap }
             val x = cap.spot.visible.centerX
-            val bottom = cap.spot.touch.bottom
+            val bottom = now.onScene(cap.spot.touch).bottom
             val age = tap?.ageMs ?: now.stir?.ageMs ?: return@forEach
             // A pressed letter is back at once: fading, it would look switched off.
             val strength = if (tap != null) 1f else now.stir?.strength(id) ?: 0f

@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** A press on a character key: the middle of that key in design units, and how long ago it was. */
-internal class SceneTap(val key: HullBox, val ageMs: Float) {
+internal class SceneTap(val key: HullBox, val ageMs: Float, val cap: HullCap) {
     val x get() = key.centerX
     val y get() = (key.top + key.bottom) / 2
 }
@@ -63,6 +63,8 @@ internal class SceneMoment(
     /** Oldest first. */
     val taps: List<SceneTap> = emptyList(),
     val isPad: Boolean = false,
+    /** Puts a key's box on the scenes' sheet. */
+    val onScene: (HullBox) -> HullBox = { it },
     val stir: SceneStir? = null,
     /** Seconds of real time, for what must not hurry. */
     val calm: Float = t,
@@ -90,7 +92,7 @@ internal abstract class HullScene(protected val scale: HullScale) {
         letters: List<Pair<Float, Float>> = LETTERS, hints: List<Pair<Float, Float>> = HINTS,
     ): ImageBitmap {
         val size = 2f
-        val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
+        val picture = Bitmap.createBitmap((HullGeometry.WIDTH / size).toInt(), (HullGeometry.SCENE_BOTTOM / size).toInt(), Bitmap.Config.ALPHA_8)
         val canvas = android.graphics.Canvas(picture)
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(4.5f, BlurMaskFilter.Blur.NORMAL) }
         fun spot(x: Float, y: Float, rx: Float, ry: Float) =
@@ -174,16 +176,17 @@ internal class SceneClock {
     }
 
     /** Call it while drawing, not in the composition. */
-    fun moment(scale: HullScale, art: HullBoardArt): SceneMoment {
+    fun moment(art: HullBoardArt): SceneMoment {
         frame
         val now = SystemClock.uptimeMillis()
         return SceneMoment(
             // The clock may have stopped right after a tap, so its age is checked here as well.
             t, energy, taps.filter { now - it.at < MatrixScene.DECRYPT_MS }.mapNotNull { tap ->
-                val key = art.characterAt(tap.x / scale.sx, tap.y / scale.sy + scale.top) ?: return@mapNotNull null
-                SceneTap(key, (now - tap.at).toFloat())
+                val key = art.characterAt(tap.x, tap.y) ?: return@mapNotNull null
+                SceneTap(art.onScene(key.spot.touch), (now - tap.at).toFloat(), key)
             },
             art.isPad,
+            art::onScene,
             stir?.takeIf { now - it.at < SceneStir.LENGTH_MS }?.let { SceneStir(it.seed, (now - it.at).toFloat()) },
             calm,
         )
@@ -302,17 +305,17 @@ internal object HullGlitch {
     class Tear(val top: Float, val bottom: Float, val dx: Float)
 
     /** Bands that hold no letters, digits or signs can tear all the way. */
-    private val LOOSE = listOf(120f to 131f, 195f to 206f, 267f to 281f, 336f to 390f)
+    val LOOSE = HullSheet(HullSizes(), docks = 1, hasNumbers = false).loose
 
     /** What must stay readable moves no further than this. */
     const val READABLE = 2f
 
-    fun tears(seed: Int, from: Float, to: Float): List<Tear> = buildList {
+    fun tears(seed: Int, from: Float, to: Float, bands: List<ClosedFloatingPointRange<Float>> = LOOSE): List<Tear> = buildList {
         var y = from
         var i = 0
         while (y < to) {
-            val loose = LOOSE.firstOrNull { y >= it.first && y < it.second }
-            val end = minOf(y + 6f + HullScene.noise(i, seed) * 26f, loose?.second ?: LOOSE.firstOrNull { it.first > y }?.first ?: to, to)
+            val loose = bands.firstOrNull { y >= it.start && y < it.endInclusive }
+            val end = minOf(y + 6f + HullScene.noise(i, seed) * 26f, loose?.endInclusive ?: bands.firstOrNull { it.start > y }?.start ?: to, to)
             val reach = if (loose != null) 12f else READABLE
             add(Tear(y, end, if (HullScene.noise(i, seed + 40) > 0.35f) (HullScene.noise(i, seed + 80) * 2 - 1) * reach else 0f))
             y = end
@@ -322,13 +325,15 @@ internal object HullGlitch {
 }
 
 /** Tears what this draws, the part of the sheet from [top] to [bottom], while [HullGlitch] is on. */
-internal fun Modifier.hullGlitch(bright: Color, ghost: Color, top: Float, bottom: Float): Modifier = drawWithContent {
+internal fun Modifier.hullGlitch(
+    bright: Color, ghost: Color, top: Float, bottom: Float, loose: List<ClosedFloatingPointRange<Float>> = HullGlitch.LOOSE,
+): Modifier = drawWithContent {
     val seed = HullGlitch.seed
-    if (seed == 0) drawContent() else drawTorn(seed, HullScale(size.width, size.height, top, bottom), bottom, bright, ghost)
+    if (seed == 0) drawContent() else drawTorn(seed, HullScale(size.width, size.height, top, bottom), bottom, bright, ghost, loose)
 }
 
-private fun ContentDrawScope.drawTorn(seed: Int, scale: HullScale, bottom: Float, bright: Color, ghost: Color) {
-    HullGlitch.tears(seed, scale.top, bottom).forEachIndexed { i, tear ->
+private fun ContentDrawScope.drawTorn(seed: Int, scale: HullScale, bottom: Float, bright: Color, ghost: Color, loose: List<ClosedFloatingPointRange<Float>>) {
+    HullGlitch.tears(seed, scale.top, bottom, loose).forEachIndexed { i, tear ->
         clipRect(0f, scale.y(tear.top), size.width, scale.y(tear.bottom)) {
             translate(left = tear.dx * scale.sx) { this@drawTorn.drawContent() }
         }

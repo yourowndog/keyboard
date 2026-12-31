@@ -265,6 +265,39 @@ object TextKeyboardGeometryBridge {
 
     // -- Application -----------------------------------------------------------------------------
 
+    /** How much wider than usual [overrides] make the key at [row] and [index]. */
+    fun widthMultiplier(keyboard: TextKeyboard, overrides: GeometryOverrides, row: Int, index: Int): Float {
+        if (overrides.itemWidthMultiplierByStableId.isEmpty()) return 1f
+        val rowId = keyboard.semanticRows.getOrNull(row)?.stableId ?: return 1f
+        return overrides.itemWidthMultiplierByStableId["$rowId#$index"]?.toFloat() ?: 1f
+    }
+
+    /**
+     * Applies the touch and visual layers of [customizationDoc] to bounds that are already in place. For boards that
+     * place their own keys; [applyTo] does it for the others.
+     */
+    fun applyCustomizations(
+        keyboard: TextKeyboard,
+        customizationDoc: KeyCustomizationDocument,
+        profileId: String = "",
+        layoutId: String? = null,
+        density: Float = 1.0f,
+    ) {
+        if (customizationDoc.entries.isEmpty()) return
+        val safeDensity = if (density.isFinite() && density > 0f) density else 1.0f
+        for ((rowIndex, row) in keyboard.semanticRows.withIndex()) {
+            val keys = keyboard.arrangement.getOrNull(rowIndex) ?: continue
+            for ((keyIndex, key) in keys.withIndex()) {
+                val custom = KeyCustomizationManager.findCustomization(
+                    doc = customizationDoc, profileId = profileId, layoutId = layoutId, rowId = row.stableId,
+                    itemInstanceId = "${row.stableId}#$keyIndex", keyCode = key.computedData.code,
+                ) ?: continue
+                if (!custom.touch.isDefault()) applyTouchCustomization(key.touchBounds, custom.touch.sanitized(), safeDensity)
+                if (!custom.visual.isDefault()) applyVisualCustomization(key.visibleBounds, custom.visual.sanitized(), safeDensity)
+            }
+        }
+    }
+
     /** Minimum usable extent in pixels after visual or touch customization clamping. */
     private const val MIN_VISIBLE_EXTENT_PX: Float = 1.0f
     private const val MIN_TOUCH_EXTENT_PX: Float = 1.0f
