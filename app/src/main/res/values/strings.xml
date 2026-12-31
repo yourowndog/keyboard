@@ -287,7 +287,6 @@
     <string name="snygg__rule_element__key_plate">Key hint plate</string>
     <string name="snygg__rule_element__key_ornament">Key ornament</string>
     <string name="snygg__rule_element__smartbar_command_rule">Smartbar command rule</string>
-    <string name="snygg__rule_element__smartbar_command_cap">Smartbar command cap</string>
     <string name="snygg__rule_element__smartbar_chassis_rail_primary">Smartbar chassis rail (primary)</string>
     <string name="snygg__rule_element__smartbar_chassis_rail_secondary">Smartbar chassis rail (secondary)</string>
     <string name="snygg__rule_element__key_popup_box">Key popup box</string>
@@ -1176,8 +1175,16 @@
     <string name="smartbar__command__menu">Menu</string>
     <string name="smartbar__command__emoji">Emoji</string>
     <string name="smartbar__command__clip" comment="Command strip key that opens clipboard history">Clip</string>
-    <string name="smartbar__command__text" comment="Command strip key while the Text profile is active; tapping it switches to Coding">Text</string>
-    <string name="smartbar__command__code" comment="Command strip key while the Coding profile is active; tapping it switches to Text">Code</string>
+    <string name="smartbar__command__text" comment="Quick menu key for the Text profile's board">Text</string>
+    <string name="smartbar__command__more" comment="Smart bar key that opens the overflow panel">More</string>
+    <string name="smartbar__command__done" comment="Smart bar key that closes the layout picker">Done</string>
+    <string name="smartbar__command__layout" comment="Quick menu key that shows the layouts to choose from">Layout</string>
+    <string name="smartbar__command__hotspot" comment="Quick menu key for the phone's Wi-Fi hotspot">Hotspot</string>
+    <string name="smartbar__command__dev" comment="Quick menu key that opens Android's Developer options">Dev</string>
+    <string name="board_shape__short__one_row" comment="Board shape Hull, short enough for a smart bar key">1 row</string>
+    <string name="board_shape__short__two_rows" comment="Board shape Classic, short enough for a smart bar key">2 rows</string>
+    <string name="board_shape__short__five_rows" comment="Board shape Five rows, short enough for a smart bar key">5 rows</string>
+    <string name="board_shape__short__band" comment="Board shape Center band, short enough for a smart bar key">Band</string>
     <string name="smartbar__command__agent">Agent</string>
     <string name="smartbar__command__voice">Voice</string>
     <string name="smartbar__command__copy" comment="Selection strip: copy the selected text">Copy</string>

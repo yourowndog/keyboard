@@ -223,6 +223,21 @@ internal class HullPen(
         }
     }
 
+    /**
+     * How a row of words, each with its room, is set alike: the size (at most [size]) and the squeeze
+     * at which the tightest of them fits.
+     */
+    fun fitRow(words: List<Pair<String, Float>>, size: Float): Pair<Float, Float> {
+        val fit = words.minOf { (word, room) -> room * u / measure(word, size, Face.WORD).size.width.coerceAtLeast(1) }
+        return size * (fit / MIN_SQUEEZE).coerceAtMost(1f) to fit.coerceIn(MIN_SQUEEZE, 1f)
+    }
+
+    /** [word] in the middle at [x], squeezed by [squeeze], as [fitRow] found. */
+    fun rowWord(x: Float, y: Float, size: Float, squeeze: Float, word: String, color: Color) =
+        scope.scale(squeeze, 1f, pivot = Offset(scale.x(x), 0f)) {
+            HullPen(this, scale, measurer, style).text(x, y, size, word, color, Anchor.MIDDLE)
+        }
+
     private fun measure(text: String, size: Float, face: Face): TextLayoutResult {
         val type = style.type
         val (font: FontFamily, k) = when (face) {
