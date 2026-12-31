@@ -1,7 +1,7 @@
 # Live Autocorrect Pipeline
 
 > Status: Canonical  
-> Last verified: 2026-07-14
+> Last verified: 2026-12-31
 > Verified against: `NlpManager.kt`, `LatinLanguageProvider.kt`,
 > `SymSpellManager.kt`, `DictionaryRepository.kt`, `SuggestionEngine.kt`,
 > `CandidateScorer.kt`, `ContextualEvidence.kt`, `ContractionRules.kt`,
@@ -14,6 +14,8 @@ The current English path loads:
 
 - `ime/dict/unified_dictionary.tsv` through the shared dictionary repository.
 - `ime/dict/final_mobile_bigrams.tsv` for context and prediction.
+- `ime/personal/next_words.tsv` for prediction from Sam's own typing, when the
+  build has it.
 - `ime/dict/personal_phrases.tsv` for phrase continuation when present.
 - `ime/nn/autocorrect_v1.int8.onnx` for neural scoring when it can be loaded.
 
@@ -43,7 +45,10 @@ and extracts up to two prior words. The immediate previous word informs
 heuristic bigram scoring; both previous words are available to the neural model.
 
 Blank composing text produces next-word suggestions. It does not enter the
-ordinary typo-correction path.
+ordinary typo-correction path. `NextWords` ranks what Sam usually types after
+the last two words, then after the last word, and the packaged pairs fill what
+is left. The right word was among the three on the bar 23.0% of the time in the
+December 2026 test, against 19.1% with packaged pairs alone.
 
 ## Shortcuts
 
@@ -107,7 +112,16 @@ Before general retrieval, `WordSegmentation` can recover one omitted space in a
 joined token such as `inthe`. A split is accepted only when the joined form is
 not itself a dictionary word, both halves are dictionary words, exactly one
 split survives, and the pair has observed bigram evidence. Ambiguous and
-unsupported splits are left unchanged. The ordinary personal-vocabulary,
+unsupported splits are left unchanged.
+
+When no packaged pair supports a split, `findFromHabit` tries Sam's own word
+counts (`lunchor` → `lunch or`, `lolhow` → `lol how`; these used to become
+`lunch` and `follow`). Both halves need 30 personal uses, or 100 when either has
+two letters; a trailing `i` counts as habitual. It gives up when the token is
+one edit from a word he uses (`nother`) or when a second split is nearly as
+likely. In the December test it changed 33 words, about 28 of them rightly.
+
+The ordinary personal-vocabulary,
 anti-correction, casing, and commit-policy safeguards still apply. When the
 neural Gate is live, segmentation is suggestion-only because the current model
 was not trained on multi-word candidates.
@@ -237,20 +251,24 @@ reinstall loses nothing. It is consulted as vocabulary by valid-word immunity,
 the typed-word lexical status and word segmentation, and its refused pairs join
 the anti-corrections.
 
-- `tools/harvesting/build_personal_lexicon.py SNAPSHOT/usage_harvest.jsonl[.gz]`
-  writes `private-assets/ime/personal/lexicon.tsv`, which the build adds to the
+- The [nightly run](nightly-learning.md) writes
+  `private-assets/ime/personal/lexicon.tsv`, which the build adds to the
   assets as `ime/personal/lexicon.tsv`. `private-assets/` is gitignored; the
   asset is personal data and never enters the repo. A build without it has an
   empty lexicon.
 - Lines: `c<TAB>word<TAB>count` (committed uses), `l<TAB>word` (an undone
   correction or a bar pick of the typed form), `r<TAB>typed<TAB>rejected` (an
-  undone correction pair).
+  undone correction pair), `p<TAB>word` (proven).
 - A word committed three times, or marked `l`, is known.
 - The rival test overrides both: a form that has a one-edit (Damerau)
   neighbour committed at least five times as often is typo-shaped and is never
   known or protected (`thst` beside `that`, `tbe` beside `the`). In the
   2026-11 harvest 722 of 978 undone corrections were real typos restored by a
   backspace while fixing something else.
+- A proven word (`p`) is exempt from the rival test and always known. It was
+  undone and then left alone on at least two days, clearly more often than it
+  was a slip. That is how `sams`, `btc` and `ur` stop being corrected although
+  `same` and `it` are far more common.
 
 ## Field recall
 
@@ -263,8 +281,8 @@ phone learns nothing.
 
 - `tools/keylog_archive/field_recall.py --build <dataset build> --out ...`
   writes the TSV, and `harvest.py` writes it into every harvest folder as
-  `field_recall.tsv`. Copy it to `private-assets/ime/personal/field_recall.tsv`
-  before a build. Lines: `app<TAB>hint<TAB>entry<TAB>weight`; hint `*` holds an
+  `field_recall.tsv`; the nightly run delivers it to
+  `private-assets/ime/personal/field_recall.tsv`. Lines: `app<TAB>hint<TAB>entry<TAB>weight`; hint `*` holds an
   app's entries from all its fields.
 - The builder rebuilds each field visit (session, input session, field id,
   hint) from v4 `WORD_SLOT` events. An abandoned slot with no commit char
