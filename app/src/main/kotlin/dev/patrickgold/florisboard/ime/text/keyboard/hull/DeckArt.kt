@@ -495,7 +495,7 @@ internal class DeckArt(
         val y = (b.top + b.bottom) / 2
         val fit = min(1f, b.height / LETTER_FACE)
         when {
-            cap.row >= 4 -> sign(label, x, y, fit, ink)
+            cap.row >= 4 -> dockSign(label, x, y, fit, ink)
             cap.row == 3 -> mark(label, x, y, fit, ink)
             isLetters -> text(x, y + 7.2f * fit, 22.5f * fit, label, ink, Anchor.MIDDLE, maxWidth = b.width - 4)
             else -> text(x, y + (if (isDark) 7.2f else 9f) * fit, (if (isDark) 22.5f else 28f) * fit, label, ink, Anchor.MIDDLE)
@@ -510,7 +510,7 @@ internal class DeckArt(
     }
 
     /** The dock's signs, drawn as in the picture; anything else is set. */
-    private fun HullPen.sign(label: String, x: Float, y: Float, k: Float, color: Color) {
+    private fun HullPen.dockSign(label: String, x: Float, y: Float, k: Float, color: Color) {
         fun at(data: String) = paths.around(data, x, y, k)
         when (label) {
             ":" -> fill(at("M-1.4 -3.6H1.4V-.8H-1.4ZM-1.4 4.8H1.4V7.6H-1.4Z"), color)
