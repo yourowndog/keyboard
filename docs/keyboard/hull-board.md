@@ -154,7 +154,7 @@ entry with its scene, its fonts with their licences in the theme's `fonts` folde
 **Key skins** (`HullSkin`, chosen in Settings → Theme → Key skin) stand over a look: the letters, digits and signs on the
 field get the skin's texture, and with a whole pack Delete, space and Enter too, which bring their own signs. Shift, Tab, 123 and
 the dock are the frame, so they keep the look's paint. Labels take the colour that reads on the texture; the stops of the space
-bar still say when space will change the word. Under a skin Matrix's letters do not decrypt, and Delete has no bars to light.
+bar appear only when space will change the word. Under a skin Matrix's letters do not decrypt, and Delete has no bars to light.
 
 Snygg rules do not reach the hull's keys, and MENU, emoji and clipboard keep the theme's
 colours. Of the ordinary popups only Enter's strip is used. Board motion's opening sweep and the board

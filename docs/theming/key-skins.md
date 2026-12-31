@@ -28,6 +28,11 @@ slot, named `<slot>@<dpi>[.9].png`:
   compiler writes). Android decodes the chunk from assets, and the corners stay
   fixed while the middle stretches, so one texture fits a narrow key and the
   spacebar. Plain PNGs are stretched.
+- **Empty borders are trimmed on keys that get a label.** The Sci-Fi packs leave 7 px over
+  a key and 27 under it, for their own row gap; without the trim letters hang off the edge
+  (`KeySkinBorder`).
+- **14 of the 20 Sci-Fi packs have an empty `key`**: their letters stand bare on the board, and only a
+  pressed key and the special keys have art. 01, 02, 03, 07, 08 and 12 have caps, and so do all swatches.
 - A missing slot falls back to `key`. A missing `key_pressed` darkens `key`.
 - **Special-key textures carry their own art** (the DELETE grille, the ENTER
   elbow, the shift lamp, `SPACE`/`UP` lettering), so the keyboard draws no

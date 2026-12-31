@@ -105,4 +105,15 @@ class KeySkinTest {
         assertEquals("Swatch 021", KeySkinFiles.labelFor("swatch-021@320.png"))
         assertEquals("my skin", KeySkinFiles.labelFor("my_skin"))
     }
+
+    @Test
+    fun anEmptyBorderIsMeasuredButABigEmptySideIsArt() {
+        fun border(width: Int, height: Int, art: (Int, Int) -> Boolean) = KeySkinBorder.of(
+            IntArray(width * height) { if (art(it % width, it / width)) 0xFF336699.toInt() else 0x10FFFFFF }, width, height,
+        )
+        assertEquals(listOf(2, 1, 2, 3), border(20, 30) { x, y -> x in 2..17 && y in 1..26 })
+        assertEquals(listOf(0, 0, 0, 0), border(20, 30) { _, _ -> false })
+        // Art that sits in the lower half only stays there.
+        assertEquals(listOf(0, 0, 0, 0), border(20, 30) { _, y -> y >= 15 })
+    }
 }

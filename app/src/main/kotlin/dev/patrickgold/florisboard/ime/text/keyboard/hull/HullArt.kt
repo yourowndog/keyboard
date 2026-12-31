@@ -148,8 +148,8 @@ internal class HullPen(
     )
 
     /** A key skin's [texture] over [box], which is in px. */
-    fun texture(texture: KeySkinTexture, box: Rect, darken: Boolean) =
-        scope.translate(box.left, box.top) { drawKeySkinTexture(texture, darken, box.size) }
+    fun texture(texture: KeySkinTexture, box: Rect, darken: Boolean, trimBorder: Boolean) =
+        scope.translate(box.left, box.top) { drawKeySkinTexture(texture, darken, box.size, trimBorder) }
 
     fun dot(x: Float, y: Float, r: Float, color: Color) =
         scope.drawCircle(color, r * u, Offset(scale.x(x), scale.y(y)))

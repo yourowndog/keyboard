@@ -580,7 +580,7 @@ private fun TextKeyButton(
     val skinBackground: (DrawScope.() -> Unit)? = skinTexture?.let { (slot, texture) ->
         // Only the ordinary key has its own pressed texture; every other slot darkens instead.
         val darken = selector == SnyggSelector.PRESSED && slot != KeySkinSlot.KEY_PRESSED
-        val draw: DrawScope.() -> Unit = { drawKeySkinTexture(texture, darken) }
+        val draw: DrawScope.() -> Unit = { drawKeySkinTexture(texture, darken, trimBorder = !slot.carriesOwnGlyph) }
         draw
     }
     // Stacked hint plates (LCARS Jefferies). Render-only: the key's touch bounds are untouched, so a

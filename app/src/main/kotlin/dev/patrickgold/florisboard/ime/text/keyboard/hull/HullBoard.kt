@@ -604,8 +604,8 @@ internal class HullBoardArt(
             else -> false
         }
         if (wear(skin, cap, isPressed) != null) {
-            // Its texture has its own sign. The stops are news, so they stay.
-            if (cap.id == KeyCode.SPACE) spaceStops(cap, now, isPressed)
+            // Its texture has its own sign. The stops show only while they are news.
+            if (cap.id == KeyCode.SPACE && now.willFix) spaceStops(cap, now, isPressed)
             return
         }
         val shape = if (isPressed) cap.pressed else cap.rest

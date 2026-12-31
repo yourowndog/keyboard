@@ -16,7 +16,7 @@ internal class HullSkin(private val skin: KeySkin) {
     class Worn(val slot: KeySkinSlot, val texture: KeySkinTexture) {
         /** Reads on the texture, whatever the look's own ink is. */
         val ink: Color get() = texture.labelColor
-        val hint: Color get() = ink.copy(alpha = 0.72f)
+        val hint: Color get() = ink.copy(alpha = 0.88f)
         val dim: Color get() = ink.copy(alpha = 0.35f)
     }
 
@@ -52,10 +52,13 @@ internal fun HullPen.wear(skin: HullSkin?, cap: HullCap, isPressed: Boolean, isM
         isMark -> -HullSkin.MARK_SHRINKS
         else -> 0f
     } * scale.sy
-    val box = shape.getBounds().let { Rect(it.left, it.top - grow, it.right, it.bottom + grow) }
+    // The space bar runs on to where the looks have its stops.
+    val right = if (cap.id == KeyCode.SPACE) scale.x(cap.spot.visible.right) else shape.getBounds().right
+    val box = shape.getBounds().let { Rect(it.left, it.top - grow, right, it.bottom + grow) }
     // Only the ordinary key has a pressed texture of its own.
     val darken = isPressed && worn.slot != KeySkinSlot.KEY_PRESSED
     // Q's place is cut round the frame's corner.
-    if (cap.isOnField) clipped(shape) { texture(worn.texture, box, darken) } else texture(worn.texture, box, darken)
+    if (cap.isOnField) clipped(shape) { texture(worn.texture, box, darken, trimBorder = true) }
+    else texture(worn.texture, box, darken, trimBorder = false)
     return worn
 }
