@@ -81,6 +81,14 @@ smallest that changes no more known words than the engine), and reports on
 `test`. Personal counts for an example exclude that example's own day, so a
 word does not vouch for itself. The shipped tables are rebuilt from every day.
 
+Undone corrections are read from the `REVERTED` events in `events.jsonl.gz`,
+not from the slot's `reverted` flag. Before 2026-12-30 the keyboard set that
+flag on fewer than a third of them, and the script lost most of those it did
+flag, because replaying the undo's backspace drops the word's last letter. The
+2026-12-12 model was trained that way: some undone corrections counted as good
+ones and it saw almost no examples of a refused correction. The results below
+predate the fix.
+
 Known weakness: offline, "the engine's pick" comes from a Python port of the
 engine, not the engine itself. On the phone it is the real pick. That gap is
 the main reason the gate runs watch-only first.

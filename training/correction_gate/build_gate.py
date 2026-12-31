@@ -3,8 +3,8 @@
     python build_gate.py --dataset ~/datasets/sam-keylog/derived/current \
         --dict unified_dictionary.tsv --bigrams final_mobile_bigrams.tsv --out OUTDIR
 
-Reads `words.jsonl.gz` (personal unigram/bigram counts) and `typing_slots.jsonl.gz`
-(bench examples). Uses the dataset's own day-level split: fits on `train` days,
+Reads `words.jsonl.gz` (personal unigram/bigram counts), `typing_slots.jsonl.gz`
+(bench examples) and `events.jsonl.gz` (which corrections were undone). Uses the dataset's own day-level split: fits on `train` days,
 picks the literal bias on `val`, reports on `test`. The exported tables are then
 rebuilt from every day, because the phone should know everything Sam has typed.
 
@@ -18,6 +18,9 @@ Examples (same definitions as the 2026-11 replay bench):
   AUTO_OK     auto-applied, not reverted                   -> intended = final
   AUTO_REV    auto-applied then reverted                   -> intended = typed
   SELF_FIX    whole word typed, backspaced, retyped        -> intended = retyped word
+
+Undone corrections come from the REVERTED events, not from the slot's `reverted`
+flag: keyboards before 2026-12-30 set that flag on fewer than a third of them.
 """
 import argparse, collections, gzip, json, math, os, re, sys, time
 import multiprocessing
@@ -115,7 +118,43 @@ def taps_of(buf):
     return [(c.lower(), dx, dy) for c, dx, dy, _src in buf]
 
 
-def read_examples(path, known):
+def load_undos(path):
+    """{slot uid: (typed, rejected)} for every correction undone, joined REVERTED -> AUTO_APPLIED -> WORD_SLOT."""
+    slot_uid, applied, reverted = {}, {}, []
+    with gzip.open(path, 'rt') as f:
+        for line in f:
+            if '"WORD_SLOT"' not in line and '"AUTO_APPLIED"' not in line and '"REVERTED"' not in line:
+                continue
+            e = json.loads(line)
+            stream = e['_stream']
+            if e['type'] == 'WORD_SLOT':
+                slot_uid[(stream, e['slot'])] = e['_uid']
+            elif e['type'] == 'AUTO_APPLIED' and e.get('slot'):
+                applied[(stream, e['id'])] = e['slot']
+            elif e['type'] == 'REVERTED' and e.get('undoes') is not None:
+                reverted.append(e)
+    undos = {}
+    for e in reverted:
+        uid = slot_uid.get((e['_stream'], applied.get((e['_stream'], e['undoes']))))
+        if uid:
+            undos[uid] = (e['typed'], e['rejected'])
+    return undos
+
+
+def undone_example(typed, rejected, buf, attempts):
+    """The AUTO_REV example for an undone correction, or None if it is not one the gate can use."""
+    t = (typed or '').strip().lower()
+    if not WORDRE.match(t) or t in SHORTCUTS or t == (rejected or '').strip().lower():
+        return None
+    # The backspace that undid the correction also pops the last letter off the replay, so the
+    # taps that spell the word are usually in an erased attempt rather than in what is left.
+    for b in [buf] + attempts:
+        if ''.join(k[0] for k in b).lower() == t:
+            return dict(kind='AUTO_REV', typed=t, want=t, taps=taps_of(b))
+    return None
+
+
+def read_examples(path, known, undos):
     out = []
     with gzip.open(path, 'rt') as f:
         for line in f:
@@ -130,6 +169,15 @@ def read_examples(path, known):
             base = dict(prev=prev, day=s['day'], split=s['split'], app=s.get('app'), ts=s['ts'])
             typed = ''.join(t[0] for t in buf)
             route = s.get('route')
+            undo = undos.get(s['uid'])
+            if undo is None and s.get('reverted'):
+                undo = (s.get('revertedTo'), s.get('revertedFrom'))
+            if undo is not None:
+                # Whatever was committed afterwards, this correction was wrong: never AUTO_OK or SELF_FIX.
+                e = undone_example(*undo, buf, attempts)
+                if e:
+                    out.append(dict(base, **e))
+                continue
             if route == 'TYPED_THROUGH' and not sig.get('totalBksp') and WORDRE.match(fin):
                 if typed.lower() != fin.lower() or len(typed) < 2 or fin.lower() in SHORTCUTS:
                     pass
@@ -139,9 +187,7 @@ def read_examples(path, known):
             elif s.get('autoFrom') and route == 'AUTO_APPLIED':
                 a = s['autoFrom'].strip()
                 if typed.lower() == a.lower() and WORDRE.match(a) and a.lower() not in SHORTCUTS:
-                    if s.get('reverted'):
-                        out.append(dict(base, kind='AUTO_REV', typed=a.lower(), want=a.lower(), taps=taps_of(buf)))
-                    elif a.lower() != fin.lower() and WORDRE.match(fin):
+                    if a.lower() != fin.lower() and WORDRE.match(fin):
                         out.append(dict(base, kind='AUTO_OK', typed=a.lower(), want=fin.lower(), taps=taps_of(buf)))
             if attempts and WORDRE.match(fin) and route in ('TYPED_THROUGH', 'AUTO_APPLIED', 'BAR_PICK'):
                 at = attempts[0]
@@ -410,7 +456,8 @@ def main():
             return T0.known(w)
         finally:
             T0.excl_uni = None
-    ex = read_examples(os.path.join(a.dataset, 'typing_slots.jsonl.gz'), known)
+    undos = load_undos(os.path.join(a.dataset, 'events.jsonl.gz'))
+    ex = read_examples(os.path.join(a.dataset, 'typing_slots.jsonl.gz'), known, undos)
     print('examples', collections.Counter((e['split'], e['kind']) for e in ex), file=sys.stderr)
 
     train = [e for e in ex if e['split'] == 'train']

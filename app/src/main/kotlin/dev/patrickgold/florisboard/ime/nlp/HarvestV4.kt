@@ -69,6 +69,8 @@ private data class V4Slot(
     var returnEdited: Boolean = false,
     var capitulation: Boolean = false,
     var eventCount: Int = 0,
+    /** Dwell frozen when the word is left, so holding the slot back does not inflate it. */
+    var closedDwellMs: Long? = null,
 )
 
 /**
@@ -88,6 +90,13 @@ internal class HarvestV4State(
     private var slotOrdinal = 0L
     private var current: V4Slot? = null
     private var pendingClosed: V4Slot? = null
+
+    /**
+     * The last corrected word, held back from the append-only log for a few more words. Backspacing
+     * through the next word undoes the correction, and a slot already written cannot be marked.
+     */
+    private var undoable: V4Slot? = null
+    private var undoHold = 0
     private var voiceMetadata: Map<String, Any?>? = null
     private var voiceSegmentIndex = 0
     private val recentRejectedTargets = linkedMapOf<String, Long>()
@@ -333,14 +342,15 @@ internal class HarvestV4State(
             put("reachable", reach.first)
             put("reachableAt", reach.second)
         }
+        val undo = undoOf(slot)
         slot.outcome = linkedMapOf(
             "final" to final,
             "route" to route,
             "barIndex" to barIndex,
             "autoFrom" to autoFrom,
-            "reverted" to false,
-            "revertedTo" to null,
-            "revertedFrom" to null,
+            "reverted" to (undo != null),
+            "revertedTo" to undo?.get("revertedTo"),
+            "revertedFrom" to undo?.get("revertedFrom"),
             "returnEdited" to slot.returnEdited,
             "committedAt" to timestamp(now),
             "commitChar" to commitChar,
@@ -349,7 +359,7 @@ internal class HarvestV4State(
             "predKind" to predHit?.first,
             "predRank" to predHit?.second,
         )
-        pendingClosed?.let(::emitSlot)
+        pendingClosed?.let(::retire)
         pendingClosed = slot
         current = null
     }
@@ -382,9 +392,11 @@ internal class HarvestV4State(
 
     @Synchronized
     fun revert(typed: String, rejected: String) {
-        val slot = pendingClosed ?: current ?: return
+        val late = undoable
+        val slot = (pendingClosed ?: current)?.takeIf { it.outcomeIs("final", rejected) }
+            ?: late?.takeIf { it.outcomeIs("final", rejected) && it.outcomeIs("autoFrom", typed) }
+            ?: return
         val outcome = slot.outcome ?: return
-        if (!(outcome["final"] as? String).orEmpty().equals(rejected, ignoreCase = true)) return
         outcome["final"] = typed
         outcome["reverted"] = true
         outcome["revertedTo"] = typed
@@ -399,6 +411,11 @@ internal class HarvestV4State(
             put("reachableAt", reach.second)
         }
         recentRejectedTargets[rejected.lowercase(Locale.ROOT)] = now
+        if (slot === late) {
+            undoable = null
+            emitSlot(slot)
+            return
+        }
         slot.logicalText.setLength(0)
         slot.logicalText.append(typed)
         if (current === slot) {
@@ -437,7 +454,7 @@ internal class HarvestV4State(
     fun slotForLegacy(): String? = current?.slotId ?: pendingClosed?.slotId
 
     private fun openSlot(): V4Slot {
-        pendingClosed?.let(::emitSlot)
+        pendingClosed?.let(::retire)
         pendingClosed = null
         val app = requireNotNull(context) { "harvest slot opened before editor attachment" }
         val now = clockMs()
@@ -482,14 +499,15 @@ internal class HarvestV4State(
 
     private fun closePartial(slot: V4Slot) {
         if (current !== slot) return
+        val undo = undoOf(slot)
         slot.outcome = linkedMapOf(
             "final" to slot.logicalText.toString(),
             "route" to HarvestRoute.ABANDONED,
             "barIndex" to null,
             "autoFrom" to null,
-            "reverted" to false,
-            "revertedTo" to null,
-            "revertedFrom" to null,
+            "reverted" to (undo != null),
+            "revertedTo" to undo?.get("revertedTo"),
+            "revertedFrom" to undo?.get("revertedFrom"),
             "returnEdited" to slot.returnEdited,
             "committedAt" to timestamp(clockMs()),
             "commitChar" to null,
@@ -500,7 +518,37 @@ internal class HarvestV4State(
         current = null
     }
 
+    /** Writes a finished word, unless it is a correction that can still be undone. */
+    private fun retire(slot: V4Slot) {
+        slot.closedDwellMs = elapsed(slot)
+        val outcome = slot.outcome
+        val route = outcome?.get("route")
+        val autoFrom = outcome?.get("autoFrom") as? String
+        val canUndo = (route == HarvestRoute.AUTO_APPLIED || route == HarvestRoute.BAR_PICK) &&
+            autoFrom != null && autoFrom != outcome["final"] && outcome["reverted"] != true
+        if (undoable != null && (canUndo || --undoHold <= 0)) releaseUndoable()
+        if (canUndo) {
+            undoable = slot
+            undoHold = UNDO_HOLD_SLOTS
+        } else {
+            emitSlot(slot)
+        }
+    }
+
+    private fun releaseUndoable() {
+        undoable?.let(::emitSlot)
+        undoable = null
+    }
+
+    /** The undo recorded on this slot, which must survive the word being edited and committed again. */
+    private fun undoOf(slot: V4Slot): Map<String, Any?>? =
+        slot.outcome?.takeIf { it["reverted"] == true }
+
+    private fun V4Slot.outcomeIs(field: String, text: String): Boolean =
+        (outcome?.get(field) as? String)?.equals(text, ignoreCase = true) == true
+
     private fun flushAll(partialActive: Boolean) {
+        releaseUndoable()
         current?.let { slot ->
             if (partialActive) closePartial(slot) else emitSlot(slot)
         }
@@ -566,7 +614,7 @@ internal class HarvestV4State(
             "struggle" to (slot.attempts > 1 || slot.totalBackspaces >= 3),
             "capitulation" to slot.capitulation,
             "unreachable" to reach?.not(),
-            "dwellMs" to elapsed(slot),
+            "dwellMs" to (slot.closedDwellMs ?: elapsed(slot)),
             "partial" to partial,
         )
         val ctx = linkedMapOf<String, Any?>(
@@ -607,6 +655,7 @@ internal class HarvestV4State(
 
     private companion object {
         const val REJECTION_HORIZON_MS = 60_000L
+        const val UNDO_HOLD_SLOTS = 4
         const val MAX_PRED_CANDIDATES = 8
         const val MAX_PRED_SETS = 4
     }
