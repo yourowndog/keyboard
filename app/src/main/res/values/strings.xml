@@ -1172,12 +1172,8 @@
     <string name="enum__smartbar_layout__suggestions_actions_extended__description" comment="Enum value description">Static candidate row and additional toggleable action row, with sticky action</string>
     <string name="enum__smartbar_layout__command_strip" comment="Enum value label">Command strip</string>
     <string name="enum__smartbar_layout__command_strip__description" comment="Enum value description">Wide Menu, Emoji, Text/Code and Voice buttons; suggestions take the middle while you type</string>
-    <string name="smartbar__command__menu">Menu</string>
-    <string name="smartbar__command__emoji">Emoji</string>
     <string name="smartbar__command__clip" comment="Command strip key that opens clipboard history">Clip</string>
     <string name="smartbar__command__text" comment="Quick menu key for the Text profile's board">Text</string>
-    <string name="smartbar__command__more" comment="Smart bar key that opens the overflow panel">More</string>
-    <string name="smartbar__command__done" comment="Smart bar key that closes the layout picker">Done</string>
     <string name="smartbar__command__layout" comment="Quick menu key that shows the layouts to choose from">Layout</string>
     <string name="smartbar__command__hotspot" comment="Quick menu key for the phone's Wi-Fi hotspot">Hotspot</string>
     <string name="smartbar__command__dev" comment="Quick menu key that opens Android's Developer options">Dev</string>

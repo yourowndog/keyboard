@@ -154,7 +154,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
             with(scene) { HullPen(this@Canvas, sceneScale, measurer, style).draw(clock.moment(art)) }
         }
         Canvas(texture) {
-            with(art) { HullPen(this@Canvas, scale, measurer, style).frame(live, corner ?: style.paint.app, moment.willFix) }
+            with(art) { HullPen(this@Canvas, scale, measurer, style).frame(live, corner ?: style.paint.app, HullLink.isDocked) }
         }
         Box(Modifier.fillMaxSize().then(if (isPreview) Modifier else Modifier.boardLight(tint = style.paint.num) { Offset.Zero })) {
             Canvas(texture) {
@@ -303,9 +303,6 @@ internal object HullFrame {
     const val BAR_LEFT = 114.5f
     const val BAR_RIGHT = 371.5f
 
-    /** The strip at the screen's edge beside the app name. */
-    const val EDGE = 14f
-    const val EDGE_SEAM = 16.5f
 }
 
 /** The shapes of one board at one size, and how to draw them. Coordinates are design units. */
@@ -334,7 +331,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val frame = paths.svg(HullFrame.frame(sheet))
     private val voice = paths.svg(HullFrame.voice(sheet))
     private val app = paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullFrame.APP_BOTTOM)
-    private val edge = paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullFrame.APP_BOTTOM)
+    private val dockLine = paths.svg(HullDock.cutLine(isClosed = false))
     private val spine = paths.cut(frame, 0f, 64.5f, 22f, sheet.row3 - 22.5f)
     private val comma = paths.pinned("M96 313H103V320.5L99 328H94.5L96 320.5Z", 99.5f, 317f, markX(','), markY)
     private val fineComma = paths.pinned("M96.4 317A3 3 0 0 1 102.6 316.4C102.6 321 100.2 325 96 327.4L95.2 326.2C97.6 324.4 99 322.4 99.2 320A3 3 0 0 1 96.4 317Z", 99.5f, 317f, markX(','), markY)
@@ -607,13 +604,14 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     }
 
     /** The field, and the parts of the frame that are not keys: under the app name, the spine, the right-hand rule. */
-    fun HullPen.frame(live: Color?, corner: Color, willFix: Boolean) {
+    fun HullPen.frame(live: Color?, corner: Color, isDocked: Boolean) {
         // The seams between the parts are the field's colour: the scene stays out of them.
         edgeLight(frame, voice, shoulders)
         fill(frame, paint.field)
         fill(voice, paint.field)
         if (!paint.isLight) fill(deleteBack, paint.field)
-        appCorner(app, edge, live, corner, willFix)
+        solid(app, live ?: corner, HullPart.FRAME)
+        if (isDocked && live == null) stroke(dockLine, paint.field, HullDock.CUT)
         solid(spine, paint.spine, HullPart.FRAME)
         solid(voice, live ?: paint.voice, HullPart.FRAME)
         foot?.let { solid(it, paint.corner, HullPart.FRAME) }
@@ -995,14 +993,6 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
         /** Width of the line scored into Shift. */
         private const val SCORE = 1.4f
-
-        /** The corner under the app's name: a block, and a strip at the screen's edge that lights with the line. */
-        fun HullPen.appCorner(block: Path, edge: Path, live: Color?, color: Color, willFix: Boolean) {
-            solid(block, live ?: color, HullPart.FRAME)
-            if (live != null) return
-            box(HullFrame.EDGE, 0f, HullFrame.EDGE_SEAM, HullFrame.APP_BOTTOM, paint.field)
-            strip(edge, if (willFix) paint.live else paint.edge)
-        }
 
         /** Delete bars lit: one when pressed, then more as the repeat runs or a delete swipe grows. */
         internal fun barsLit(repeats: Int, isPressed: Boolean, swipe: Int): Int = when {

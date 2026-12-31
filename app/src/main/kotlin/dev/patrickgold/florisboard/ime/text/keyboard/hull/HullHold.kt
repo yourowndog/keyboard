@@ -72,16 +72,20 @@ internal object HullLink {
     /** The colour of the block under the app's name, or null for the look's own. */
     var appColor by mutableStateOf<Color?>(null)
 
+    /** The bar is shut ([HullDock]): the line cut into it goes on down the frame. */
+    var isDocked by mutableStateOf(false)
+
     /** The bar now on screen. While one bar replaces another, the old one must not clear what the new one set. */
     private var owner: Any? = null
 
-    fun set(owner: Any, willFix: Boolean, appColor: Color?) {
+    fun set(owner: Any, willFix: Boolean, appColor: Color?, isDocked: Boolean) {
         this.owner = owner
         this.willFix = willFix
         this.appColor = appColor
+        this.isDocked = isDocked
     }
 
     fun clear(owner: Any) {
-        if (this.owner === owner) set(owner, willFix = false, appColor = null)
+        if (this.owner === owner) set(owner, willFix = false, appColor = null, isDocked = false)
     }
 }

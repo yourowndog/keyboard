@@ -39,7 +39,7 @@ internal object QuickMenu {
         LAYOUTS,
     }
 
-    enum class Request { KEYS, LAYOUTS, SUGGESTIONS }
+    enum class Request { KEYS, LAYOUTS }
 
     /** How long the bar is empty in the middle of a text before the keys show; predictions need a moment. */
     const val QUIET_MS = 700L
@@ -50,7 +50,6 @@ internal object QuickMenu {
     fun page(request: Request?, isIdle: Boolean): Page? = when (request) {
         Request.KEYS -> Page.KEYS
         Request.LAYOUTS -> Page.LAYOUTS
-        Request.SUGGESTIONS -> null
         null -> if (isIdle) Page.KEYS else null
     }
 
@@ -68,18 +67,17 @@ internal data class BarCell(
     val word: String,
     /** What a screen reader says. */
     val spoken: String,
-    /** Lit: the hotspot while it is on, the board in use. */
+    /** The hotspot while it is on, the board in use, the provider in use. */
     val isOn: Boolean = false,
-    /** [word] is a setting's value rather than a command. */
-    val isState: Boolean = false,
-    /** Its share of the row. Longer words get more, so that all can be set alike. */
-    val weight: Float = word.length + 3f,
+    val isEnabled: Boolean = true,
+    /** Which key of the quick menu this is, or null in a row of like cells. */
+    val key: QuickKey? = null,
     val onTap: () -> Unit,
 )
 
-/** The quick menu, with MORE at its left end where the bar has no other key for the overflow panel. */
+/** The quick menu's keys. The app's name beside them opens the overflow panel. */
 @Composable
-internal fun rememberQuickCells(hasMore: Boolean): List<BarCell> {
+internal fun rememberQuickCells(): List<BarCell> {
     val context = LocalContext.current
     val voiceManager by context.voiceManager()
     val provider by voiceManager.transcriptionProvider.collectAsState()
@@ -90,24 +88,18 @@ internal fun rememberQuickCells(hasMore: Boolean): List<BarCell> {
         it.onPointerUp(context)
     }
 
-    val more = BarCell(stringRes(R.string.smartbar__command__more).uppercase(), "More") {
-        run(TextKeyData.TOGGLE_ACTIONS_OVERFLOW)
-    }
-    val keys = QuickKey.entries.map { key ->
+    return QuickKey.entries.map { key ->
         val word = stringRes(key.labelRes).uppercase()
         when (key) {
             QuickKey.PROVIDER -> BarCell(
-                provider.shortName(), "Transcription by ${provider.shortName()}", isState = true,
-                // The same for every provider, or a tap would move the keys beside it.
-                weight = 9f,
+                provider.shortName(), "Transcription by ${provider.shortName()}", isOn = true, key = key,
             ) {
                 voiceManager.cycleTranscriptionProvider()
             }
-            QuickKey.LAYOUT -> BarCell(word, "Layouts") { QuickMenu.request = QuickMenu.Request.LAYOUTS }
-            else -> BarCell(word, word, isOn = key == QuickKey.HOTSPOT && isHotspotOn) { key.data?.let(::run) }
+            QuickKey.LAYOUT -> BarCell(word, "Layouts", key = key) { QuickMenu.request = QuickMenu.Request.LAYOUTS }
+            else -> BarCell(word, word, isOn = key == QuickKey.HOTSPOT && isHotspotOn, key = key) { key.data?.let(::run) }
         }
     }
-    return if (hasMore) listOf(more) + keys else keys
 }
 
 /** Every board, the one in use lit. */
