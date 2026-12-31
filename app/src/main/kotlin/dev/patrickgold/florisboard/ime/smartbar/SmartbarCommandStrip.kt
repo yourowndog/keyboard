@@ -301,9 +301,8 @@ internal fun RowScope.SmartbarCommandStrip(
         Command(SmartbarCommand.EMOJI)
         val cells = if (page == QuickMenu.Page.KEYS) rememberQuickCells(hasMore = false) else rememberLayoutCells()
         Row(modifier = Modifier.weight(MIDDLE_WEIGHT).fillMaxHeight()) {
-            // Longer words get more of the row, so that all are squeezed about as much.
             for (cell in cells) {
-                StripKey(cell.word, cell.isOn, Modifier.weight(cell.word.length + 1.5f), cell.spoken, onTap = cell.onTap)
+                StripKey(cell.word, cell.isOn, Modifier.weight(cell.weight), cell.spoken, onTap = cell.onTap)
             }
         }
         Rule(beside = SmartbarCommand.VOICE)

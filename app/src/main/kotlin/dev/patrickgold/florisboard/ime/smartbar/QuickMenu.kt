@@ -72,6 +72,8 @@ internal data class BarCell(
     val isOn: Boolean = false,
     /** [word] is a setting's value rather than a command. */
     val isState: Boolean = false,
+    /** Its share of the row. Longer words get more, so that all can be set alike. */
+    val weight: Float = word.length + 3f,
     val onTap: () -> Unit,
 )
 
@@ -94,7 +96,11 @@ internal fun rememberQuickCells(hasMore: Boolean): List<BarCell> {
     val keys = QuickKey.entries.map { key ->
         val word = stringRes(key.labelRes).uppercase()
         when (key) {
-            QuickKey.PROVIDER -> BarCell(provider.shortName(), "Transcription by ${provider.shortName()}", isState = true) {
+            QuickKey.PROVIDER -> BarCell(
+                provider.shortName(), "Transcription by ${provider.shortName()}", isState = true,
+                // The same for every provider, or a tap would move the keys beside it.
+                weight = 9f,
+            ) {
                 voiceManager.cycleTranscriptionProvider()
             }
             QuickKey.LAYOUT -> BarCell(word, "Layouts") { QuickMenu.request = QuickMenu.Request.LAYOUTS }

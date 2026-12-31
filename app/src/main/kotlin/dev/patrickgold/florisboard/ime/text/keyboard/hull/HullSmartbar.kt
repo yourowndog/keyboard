@@ -312,7 +312,7 @@ internal fun RowScope.HullSmartbar(
                 Row(Modifier.weight(WINDOW_RIGHT - WINDOW_LEFT).fillMaxHeight()) {
                     if (cells != null) for (cell in cells) {
                         Box(
-                            Modifier.weight(1f).fillMaxHeight()
+                            Modifier.weight(cell.weight).fillMaxHeight()
                                 .semantics { selected = cell.isOn }
                                 .hullButton(cell.spoken, onDown = press(cell.word), onHold = { false }, onTap = cell.onTap),
                         )
@@ -549,19 +549,21 @@ private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexe
 
 /** The keys of the quick menu. One that is on is a block of its own, like a latched key. */
 private fun HullPen.quickCells(cells: List<BarCell>, pressed: String?, isFree: (Float, Float) -> Boolean) {
-    val pitch = (WINDOW_RIGHT - WINDOW_LEFT) / cells.size
+    val unit = (WINDOW_RIGHT - WINDOW_LEFT) / cells.fold(0f) { sum, cell -> sum + cell.weight }
+    var right = WINDOW_LEFT
     cells.forEachIndexed { i, cell ->
-        val left = WINDOW_LEFT + i * pitch
-        if (!isFree(left, left + pitch)) return@forEachIndexed
+        val left = right
+        right += cell.weight * unit
+        if (!isFree(left, right)) return@forEachIndexed
         if (i > 0) box(left - 0.75f, 17f, left + 0.75f, 33f, paint.line)
-        if (cell.isOn) box(left + 3f, 11f, left + pitch - 3f, 38f, paint.latch)
+        if (cell.isOn) box(left + 3f, 11f, right - 3f, 38f, paint.latch)
         val color = when {
             cell.isOn -> paint.latchInk
             pressed == cell.word -> paint.num
             cell.isState -> paint.side
             else -> paint.text
         }
-        squeezed(left + pitch / 2, 32.5f, 21f, cell.word, color, maxWidth = pitch - 7f, Anchor.MIDDLE)
+        squeezed((left + right) / 2, 32.5f, 21f, cell.word, color, maxWidth = right - left - 8f, Anchor.MIDDLE)
     }
 }
 
