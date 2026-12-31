@@ -80,10 +80,9 @@ and application/runtime constructor wiring remain intact.
 > Last verified: 2026-11-12 against `ProfileLayouts.kt` and the bundled assets.
 
 The active keyboard profile (`KeyboardProfile`, persisted as
-`keyboard__active_profile_id`) chooses between two boards. The command strip's
-third key shows the active one (TEXT or CODE) and switches to the other on tap
-(`TOGGLE_KEYBOARD_PROFILE`, code `-308`); holding it is the language switch that
-key used to do. Settings, Keyboard, "Keyboard profile" toggles it too.
+`keyboard__active_profile_id`) chooses between two boards. LAYOUT on the
+smart bar's quick menu picks Text, or Coding with one of its board shapes; the key
+code `TOGGLE_KEYBOARD_PROFILE` (`-308`) switches between the two. Settings, Keyboard, "Keyboard profile" toggles it too.
 
 - **Coding** uses the subtype's own layouts: `qwerty_wide` letters with its two
   utility rows, and the atom key (`-202`) opens `symbols/western_wide` with

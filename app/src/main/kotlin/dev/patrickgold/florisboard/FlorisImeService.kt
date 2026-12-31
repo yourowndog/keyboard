@@ -512,6 +512,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         agentAttentionController().value.stop()
         dev.patrickgold.florisboard.ime.theme.lcars.BoardLight.isWindowShown = false
         dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.stop()
+        dev.patrickgold.florisboard.ime.smartbar.QuickMenu.request = null
         activeState.batchEdit {
             if (!keyboardManager.hasActiveVoiceSession()) {
                 activeState.imeUiMode = ImeUiMode.TEXT
