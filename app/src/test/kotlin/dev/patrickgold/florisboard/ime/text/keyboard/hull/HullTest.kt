@@ -33,7 +33,11 @@ class HullTest {
             }
 
         fun idOf(key: JsonObject, isTerminal: Boolean): Int {
-            if (key["$"]?.jsonPrimitive?.content != "terminal_selector") return key["code"]!!.jsonPrimitive.int
+            when (key["$"]?.jsonPrimitive?.content) {
+                "terminal_selector" -> Unit
+                "shift_state_selector" -> return idOf(key.getValue("default").jsonObject, isTerminal)
+                else -> return key["code"]!!.jsonPrimitive.int
+            }
             val picked = key[if (isTerminal) "terminal" else "default"] ?: return 0
             return idOf(picked.jsonObject, isTerminal)
         }
