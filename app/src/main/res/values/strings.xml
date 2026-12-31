@@ -1111,6 +1111,7 @@
     <string name="smartbar__command__layout" comment="Quick menu key that shows the layouts to choose from">Layout</string>
     <string name="smartbar__command__hotspot" comment="Quick menu key for the phone's Wi-Fi hotspot">Hotspot</string>
     <string name="smartbar__command__dev" comment="Quick menu key that opens Android's Developer options">Dev</string>
+    <string name="board_shape__short__deck" comment="Board shape Command deck, short enough for a smart bar key">Deck</string>
     <string name="board_shape__short__one_row" comment="Board shape Hull, short enough for a smart bar key">1 row</string>
     <string name="board_shape__short__two_rows" comment="Board shape Classic, short enough for a smart bar key">2 rows</string>
     <string name="board_shape__short__five_rows" comment="Board shape Five rows, short enough for a smart bar key">5 rows</string>
@@ -1142,6 +1143,8 @@
     <string name="enum__hull_look__noir__description" comment="Enum value description">Black on black on black, with one line of light</string>
     <string name="enum__hull_look__vapor" comment="Enum value label">Vapor</string>
     <string name="enum__hull_look__vapor__description" comment="Enum value description">A flooded hall in a dream, between dusk and night</string>
+    <string name="enum__board_shape__deck" comment="Enum value label">Command deck</string>
+    <string name="enum__board_shape__deck__description" comment="Enum value description">Key caps with a sign over every letter, and two rows around an arrow cluster. It has its own colors</string>
     <string name="enum__board_shape__hull" comment="Enum value label">One row</string>
     <string name="enum__board_shape__hull__description" comment="Enum value description">One row under the space bar with @ : arrows - / \' in it. The most room for the text above</string>
     <string name="app_key__no_plate" comment="Shown when the last-plate key has no plate to type yet">No plate typed yet</string>

@@ -55,9 +55,9 @@ internal data class HullSizes(
          * The size settings as sizes on the sheet, for a board [width] wide, in the unit of [prefs]. 100% of a row is
          * [LETTER]; the overall height is not in here, because it is the size of a unit ([HullGeometry.BAR_PER_ROW]).
          */
-        fun of(prefs: GeometryPreferences, width: Double): HullSizes {
+        fun of(prefs: GeometryPreferences, width: Double, barPerRow: Float = HullGeometry.BAR_PER_ROW): HullSizes {
             val p = prefs.sanitized()
-            val down = HullGeometry.KEYS_TOP / (p.rowBaseHeightPx * HullGeometry.BAR_PER_ROW)
+            val down = HullGeometry.KEYS_TOP / (p.rowBaseHeightPx * barPerRow)
             val across = if (width > 0) HullGeometry.WIDTH / width else 0.0
             fun row(percent: Int, full: Float = LETTER) = (percent / 100f * full).coerceIn(LEAST_ROW, MOST_ROW)
             fun gap(length: Double) = (length * down).toFloat().coerceAtMost(MOST_GAP)
@@ -96,31 +96,37 @@ internal data class HullSizes(
 }
 
 /** Where the rows of one board begin and end on its sheet, in design units. */
-internal class HullSheet(val sizes: HullSizes, docks: Int, hasNumbers: Boolean) {
-    val numberTop = HullGeometry.KEYS_TOP + 2
-    val letter = sizes.letter
+internal class HullSheet(val sizes: HullSizes, docks: Int, hasNumbers: Boolean, isDeck: Boolean = false) {
+    val numberTop = HullGeometry.KEYS_TOP + if (isDeck) 0 else 2
+    val letter = sizes.letter * if (isDeck) DeckGeometry.LETTER else 1f
 
     /** The tops of the three letter rows. */
     val row1 = numberTop + if (hasNumbers) sizes.number else 0f
     val row2 = row1 + letter
     val row3 = row2 + letter
-    val lettersEnd = row3 + letter + 2
+    val lettersEnd = row3 + letter + if (isDeck) 1.7f else 2f
 
     /** The keys of the space row, without the gaps around them. */
-    val spaceTop = lettersEnd + sizes.gapOverSpace
-    val spaceBottom = spaceTop + sizes.space
+    val spaceTop = lettersEnd + sizes.gapOverSpace + if (isDeck) 4.2f else 0f
+    val spaceBottom = spaceTop + sizes.space * if (isDeck) DeckGeometry.SPACE else 1f
 
     /** Where the frame's lower part begins: the dock, or the foot that closes a board without one. */
-    val dockTop = spaceBottom + sizes.gapUnderSpace
+    val dockTop = spaceBottom + sizes.gapUnderSpace + if (isDeck) 4.4f else 0f
 
     val isDouble = docks > 1
 
     /** Top and bottom of each row of the dock. */
     val docks: List<ClosedFloatingPointRange<Float>> = List(docks) {
-        val top = dockTop + it * (sizes.dock + sizes.gapInDock)
-        top..top + sizes.dock
+        if (isDeck) {
+            val height = sizes.dock * DeckGeometry.DOCK
+            val top = dockTop + 4.4f + it * (height + DeckGeometry.HAIR * sizes.seamDown + sizes.gapInDock)
+            top..top + height
+        } else {
+            val top = dockTop + it * (sizes.dock + sizes.gapInDock)
+            top..top + sizes.dock
+        }
     }
-    val bottom = (this.docks.lastOrNull()?.endInclusive ?: (dockTop + FOOT)) + sizes.gapUnderDock
+    val bottom = (this.docks.lastOrNull()?.endInclusive ?: (dockTop + FOOT)) + sizes.gapUnderDock + if (isDeck) 1.9f else 0f
 
     /** The upper edge of the frame's lower part. The cells of a single row leave more room under the space bar. */
     val dockEdge = dockTop + if (docks == 1 && sizes.dock > 40f) 8f else 3f
@@ -141,7 +147,13 @@ internal class HullSheet(val sizes: HullSizes, docks: Int, hasNumbers: Boolean) 
 }
 
 /** One board: its keys' ids row by row (see [HullGeometry.idsOf]), its sheet, and where each key is. */
-internal class HullPlan(val rows: List<List<Int>>, val sheet: HullSheet, val spots: List<List<HullSpot>>) {
+internal class HullPlan(
+    val rows: List<List<Int>>,
+    val sheet: HullSheet,
+    val spots: List<List<HullSpot>>,
+    /** Drawn by [DeckArt] instead of [HullBoardArt]. */
+    val isDeck: Boolean = false,
+) {
     private val spaceRow = HullGeometry.spaceRowOf(rows)
 
     /** The rows of [rows]: the first with letters, the one with Shift and Delete, and the first of the dock. */
@@ -183,12 +195,12 @@ internal object HullGeometry {
     const val PITCH = 47.5f
 
     /** Presses that land under the last row, on the navigation area, still count. */
-    private const val BELOW = 46f
+    const val BELOW = 46f
 
     private const val SIDE = PITCH * 1.5f
 
     /** Where a key that this app doesn't have goes: nowhere. */
-    private val HIDDEN = HullBox(0f, 0f, 0f, 0f).let { HullSpot(it, it) }
+    val HIDDEN = HullBox(0f, 0f, 0f, 0f).let { HullSpot(it, it) }
 
     /** As far as Sam's recorded commas reach, and left of every recorded press of space. */
     private const val COMMA = 56.75f
@@ -281,6 +293,7 @@ internal object HullGeometry {
         sizes: HullSizes = HullSizes(),
         widthOf: (row: Int, index: Int) -> Float = { _, _ -> 1f },
     ): HullPlan? {
+        if (DeckGeometry.isDeck(rows)) return DeckGeometry.place(rows, sizes, widthOf)
         val s = spaceRowOf(rows)
         val docks = rows.drop(s + 1)
         if (s !in 3..4 || docks.size > 2) return null
@@ -301,7 +314,7 @@ internal object HullGeometry {
     }
 
     /** Neighbours from [left] to [right], as wide as [widths] in proportion. */
-    private fun run(left: Float, right: Float, widths: List<Float>): List<Pair<Float, Float>> {
+    fun run(left: Float, right: Float, widths: List<Float>): List<Pair<Float, Float>> {
         val unit = (right - left) / widths.sum()
         var x = left
         return widths.map { width -> (x to x + width * unit).also { x = it.second } }
@@ -428,6 +441,11 @@ internal object HullGeometry {
         place(idsOf(keyboard, isTerminal), sizes, widthOf)
 
     fun isHull(keyboard: TextKeyboard): Boolean = planOf(keyboard, isTerminal = false) != null
+
+    fun isDeck(keyboard: TextKeyboard): Boolean = DeckGeometry.isDeck(idsOf(keyboard, isTerminal = false))
+
+    /** The smart bar's height over [keyboard] for a base row of 1. */
+    fun barPerRow(keyboard: TextKeyboard): Float = if (isDeck(keyboard)) DeckGeometry.BAR_PER_ROW else BAR_PER_ROW
 
     /** Writes the bounds of [plan] onto the keys of [keyboard], in px. */
     fun applyTo(keyboard: TextKeyboard, plan: HullPlan, width: Float, height: Float) {

@@ -121,7 +121,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
         }
     }
     DrainDelete()
-    val held = heldKey(art, moment, longPressDelay)
+    val held = heldKey(art, art.caps, moment.isCtrl, longPressDelay, art::hasHint)
 
     // The opening sweep runs over the keys only: they light up in a frame that is already there. Phosphor
     // has letters that decrypt instead, and would flash.
@@ -206,12 +206,12 @@ internal fun BoxWithConstraintsScope.HullBoard(
  * [HullHold] for it.
  */
 @Composable
-private fun heldKey(art: HullBoardArt, now: HullMoment, longPressDelay: Int): HullCap? {
+internal fun heldKey(art: Any, caps: List<HullCap>, isCtrl: Boolean, longPressDelay: Int, hasHint: (HullCap) -> Boolean): HullCap? {
     // Followed outside the composition, so that a plain tap does not recompose the board.
-    LaunchedEffect(art, now.isCtrl, longPressDelay) {
+    LaunchedEffect(art, isCtrl, longPressDelay) {
         val lead = minOf(HullHold.LEAD_MS, longPressDelay / 2L)
         snapshotFlow {
-            HullHold.downAt to if (now.isCtrl) null else art.caps.firstOrNull { it.key.isPressed && art.hasHint(it) }
+            HullHold.downAt to if (isCtrl) null else caps.firstOrNull { it.key.isPressed && hasHint(it) }
         }.collectLatest { (_, pressed) ->
             HullHold.tab = null
             HullHold.charge = 0
@@ -230,7 +230,7 @@ private fun heldKey(art: HullBoardArt, now: HullMoment, longPressDelay: Int): Hu
 
 /** Empties Delete's bars once it stops. */
 @Composable
-private fun DrainDelete() {
+internal fun DrainDelete() {
     val grille = BoardMotion.grilleBump
     LaunchedEffect(grille) {
         delay(BoardMotion.GRILLE_HOLD_MS)

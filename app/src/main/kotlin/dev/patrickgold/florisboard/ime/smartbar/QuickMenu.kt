@@ -148,6 +148,7 @@ internal data class LayoutChoice(val shape: BoardShape?, @StringRes val labelRes
 @get:StringRes
 private val BoardShape.shortNameRes: Int
     get() = when (this) {
+        BoardShape.DECK -> R.string.board_shape__short__deck
         BoardShape.HULL -> R.string.board_shape__short__one_row
         BoardShape.CLASSIC -> R.string.board_shape__short__two_rows
         BoardShape.FIVE_ROW_JOYSTICK -> R.string.board_shape__short__five_rows

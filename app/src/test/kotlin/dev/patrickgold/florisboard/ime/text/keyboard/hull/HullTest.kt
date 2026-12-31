@@ -67,7 +67,8 @@ class HullTest {
         /** The board with one row, which most of the tests below are about. */
         val PAGES = pages("hull")
         val TWO_ROWS = pages("two")
-        val SHAPES = mapOf("one row" to PAGES, "two rows" to TWO_ROWS, "band" to pages("band"), "five rows" to pages("joystick", hasNumbers = true))
+        val DECK = pages("deck")
+        val SHAPES = mapOf("one row" to PAGES, "two rows" to TWO_ROWS, "band" to pages("band"), "five rows" to pages("joystick", hasNumbers = true), "deck" to DECK)
 
         /** The size settings on Sam's phone on 2026-12-31, on a board 1440 px wide with 3.03 px to a dp. */
         val SAMS = GeometryPreferences(
@@ -190,6 +191,45 @@ class HullTest {
             assertEquals(if (isTerminal) '|'.code else '?'.code, page[4].last())
             assertEquals(isTerminal, KeyCode.TMUX_PREFIX in page.flatten())
         }
+    }
+
+    @Test
+    fun `the deck has every key where Sam's picture has it`() {
+        val page = DECK.getValue("letters")
+        val spots = HullGeometry.place(page)!!.spots.flatten()
+        fun drawn(id: Int) = spots[page.flatten().indexOf(id)].visible
+        // Left, top, right and bottom, in units of the picture's width / 475; the picture ends at 440.
+        val picture = mapOf(
+            KeyCode.SHIFT to listOf(3f, 204.6f, 69.8f, 278.7f), KeyCode.DELETE to listOf(405.2f, 204.6f, 472f, 278.7f),
+            KeyCode.TAB to listOf(3f, 287f, 76.9f, 339.6f), KeyCode.ENTER to listOf(398.1f, 287f, 472f, 339.6f),
+            KeyCode.VIEW_SYMBOLS to listOf(3f, 347.9f, 103.8f, 392.3f), KeyCode.CTRL to listOf(417.4f, 347.9f, 472f, 438.4f),
+            KeyCode.ARROW_DOWN to listOf(214.5f, 393.1f, 260.5f, 438.4f), KeyCode.CLIPBOARD_PASTE to listOf(368.3f, 393.1f, 412.6f, 438.4f),
+        )
+        for ((id, edges) in picture) {
+            val box = drawn(id)
+            listOf(box.left, box.top, box.right, box.bottom).zip(edges).forEach { (actual, should) -> assertEquals(should, actual, 1.5f, "$id: $box") }
+        }
+        for ((name, other) in DECK) assertTrue(KeyCode.TMUX_PREFIX in other.last(), name)
+    }
+
+    @Test
+    fun `a tap on the upper part of a plate still types the letter above it`() {
+        val page = DECK.getValue("letters")
+        val plan = HullGeometry.place(page)!!
+        val (e, d) = listOf('e', 'd').map { plan.spots.flatten()[page.flatten().indexOf(it.code)] }
+        assertTrue(e.touch.bottom > e.visible.bottom + 5)
+        assertEquals(e.touch.bottom, d.touch.top)
+        assertTrue(d.touch.top < d.visible.top - 10)
+    }
+
+    @Test
+    fun `the deck's plates give the signs of the picture, and with Shift the digits`() {
+        assertEquals("!@#$%^&*()'\":;-+=_~?/\\|<>`", "qwertyuiopasdfghjklzxcvbnm".map { HullHints.Deck.plain(it) }.joinToString(""))
+        assertEquals("1234567890", "qwertyuiop".map { HullHints.Deck.shifted(it) }.joinToString(""))
+        assertEquals("1234567890", "qwertyuiop".map { HullHints.Deck.second(it) }.joinToString(""))
+        val held = (('a'..'z') + listOf(',', '\'', '.', '-')).flatMap { listOfNotNull(HullHints.Deck.plain(it), HullHints.Deck.shifted(it)) }
+        val shown = DECK.values.flatten().flatten().filter { it > 32 }.map { it.toChar() }
+        assertEquals(emptyList(), ('!'..'~').filter { !it.isLetter() } - held.toSet() - shown.toSet())
     }
 
     @Test

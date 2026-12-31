@@ -745,6 +745,14 @@
         "direction": "ltr"
       },
       {
+        "id": "qwerty_wide_mod_deck",
+        "label": "QWERTY Coding Mod, command deck",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "qwerty_wide_mod_two",
         "label": "QWERTY Coding Mod, two rows",
         "authors": [
@@ -1247,6 +1255,14 @@
         "direction": "ltr"
       },
       {
+        "id": "western_wide_mod_deck",
+        "label": "Western Coding Mod, command deck",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
         "id": "western_wide_mod_two",
         "label": "Western Coding Mod, two rows",
         "authors": [
@@ -1393,6 +1409,14 @@
       {
         "id": "western_text_mod",
         "label": "Western Text bottom row",
+        "authors": [
+          "Sam/Claude"
+        ],
+        "direction": "ltr"
+      },
+      {
+        "id": "western_wide_mod_deck",
+        "label": "Western Coding Mod, command deck",
         "authors": [
           "Sam/Claude"
         ],

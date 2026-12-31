@@ -95,6 +95,15 @@ internal fun rememberIsHull(): Boolean {
     return remember(keyboard) { HullGeometry.isHull(keyboard) }
 }
 
+/** Whether that board is the command deck, which has a smart bar of its own ([DeckBar]). */
+@Composable
+internal fun rememberIsDeck(): Boolean {
+    val keyboardManager by LocalContext.current.keyboardManager()
+    val evaluator by keyboardManager.activeEvaluator.collectAsState()
+    val keyboard = evaluator.keyboard as? TextKeyboard ?: return false
+    return remember(keyboard) { HullGeometry.isDeck(keyboard) }
+}
+
 /** The bar's touch areas, left to right; both ends are a key and a half wide, like Shift and Delete. */
 private const val CAP = HullGeometry.PITCH * 1.5f
 private const val MIDDLE_START = 182f
@@ -115,6 +124,7 @@ private val SWATCH_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / HullLook.entries.size
 private val PROFILE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
 private val MENU_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_ACTIONS_OVERFLOW)
 private val AGENT_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_AGENT_PANEL)
+private val ESCAPE_ACTION = QuickAction.InsertKey(TextKeyData.ESCAPE)
 private val VOICE_ACTION = QuickAction.InsertKey(TextKeyData.VOICE_INPUT)
 
 /**
@@ -154,6 +164,7 @@ internal fun RowScope.HullSmartbar(
     val suggestions = remember(candidates, typed) { HullSuggestions.of(candidates, typed) }
     val slots = listOf(suggestions.left, suggestions.middle, suggestions.right)
     val isHull = rememberIsHull()
+    val isDeck = rememberIsDeck()
     val style = rememberHullStyle(isHull)
     val paint = style.paint
     val scope = rememberCoroutineScope()
@@ -170,7 +181,7 @@ internal fun RowScope.HullSmartbar(
     val quickCells = rememberQuickCells()
     val layoutCells = rememberLayoutCells()
     var isPicking by remember { mutableStateOf(false) }
-    val shown = if (isHull && (isPicking || isMenuOpen && !isAgentWaiting)) HullBarContent.LOOKS else content
+    val shown = if (isHull && !isDeck && (isPicking || isMenuOpen && !isAgentWaiting)) HullBarContent.LOOKS else content
     val showsSlots = shown == HullBarContent.SUGGESTIONS
     val cells = when (shown) {
         HullBarContent.KEYS -> quickCells
@@ -211,6 +222,26 @@ internal fun RowScope.HullSmartbar(
 
     val owner = remember { Any() }
     DisposableEffect(Unit) { onDispose { HullLink.clear(owner) } }
+    if (isDeck) {
+        SideEffect { HullLink.set(owner, showsSlots && suggestions.willFix, appColor = null, isDocked = false) }
+        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            DeckBar(
+                suggestions.takeIf { showsSlots }, slots, cells, isMenuOpen, isAgentWaiting, prefs.keyboard.longPressDelay.get().toLong(),
+                onDown = pressFeedback { },
+                onEsc = { run(ESCAPE_ACTION) },
+                onMenu = { tapApp() },
+                onMenuHold = { run(PROFILE_ACTION) },
+                onEmoji = { keyboardManager.activeState.imeUiMode = ImeUiMode.MEDIA },
+                onEmojiHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.CLIPBOARD },
+                onVoice = { run(VOICE_ACTION) },
+                onVoiceHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY },
+                onPick = { keyboardManager.commitCandidate(it, HarvestRoute.BAR_PICK) },
+                onHold = { holdCandidate(it) },
+                other = other,
+            )
+        }
+        return
+    }
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         val appColor = when {
             pressed == "app" || isMenuOpen -> paint.on
@@ -364,7 +395,8 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier, isHull: Boolean = true)
     val voiceManager by context.voiceManager()
     val state by keyboardManager.activeState.collectAsState()
     val provider by voiceManager.transcriptionProvider.collectAsState()
-    val style = rememberHullStyle(isHull)
+    val isDeck = rememberIsDeck()
+    val style = rememberHullStyle(isHull && !isDeck)
     val paint = style.paint
     val isListening = state.isRecording
     val isWorking = state.isTranscribing && !isListening
@@ -389,19 +421,13 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier, isHull: Boolean = true)
 
     fun press(id: String) = pressFeedback { pressed = if (it) id else null }
 
+    val deckStyle = rememberDeckStyle()
+    val deckMeasurer = rememberTextMeasurer(cacheSize = 32)
     Box(modifier.fillMaxSize()) {
         val live = voiceLight(state, paint)
-        val color = live ?: paint.app
-        val ink = if (live == null) paint.appInk else paint.liveInk
-        BarCanvas(
-            style, if (pressed == "left") paint.on else color, color, if (pressed == "right") paint.on else color, isHull = isHull,
-        ) {
-            val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
-            val left = if (isListening || isWorking) "CANCEL" else "CLOSE"
-            squeezed(if (isHull) 10f else 14f, 40f, HullBoardArt.LABEL, left, if (pressed == "left") paint.onInk else ink, maxWidth = 60f)
-            squeezed(
-                if (isHull) 465f else 462f, 40f, HullBoardArt.LABEL, right, if (pressed == "right") paint.onInk else ink, maxWidth = 60f, Anchor.END,
-            )
+        val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
+        val left = if (isListening || isWorking) "CANCEL" else "CLOSE"
+        fun HullPen.middle() {
             when {
                 isWorking -> workingWave(clock)
                 isPaused -> text(207f, 33f, 24f, "PAUSED", paint.listen, Anchor.MIDDLE)
@@ -412,6 +438,25 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier, isHull: Boolean = true)
                 else -> text(207f, 33f, 24f, "HISTORY", paint.text, Anchor.MIDDLE)
             }
             if (!isWorking) text(372f, 32f, 15f, provider.shortName(), paint.side, Anchor.END, maxWidth = 48f)
+        }
+        if (isDeck) Canvas(Modifier.fillMaxSize().clipToBounds()) {
+            val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
+            HullPen(this, scale, deckMeasurer, deckStyle).run {
+                deckBar(left, right, if (pressed == "right") "voice" else pressed, live, hasButtons = false)
+                middle()
+            }
+        } else {
+            val color = live ?: paint.app
+            val ink = if (live == null) paint.appInk else paint.liveInk
+            BarCanvas(
+                style, if (pressed == "left") paint.on else color, color, if (pressed == "right") paint.on else color, isHull = isHull,
+            ) {
+                squeezed(if (isHull) 10f else 14f, 40f, HullBoardArt.LABEL, left, if (pressed == "left") paint.onInk else ink, maxWidth = 60f)
+                squeezed(
+                    if (isHull) 465f else 462f, 40f, HullBoardArt.LABEL, right, if (pressed == "right") paint.onInk else ink, maxWidth = 60f, Anchor.END,
+                )
+                middle()
+            }
         }
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -555,7 +600,7 @@ private class BarShape(paths: HullPaths, isHull: Boolean, isDocked: Boolean) {
     )
 }
 
-private fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
+internal fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
     onDown(isDown)
     if (isDown) FlorisImeService.inputFeedbackController()?.keyPress(TextKeyData.UNSPECIFIED)
     Unit
@@ -598,7 +643,7 @@ private fun HullPen.middle(suggestions: HullSuggestions, isPressed: Boolean) {
  * whether the hold did something; if not, letting go still taps.
  */
 @Composable
-private fun Modifier.hullButton(
+internal fun Modifier.hullButton(
     label: String,
     onDown: (Boolean) -> Unit,
     holdMs: Long = 400,

@@ -324,10 +324,9 @@ internal class HullType(
     val isFine: Boolean = false,
 )
 
-/** A look, ready to draw with. */
-internal class HullStyle(val look: HullLook, assets: AssetManager) {
+/** A look, ready to draw with. The command deck brings a [type] of its own. */
+internal class HullStyle(val look: HullLook, assets: AssetManager, val type: HullType = look.type) {
     val paint = look.paint
-    val type = look.type
     val dress = look.dress
     val words = family(assets, type.words)
     val letters = family(assets, type.letters)
@@ -356,6 +355,13 @@ internal class HullStyle(val look: HullLook, assets: AssetManager) {
     }
 }
 
+/** What the command deck is set in, on the plain dress of the launcher's look. Its colours are in [DeckPaint]. */
+@Composable
+internal fun rememberDeckStyle(): HullStyle {
+    val context = LocalContext.current
+    return remember { HullStyle(HullLook.OPS, context.assets, DeckPaint.TYPE) }
+}
+
 /** The chosen look. */
 @Composable
 internal fun rememberHullStyle(isHull: Boolean = true): HullStyle {
@@ -379,5 +385,6 @@ internal fun rememberHullField(): Color? {
     val look by prefs.keyboard.hullLook.observeAsState()
     val isBoard = (state.imeUiMode == ImeUiMode.TEXT || state.imeUiMode == ImeUiMode.VOICE) &&
         !state.isActionsOverflowVisible
-    return if (rememberIsHull() && isBoard) look.paint.field else null
+    val field = if (rememberIsDeck()) DeckPaint.FIELD else look.paint.field
+    return if (rememberIsHull() && isBoard) field else null
 }
