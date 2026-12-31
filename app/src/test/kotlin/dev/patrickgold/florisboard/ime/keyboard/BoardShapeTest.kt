@@ -17,7 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The daily board's three shapes. Sam fixed three things in every shape: Space centred, the arrow
+ * The daily board's shapes. Sam fixed three things in every shape: Space centred, the arrow
  * cluster centred, and Tab at the left end of the space-bar row. Those are checked on the assets.
  */
 class BoardShapeTest {
@@ -36,7 +36,7 @@ class BoardShapeTest {
             }
 
         fun codeOf(key: JsonObject): Int =
-            (key["code"] ?: key["default"]!!.jsonObject["code"])!!.jsonPrimitive.int
+            (key["code"] ?: (key["default"] ?: key["terminal"])!!.jsonObject["code"])!!.jsonPrimitive.int
 
         /** Width units left and right of Space in a primary action row. */
         fun sidesOfSpace(row: List<Int>): Pair<Double, Double> {
@@ -54,8 +54,8 @@ class BoardShapeTest {
     }
 
     @Test
-    fun `classic keeps the coding modifier`() {
-        assertEquals(ecn("qwerty_wide_mod"), BoardShapeLayouts.modifier(BoardShape.CLASSIC, ecn("qwerty_wide_mod")))
+    fun `classic has its own two rows`() {
+        assertEquals(ecn("qwerty_wide_mod_two"), BoardShapeLayouts.modifier(BoardShape.CLASSIC, ecn("qwerty_wide_mod")))
         assertFalse(BoardShapeLayouts.usesTerminalNumberRow(BoardShape.CLASSIC, ecn("qwerty_wide")))
     }
 
@@ -75,15 +75,27 @@ class BoardShapeTest {
     }
 
     @Test
-    fun `only the hull swaps the symbol pages' modifier`() {
-        assertEquals(BoardShape.HULL, BoardShape.Default)
-        assertEquals(ecn("qwerty_wide_mod_hull"), BoardShapeLayouts.modifier(BoardShape.HULL, ecn("qwerty_wide_mod")))
-        assertEquals(ecn("western_wide_mod_hull"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_wide_mod")))
-        assertEquals(ecn("western_wide_hull"), BoardShapeLayouts.symbols(BoardShape.HULL, ecn("western_wide")))
-        assertEquals(ecn("western_text"), BoardShapeLayouts.symbols(BoardShape.HULL, ecn("western_text")))
-        assertEquals(ecn("western_wide"), BoardShapeLayouts.symbols(BoardShape.CLASSIC, ecn("western_wide")))
-        assertEquals(ecn("western_text_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.HULL, ecn("western_text_mod")))
-        assertEquals(ecn("western_wide_mod"), BoardShapeLayouts.symbolsModifier(BoardShape.CLASSIC, ecn("western_wide_mod")))
+    fun `every shape has its rows on the symbol pages too`() {
+        assertEquals(BoardShape.CLASSIC, BoardShape.Default)
+        for (shape in BoardShape.entries) {
+            val letters = BoardShapeLayouts.modifier(shape, ecn("qwerty_wide_mod"))
+            assertTrue(BoardShapeLayouts.isHullModifier(letters), "$shape")
+            // The pages may already name the one-row modifier: that is swapped as well.
+            for (stored in listOf("western_wide_mod", "western_wide_mod_hull")) {
+                val symbols = BoardShapeLayouts.symbolsModifier(shape, ecn(stored))
+                assertTrue(BoardShapeLayouts.isHullModifier(symbols), "$shape")
+                for (dir in listOf("symbolsMod", "symbols2Mod")) {
+                    val page = codes(dir, symbols.componentId)
+                    val below = codes("charactersMod", letters.componentId).drop(1)
+                    val pageKeys = mapOf(KeyCode.VIEW_CHARACTERS to KeyCode.VIEW_SYMBOLS)
+                    assertEquals(below, page.drop(1).map { row -> row.map { pageKeys[it] ?: it } }, "$shape $dir")
+                    assertTrue(KeyCode.VIEW_CHARACTERS in page.flatten(), "$shape $dir has no way back")
+                }
+            }
+            assertEquals(ecn("western_text_mod"), BoardShapeLayouts.symbolsModifier(shape, ecn("western_text_mod")))
+        }
+        assertEquals(ecn("western_wide_hull"), BoardShapeLayouts.symbols(ecn("western_wide")))
+        assertEquals(ecn("western_text"), BoardShapeLayouts.symbols(ecn("western_text")))
     }
 
     @Test
@@ -96,7 +108,7 @@ class BoardShapeTest {
 
     @Test
     fun `every shape keeps Tab first and Space centred on the space bar row`() {
-        for (id in listOf("qwerty_wide_mod", "qwerty_wide_mod_joystick", "qwerty_wide_mod_band")) {
+        for (id in listOf("qwerty_wide_mod_two", "qwerty_wide_mod_hull", "qwerty_wide_mod_joystick", "qwerty_wide_mod_band")) {
             val row = codes("charactersMod", id).first()
             assertEquals(KeyCode.TAB, row.first(), id)
             assertEquals(KeyCode.ENTER, row.last(), id)

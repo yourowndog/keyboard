@@ -259,8 +259,8 @@ class LayoutManager(context: Context) {
                     LayoutType.CHARACTERS_MOD
                 }
             }
-            // The board shape swaps the Coding modifier for its own; only the hull also swaps the
-            // symbol pages' modifier, because its keys sit in the same places on every page.
+            // The board shape swaps the Coding modifier for its own; and the symbol pages'
+            // too, because its keys sit in the same places on every page.
             val name = if (layoutType == LayoutType.CHARACTERS_MOD) {
                 BoardShapeLayouts.modifier(prefs.keyboard.boardShape.get(), mainLayout.meta.modifier)
             } else {
@@ -569,9 +569,7 @@ class LayoutManager(context: Context) {
             KeyboardMode.SYMBOLS -> {
                 // The number row goes on top only for symbol pages without their own digits. The
                 // daily and Text pages lead with 1 to 0, and adding the row drew them twice.
-                val symbols = BoardShapeLayouts.symbols(
-                    prefs.keyboard.boardShape.get(), layoutFor(keyboardMode, subtype.layoutMap.symbols),
-                )
+                val symbols = BoardShapeLayouts.symbols(layoutFor(keyboardMode, subtype.layoutMap.symbols))
                 if (prefs.keyboard.activeProfilePrefs().numberRow.get() &&
                     !ProfileLayouts.symbolsLeadWithDigits(symbols)
                 ) {
@@ -581,9 +579,7 @@ class LayoutManager(context: Context) {
                 modifier = LTN(LayoutType.SYMBOLS_MOD, extCoreLayout("default"))
             }
             KeyboardMode.SYMBOLS2 -> {
-                val symbols2 = BoardShapeLayouts.symbols(
-                    prefs.keyboard.boardShape.get(), layoutFor(keyboardMode, subtype.layoutMap.symbols2),
-                )
+                val symbols2 = BoardShapeLayouts.symbols(layoutFor(keyboardMode, subtype.layoutMap.symbols2))
                 main = LTN(LayoutType.SYMBOLS2, symbols2)
                 modifier = LTN(LayoutType.SYMBOLS2_MOD, extCoreLayout("default"))
             }

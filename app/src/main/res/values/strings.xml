@@ -498,7 +498,7 @@
     <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Utility key action</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Spacebar label</string>
     <string name="pref__keyboard__board_shape__label" comment="Preference title">Board shape</string>
-    <string name="pref__keyboard__hull_look__label" comment="Preference title">Hull colors and type</string>
+    <string name="pref__keyboard__hull_look__label" comment="Preference title">Colors and type</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Capitalization behavior</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Font size multiplier</string>
     <string name="pref__keyboard__group_layout__label" comment="Preference group title">Layout</string>
@@ -1205,15 +1205,15 @@
     <string name="enum__hull_look__noir__description" comment="Enum value description">Black on black on black, with one line of light</string>
     <string name="enum__hull_look__vapor" comment="Enum value label">Vapor</string>
     <string name="enum__hull_look__vapor__description" comment="Enum value description">A flooded hall in a dream, between dusk and night</string>
-    <string name="enum__board_shape__hull" comment="Enum value label">Hull</string>
-    <string name="enum__board_shape__hull__description" comment="Enum value description">One chassis: a dial for Shift, a ring for the arrows, hotspot and Developer options keys, and three keys that change with the app</string>
+    <string name="enum__board_shape__hull" comment="Enum value label">One row</string>
+    <string name="enum__board_shape__hull__description" comment="Enum value description">One row under the space bar with @ : arrows - / \' in it. The most room for the text above</string>
     <string name="app_key__no_plate" comment="Shown when the last-plate key has no plate to type yet">No plate typed yet</string>
-    <string name="enum__board_shape__classic" comment="Enum value label">Classic</string>
-    <string name="enum__board_shape__classic__description" comment="Enum value description">Two terminal rows under the space bar, arrows in an inverted T</string>
-    <string name="enum__board_shape__five_row_joystick" comment="Enum value label">Five rows + joystick</string>
-    <string name="enum__board_shape__five_row_joystick__description" comment="Enum value description">Esc and Ctrl on the number row, MOD by the space bar, drag the joystick to move the cursor, tap its left or right half for Home or End</string>
+    <string name="enum__board_shape__classic" comment="Enum value label">Two rows</string>
+    <string name="enum__board_shape__classic__description" comment="Enum value description">Two rows under the space bar, with every key in its old column and large left and right arrows</string>
+    <string name="enum__board_shape__five_row_joystick" comment="Enum value label">Number row + joystick</string>
+    <string name="enum__board_shape__five_row_joystick__description" comment="Enum value description">Digits always on top, nothing under the space bar. Drag the joystick to move the cursor, tap its left or right half for Home or End</string>
     <string name="enum__board_shape__center_band" comment="Enum value label">Centered band</string>
-    <string name="enum__board_shape__center_band__description" comment="Enum value description">One terminal row under the space bar, arrows centered</string>
+    <string name="enum__board_shape__center_band__description" comment="Enum value description">One row under the space bar with all four arrows, Home and End in the middle</string>
     <string name="enum__space_bar_mode__current_language" comment="Enum value label">Current language</string>
     <string name="enum__space_bar_mode__space_bar_key" comment="Enum value label">␣</string>
 
