@@ -487,11 +487,14 @@ class NlpManager(context: Context) {
 
     /**
      * With autocorrect off the words are only offers, so none may be marked as the one space takes:
-     * the smart bar would highlight a correction that never happens.
+     * the smart bar would highlight a correction that never happens. The correction moves up behind the
+     * first candidate instead, or completions would push it off the bar and nobody could tap it.
      */
     private fun List<SuggestionCandidate>.offerOnlyUnlessAutoCorrecting(): List<SuggestionCandidate> {
         if (prefs.correction.autoCorrect.get()) return this
-        return map { if (it is WordSuggestionCandidate) it.copy(isEligibleForAutoCommit = false) else it }
+        val (fixes, others) = partition { it.isEligibleForAutoCommit }
+        return (others.take(1) + fixes + others.drop(1))
+            .map { if (it is WordSuggestionCandidate) it.copy(isEligibleForAutoCommit = false) else it }
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {
