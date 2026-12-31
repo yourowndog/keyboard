@@ -14,6 +14,7 @@ import dev.patrickgold.florisboard.ime.nlp.shared.ContractionRules
 import dev.patrickgold.florisboard.ime.nlp.shared.DictionaryRepository
 import dev.patrickgold.florisboard.ime.nlp.shared.FallbackCandidate
 import dev.patrickgold.florisboard.ime.nlp.shared.FallbackEngineMode
+import dev.patrickgold.florisboard.ime.nlp.shared.NextWords
 
 object SymSpellManager {
     @Volatile private var isReady = false
@@ -132,8 +133,9 @@ object SymSpellManager {
         }
     }
 
-    fun nextWordPredictions(prev: String?, max: Int = 3): List<String> {
-        return BigramTable.get()?.predictNext(prev, max) ?: emptyList()
+    fun nextWordPredictions(prev: String?, prev2: String? = null, max: Int = 3): List<String> {
+        val packaged = BigramTable.get()?.predictNext(prev, max) ?: emptyList()
+        return NextWords.state.predict(prev2, prev, max, fallback = packaged)
     }
 
     // Whitelist for 2-letter words. All others are culled to prevent "si", "da", "yo" etc.
