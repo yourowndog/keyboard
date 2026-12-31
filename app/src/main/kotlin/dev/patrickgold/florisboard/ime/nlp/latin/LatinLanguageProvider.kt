@@ -208,7 +208,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // If there is no composing text, surface next-word bigram predictions.
         // For single chars like "i", fall through to engine for correction (i -> I).
         if (currentWordRaw.isBlank()) {
-            val nextWords = dev.patrickgold.florisboard.ime.nlp.SymSpellManager.nextWordPredictions(previousWord)
+            val nextWords = dev.patrickgold.florisboard.ime.nlp.SymSpellManager.nextWordPredictions(previousWord, previous2Word)
             if (nextWords.isNotEmpty()) {
                 return nextWords.map { word ->
                     val casedText = SymSpellManager.applyPredictedCasing(
@@ -267,6 +267,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             input = currentWordRaw,
             isWord = ::isKnownWord,
             hasBigram = { left, right -> BigramTable.get()?.hasHit(left, right) == true },
+        ) ?: WordSegmentation.findFromHabit(
+            input = currentWordRaw,
+            isWord = ::isKnownWord,
+            useCount = PersonalLexicon::count,
         )
         if (segmented != null &&
             !dev.patrickgold.florisboard.ime.nlp.PersonalPreferences.isProtectedFromAutocorrect(currentWordRaw)
