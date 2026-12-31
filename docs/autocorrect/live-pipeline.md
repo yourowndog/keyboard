@@ -185,6 +185,18 @@ same letters. Before 2026-12-30 it matched text alone, and an old correction of
 `teh` could turn a correctly typed `the` back into `teh` (29 likely cases in
 the September to December 2026 logs).
 
+An undo is final for that word. `AbstractEditorInstance.restoredWord` holds the
+restored text and its position, and `NlpManager.suggest` marks every candidate
+for it as not eligible for auto-commit, so backspacing to the word and typing a
+separator again does not repeat the refused correction. It lasts for one word in
+one field session and is not learning: the same letters elsewhere are corrected.
+
+A correction triggered by a symbol key (`-`, `:`, `/`, ...) adds no space of its
+own: `teh-` becomes `the-`, and one backspace gives `teh-`. Before 2026-12-31 it
+became `the -`, the undo needed two presses and left a space nobody typed, and
+the next `-` corrected the word again. Only a tap on the suggestion bar, or a
+multi-character operator such as `!=`, appends a space.
+
 ## Field gating
 
 `FieldPolicy` (`ime/editor/FieldPolicy.kt`) decides when prose rules may touch
