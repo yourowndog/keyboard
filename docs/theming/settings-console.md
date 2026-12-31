@@ -71,16 +71,16 @@ activity without the IME was not attempted.
 
 ## MENU on the keyboard
 
-MENU on the command strip brings the quick menu into the bar (`QuickMenu`): clipboard,
-layouts, hotspot, Developer options and voice provider. The same key then reads MORE
-(on the hull board MORE is a key of its own) and opens `QuickActionsOverflowPanel`,
+Tapping the app's name in the bar mid-sentence brings the quick menu (`QuickMenu`): clipboard,
+layouts, hotspot, Developer options and voice provider. With the quick menu showing, the
+same tap opens `QuickActionsOverflowPanel`,
 which holds only what is not on the bar, in three fixed bands of quick-action tiles (`MenuConsoleBands`):
 
 - EDIT: select all, copy, cut, paste, undo, redo
 - CONSOLE: one-handed, autocorrect, incognito, language, Escape, hide keyboard
 - SYSTEM: voice inbox, settings
 
-MENU draws as pressed while the panel is open. Tiles are ordinary quick
+The app's name draws as pressed while the panel is open. Tiles are ordinary quick
 actions themed by the `smartbar-action-tile` rules; band titles use the
 `smartbar-actions-overflow-customize-button` text style. A quick action with
 no display name falls back to its key label instead of "!! invalid !!".
