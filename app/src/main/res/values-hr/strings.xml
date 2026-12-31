@@ -32,12 +32,10 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Testirajte svoju postavu</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Pomoć</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Zadano</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Zadana postavka sustava</string>
     <string name="settings__home__title" comment="Title of the Home screen">Dobrodošli u {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard nije sistemski omogućen, te tako neće biti dostupan u izborniku za unos. Kliknite ovdje kako biste riješili ovaj problem.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard nije odabran kao zadani način unosa. Kliknite ovdje kako biste riješili ovaj problem.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Jezici &amp; Raspored</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Prikaži nazive jezika u</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Podtipovi</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Dodaj podtip</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Uredi podtip</string>
@@ -171,7 +169,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Zvukovi na pritisak pločice</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Zvukovi na dugi pritisak pločice</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Zvukovi ponovljene radnje pločice</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Zvukovi prilikom kliznog pokreta</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Zvukovi prilikom kliznog pokreta</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Povratna vibracija na dodir / Vibracija</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Omogući povratnu vibraciju na dodir</string>
@@ -181,12 +178,10 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Vibriraj na tipku</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Vibriraj na produljen pritisak tipke</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Vibriraj na ponovljenu radnju tipke</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Vibriraj na kliznu gestu</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Vibriraj na pokret klizne geste</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">npr. tipke, gumbi, pločica emotikona</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">npr. skočni izbornik</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">npr. tipka za brisanje</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">nije implementirano</string>
     <!-- Smartbar strings -->
     <string name="pref__smartbar__enabled__label" comment="Preference title">Omogući Smartbar</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Prikazivat će se na vrhu tipkovnice</string>
@@ -213,8 +208,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Sistemski onemogućeno. Crvene linije se neće prikazivati u slučaju pogrešno napisanih riječi. Kliknite kako biste to promijenili.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Usluga provjere pravopisa nije postavljena. Kliknite kako biste to promijenili.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Jezici</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Koristi imena iz kontakata</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Pregledajte imena iz vašeg popisa kontakata</string>
     <!-- About UI strings -->
     <!-- Setup UI strings -->
     <!-- Physical keyboard -->

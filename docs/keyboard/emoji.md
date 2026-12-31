@@ -56,7 +56,7 @@ field-recall entries), so it never takes the typed word's or the top
 correction's place and is never auto-committed. Tapping it keeps the word as
 typed and adds the emoji after a space (`EditorInstance.commitEmojiPrediction`).
 
-Off when: Settings → Media → "Emoji for typed words" (`emoji__prediction_enabled`)
+Off when: Settings → Emoji → "Emoji for typed words" (`emoji__prediction_enabled`)
 or emoji suggestions are off, in terminals and other raw-input editors, in
 literal fields (email, URL, password), during a selection, and while a
 `:query` emoji suggestion is showing. The harvest's suggestion logs only see

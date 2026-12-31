@@ -107,16 +107,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Випробуйте ваші налаштування</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Довідка</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">За замовчуванням</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Системний за замовчуванням</string>
     <string name="settings__home__title" comment="Title of the Home screen">Ласкаво просимо до {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard не ввімкнено в системі, тому він не буде доступним як метод вводу в меню вибору методу вводу. Натисніть сюди, щоб виправити це.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard не вибрано як стандартний метод вводу. Натисніть сюди, щоб виправити це.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Мови &amp; Розкладки</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Показувати назви мов у</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Підтипи</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Додати підтип</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Керування встановленими мовними пакетами</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Експериментально: керуйте розширеннями, які додають підтримку певних мов (наразі введення китайської мови на основі форм)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Редагувати підтип</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Основна мова</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">Показ спливаючих вікон</string>
@@ -268,7 +264,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Звук натискання клавіші</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Звук довгого натискання клавіші</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Звуки повторюваного натискання клавіш</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Звуки жестів зарахування</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Звуки жестів переміщення</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Тактильний відгук / Вібрація</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Увімкнути тактильний відгук</string>
@@ -281,21 +276,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Вібрація при натисканні клавіш</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Вібрація при довгому натисканні клавіш</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Вібрація повторювального натискання клавіш</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Вібрація жестів змахування</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Вібрація жестів переміщення</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">напр. клавіші, кнопки, вкладки емоджі</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">напр. спливаюче меню</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">напр. клавіша видалення</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">не реалізовано</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">наприклад, жест переміщення курсора</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Клавіатура</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Рядок з цифрами</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Зображати рядок цифр над розкладкою</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Підказка в строці з цифрами</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Підказки симолів</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Показати допоміжну клавішу</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Показує настроювану допоміжну клавішу поряд з пробілом</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Дія допоміжної клавіші</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Напис на пробілі</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Написання з великої букви</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Множник шрифту</string>
@@ -320,10 +310,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">Увімкнути Розумну панель</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Буде показано над клавіатурою</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">Розкладка</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">Параметри для конкретних макетів</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">Поміняти кнопки перемикання</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">Змінює місцями перемикачі ряду дій</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">Автоматичне розгортання/згортання</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">Автоматичне розгортання/згортання спільного рядка дій на основі поточного стану</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">Розміщення рядка дій</string>
     <!-- Typing strings -->
@@ -348,10 +336,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Вимкнено для всієї системи. У текстових полях для неправильних слів червоні лінії не з’являтимуться. Торкніться, щоб змінити.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Службу перевірки правопису не встановлено. Натисніть, щоб змінити.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Мови</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Використовувати імена контактів</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Знаходити імена з вашого списку контактів</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Використовувати користувацький словник</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">Шукати записи в користувацьких словниках</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Користувацькі словники</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Увімкнути системний користувацький словник</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Запропонувати слова, що зберігаються в словнику користувача системи</string>
@@ -395,7 +379,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Натискання кнопки видалення одразу після непереривного проведення пальцем видаляє все слово</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Загальні жести</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Жести пробілу</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Інші жести / Пороги жестів</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Провести вгору</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Провести вниз</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Провести вліво</string>
@@ -403,38 +386,24 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Провести вгору на пробілі</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Провести вліво на пробілі</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Провести вправо на пробілі</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Довге натискання пробілу</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Провести вліво на кнопці видалення</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Довге натискання клавіші «Видалити»</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Поріг швидкості проведення</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Поріг відстані проведення</string>
     <string name="settings__other__title" comment="Title of Other settings">Інше</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">Налаштування теми</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">Як в системі (Чорна)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">Світла</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">Темна</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">Чорна</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">        Налаштування акцентного кольору
     </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">Налаштування мови</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">Показувати значок застосунку в лаунчері</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">Завжди ввімкнено на Android 10+ через обмеження системи</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">Про додаток</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">Значок програми FlorisBoard</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Ліцензії відкритого ПЗ</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Політика конфіденційності</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Вихідний код</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Ліцензії ПЗ з відкритим кодом</string>
     <string name="about__version__title" comment="Preference title">Версія</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Версію скопійовано до буфера обміну</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Щось пішло не так: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Журнал змін</string>
-    <string name="about__changelog__summary" comment="Preference summary">Що нового</string>
     <string name="about__repository__title" comment="Preference title">Репозиторій (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Вихідний код, обговорення, проблеми та інформація</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Політика конфіденційності</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Політика приватності для цього проєкту</string>
     <string name="about__project_license__title" comment="Preference title">Ліцензія проєкту</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoard має ліцензію {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Помилка: Не вдалося завантажити текст ліцензії.\n-&gt; Причина: {error_message}</string>
@@ -577,25 +546,14 @@
     <string name="devtools__show_drag_and_drop_helpers__summary" comment="Summary of Show drag and drop helpers in Devtools">Показувати невидимих помічників на екранах перетягування для налагодження</string>
     <string name="devtools__clear_udm_internal_database__label" comment="Label of Clear internal user dictionary database in Devtools">Очистити внутрішню базу даних словників користувачів</string>
     <string name="devtools__clear_udm_internal_database__summary" comment="Summary of Clear internal user dictionary database in Devtools">Видаляє всі слова з таблиці бази даних словника</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">Скинути прапорець «{flag_name}»</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">Налагодження дії для повторного показу екрана налаштувань</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">Екран звіту про тестовий збій</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">Налагодження дії для цілеспрямованого створення аварійного збою</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Системні інструменти Android</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Глобальні налаштування Android</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Налаштування безпеки Android</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Системні налаштування Android</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Мови системи</string>
     <string name="devtools__debuglog__title">Журнал налагодження</string>
     <string name="devtools__debuglog__copied_to_clipboard">Журнал налагодження скопійовано до буфера обміну</string>
     <string name="devtools__debuglog__copy_log">Скопіювати журнал</string>
     <string name="devtools__debuglog__copy_for_github">Скопіювати журнал (форматування GitHub)</string>
     <string name="devtools__debuglog__loading">Завантаження…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">Доповнення та розширення</string>
     <string name="ext__list__ext_theme">Розширення теми</string>
-    <string name="ext__list__ext_keyboard">Розширення клавіатури</string>
-    <string name="ext__list__ext_languagepack">Розширення мовних пакетів</string>
     <string name="ext__meta__authors">Автори</string>
     <string name="ext__meta__components">Вбудовані компоненти</string>
     <string name="ext__meta__components_theme">Вбудовані теми</string>
@@ -671,16 +629,8 @@
     <string name="ext__validation__enter_percent_size">Введіть розмір у відсотках</string>
     <string name="ext__validation__enter_number_between_0_100">Введіть додатне число від 0 до 100</string>
     <string name="ext__validation__hint_value_above_50_percent">Будь-яке значення вище 50% буде таке ж як і 50%, розгляньте можливість зменшення розміру відсотка</string>
-    <string name="ext__update_box__internet_permission_hint">Оскільки цей застосунок не має дозволу на доступ до Інтернету, оновлення для встановлених розширень потрібно перевіряти вручну.</string>
-    <string name="ext__update_box__search_for_updates">Перевірити оновлення</string>
-    <string name="ext__addon_management_box__managing_placeholder">Керування {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">Всі завдання, пов\'язані з імпортом, експортом, створенням, налаштуванням і видаленням розширень, можна вирішувати за допомогою централізованого менеджера розширень.</string>
-    <string name="ext__addon_management_box__go_to_page">Перейти до {ext_home_title}</string>
-    <string name="ext__home__info">Ви можете завантажити і встановити розширення з магазину розширень FlorisBoard або імпортувати будь-який файл розширення, який ви завантажили з мережі.</string>
-    <string name="ext__home__visit_store">Відвідати магазин розширень</string>
     <string name="ext__home__manage_extensions">Керування встановленими розширеннями</string>
     <string name="ext__list__view_details">Докладніше</string>
-    <string name="ext__check_updates__title">Перевірити оновлення</string>
     <!-- Action strings -->
     <string name="action__add">Додати</string>
     <string name="action__apply">Застосувати</string>
@@ -714,7 +664,6 @@
     <string name="error__details">Подробиці</string>
     <string name="error__invalid">Недійсний</string>
     <string name="error__snackbar_message">Щось пішло не так</string>
-    <string name="error__snackbar_message_template">Щось пішло не так: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">наприклад, {example}</string>
     <string name="general__no_browser_app_found_for_url">Не знайдено браузерного застосунку для обробки URL {url}</string>

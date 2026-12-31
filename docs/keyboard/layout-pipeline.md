@@ -37,7 +37,7 @@ app/src/main/assets/ime/keyboard/
 > `SubtypeEditorScreen.kt`, `SubtypeManager.kt`, `Routes.kt`, and
 > `DevtoolsScreen.kt`.
 
-Settings opens **Layouts** directly onto the subtype list. A subtype binds its
+Settings opens **Languages** (Layout, More) directly onto the subtype list. A subtype binds its
 language to the character, symbol, numeric, phone, popup, currency, composer,
 punctuation, and NLP components used by the keyboard.
 
@@ -82,7 +82,8 @@ and application/runtime constructor wiring remain intact.
 The active keyboard profile (`KeyboardProfile`, persisted as
 `keyboard__active_profile_id`) chooses between two boards. LAYOUT on the
 smart bar's quick menu picks Text, or Coding with one of its board shapes; the key
-code `TOGGLE_KEYBOARD_PROFILE` (`-308`) switches between the two. Settings, Keyboard, "Keyboard profile" toggles it too.
+code `TOGGLE_KEYBOARD_PROFILE` (`-308`) switches between the two. The first row of
+Settings > Layout toggles it too.
 
 - **Coding** uses the subtype's own layouts: `qwerty_wide` letters with its two
   utility rows, and the atom key (`-202`) opens `symbols/western_wide` with
@@ -108,7 +109,7 @@ digits; `#+=` (`symbols2/western_wide`) holds brackets, currency and math signs.
 
 ### Board shapes
 
-`prefs.keyboard.boardShape` (Settings > Keyboard > Board shape) picks how the daily board
+`prefs.keyboard.boardShape` (Settings > Layout > Board shape) picks how the daily board
 arranges its terminal keys. `BoardShapeLayouts` swaps only the `qwerty_wide_mod` modifier
 (and the symbol pages, what holding a letter types and, for the five-row shape, the number row); the letters never change, and
 the Text profile and other alphabets are untouched. [The hull](hull-board.md) places and draws all of them, by the size settings.

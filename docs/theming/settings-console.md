@@ -7,27 +7,40 @@ led to it are in the
 
 ## The map
 
-Home shows seven panels. Route objects and deep-link paths kept their
-FlorisBoard names, so old links still land on the right panel:
+Home shows nine panels, each named for a job. Route objects and deep-link paths
+kept their FlorisBoard names, so old links still land on the right panel:
 
 | Panel | Route (deep link) | Holds |
 | --- | --- | --- |
-| Look | `Settings.Theme` (`settings/theme`) | day/night theme, accent, keyboard opacity, backdrop, key skin, key label size, popups, incognito indicator |
-| Sound & touch | `Settings.InputFeedback` (`settings/keyboard/input-feedback`) | long-press delay, key sounds, vibration |
-| Layout | `Settings.Keyboard` (`settings/keyboard`) | profile, rows, space bar; links to size and spacing, per-key tuning, languages |
-| Command strip | `Settings.Smartbar` (`settings/smartbar`) | strip on/off, suggestion display, phrase row |
-| Typing | `Settings.Typing` (`settings/typing`) | suggestions, corrections, capitalization behaviour, spelling, dictionaries |
-| Gestures & glide | `Settings.Gestures` (`settings/gestures`) | glide typing and trail, swipes, space and delete gestures |
-| System | `Settings.Other` (`settings/other`) | settings language, physical keyboard, clipboard and emoji history, extensions, backup, diagnostics, about, uninstall |
+| Look | `Settings.Theme` (`settings/theme`) | Code board look, day/night theme, backdrop, key skin, motion, label size, pop-up, background strength; links to the theme picker, which links to the theme files |
+| Layout | `Settings.Keyboard` (`settings/keyboard`) | Text/Code switch, board shape, symbols on keys, space bar label; links to size and spacing, single keys, languages |
+| Smart bar | `Settings.Smartbar` (`settings/smartbar`) | bar on/off, phrase row, suggestion columns, bar layout |
+| Typing | `Settings.Typing` (`settings/typing`) | suggestions, autocorrect, incognito, capitals and punctuation, spell check; links to the personal dictionary |
+| Swipes & holds | `Settings.Gestures` (`settings/gestures`) | hold time, space bar and Delete gestures, glide typing |
+| Sound & touch | `Settings.InputFeedback` (`settings/keyboard/input-feedback`) | key sounds, vibration |
+| Clipboard | `Settings.Clipboard` (`settings/clipboard`) | history, offering what was just copied |
+| Emoji | `Settings.Media` (`settings/media`) | skin tone, suggestions, recent and pinned |
+| System | `Settings.Other` (`settings/other`) | backup, physical keyboard, diagnostics, developer tools, version and licences |
 
-Every preference control appears on exactly one screen.
-`SettingsMapTest` fails when a control is added to a second screen, so move
-a setting rather than copy it.
+Rules for adding or moving a setting:
 
-Home also has a search field over `SettingsSearchIndex`: each entry is a
-label, its panel, the route it opens and extra keywords (synonyms and old
-FlorisBoard names such as "smartbar"). Add an entry when you add a setting
-people would look for by name.
+- **One place.** Every control appears on exactly one screen; `SettingsMapTest`
+  fails when it is added to a second one. Move a setting rather than copy it.
+- **Only what works.** A control with no runtime effect does not get a row, and
+  one that does not apply right now is hidden with `visibleIf`, not greyed out.
+  The utility key, shared-actions auto-expand and label-language preferences
+  still exist because runtime code reads them, but have no row for that reason.
+- **More.** Controls that are set once or never go in `MoreSettings { }` at the
+  end of the page they belong to, not on a page of their own.
+- **Search finds everything.** Home searches `SettingsSearchIndex`, and
+  `SettingsMapTest` fails when a page has a control the index does not name.
+  `more(...)` entries open the page with More unfolded; a control that only
+  shows once another is set goes in that one's `covers`, so searching for it
+  finds the control that brings it up.
+
+Autocorrect (`correction__auto_correct`) is one switch shared by Typing and the
+Autocorrect tile in MENU. Off, `NlpManager` never auto-commits and marks no
+suggestion as the one space would take; the words are still offered.
 
 ## The console look
 
@@ -37,23 +50,21 @@ for headings, alerts and the current selection, cyan for on and active; no
 amber or lilac), the type (Chakra Petch for names,
 Oxanium for values, loaded from the theme assets) and the frame:
 
-- `FlorisAppTheme` always applies the LCARS colour scheme. The old Settings
-  theme and accent preferences are no longer shown; their stored values are
-  ignored.
+- `FlorisAppTheme` always applies the LCARS colour scheme; there is no settings
+  theme, accent or language preference.
 - `FlorisScreen` draws `ConsoleHeader` (elbow, bar, title, end cap) and
   `ConsoleRail` instead of a Material top app bar. A screen picks its colour
   with `panel = ConsolePanel.X`; sub-screens use their panel's colour. A
   custom `navigationIcon` is drawn inside the elbow; otherwise the elbow is the
   back button.
-- Home uses `ConsoleStatus` for the input-method state, a TEXT | CODE switch,
-  readouts of the day/night theme and backdrop, and `ConsoleTile` blocks for
-  the panels.
+- Home uses `ConsoleStatus` for the input-method state, the search field and
+  `ConsoleTile` blocks for the panels.
 
 ## Live keyboard
 
 Screens that change what the keyboard looks or feels like set
-`dockKeyboard = true`: Look, Sound & touch, Layout, size and spacing, and
-per-key tuning. On entry the preview field takes focus, so the real
+`dockKeyboard = true`: Look, Swipes & holds, Sound & touch,
+Layout, size and spacing, and single keys. On entry the preview field takes focus, so the real
 keyboard opens under the controls and every change shows on it at once. This
 is the fallback from the plan; rendering the keyboard inside the settings
 activity without the IME was not attempted.

@@ -17,7 +17,7 @@
 package dev.patrickgold.florisboard.app.settings.clipboard
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
-
+import dev.patrickgold.florisboard.app.console.MoreSettings
 import androidx.compose.runtime.Composable
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
@@ -36,28 +36,38 @@ import org.florisboard.lib.compose.stringRes
 @OptIn(ExperimentalJetPrefDatastoreUi::class)
 @Composable
 fun ClipboardScreen() = FlorisScreen {
-    panel = ConsolePanel.SYSTEM
+    panel = ConsolePanel.CLIPBOARD
     title = stringRes(R.string.settings__clipboard__title)
     previewFieldVisible = true
+    iconSpaceReserved = false
 
     content {
-        SwitchPreference(
-            prefs.clipboard.useInternalClipboard,
-            title = stringRes(R.string.pref__clipboard__use_internal_clipboard__label),
-            summary = stringRes(R.string.pref__clipboard__use_internal_clipboard__summary),
-        )
-        ListPreference(
-            prefs.clipboard.syncToFloris,
-            title = stringRes(R.string.pref__clipboard__sync_from_system_clipboard__label),
-            entries = enumDisplayEntriesOf(ClipboardSyncBehavior::class),
-            enabledIf = { prefs.clipboard.useInternalClipboard isEqualTo true },
-        )
-        ListPreference(
-            prefs.clipboard.syncToSystem,
-            title = stringRes(R.string.pref__clipboard__sync_to_system_clipboard__label),
-            entries = enumDisplayEntriesOf(ClipboardSyncBehavior::class),
-            enabledIf = { prefs.clipboard.useInternalClipboard isEqualTo true },
-        )
+        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_history__label)) {
+            SwitchPreference(
+                prefs.clipboard.historyEnabled,
+                title = stringRes(R.string.pref__clipboard__enable_clipboard_history__label),
+                summary = stringRes(R.string.pref__clipboard__enable_clipboard_history__summary),
+            )
+            SwitchPreference(
+                prefs.clipboard.historySizeLimitEnabled,
+                title = stringRes(R.string.pref__clipboard__limit_history_size__label),
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true },
+            )
+            DialogSliderPreference(
+                prefs.clipboard.historySizeLimit,
+                title = stringRes(R.string.pref__clipboard__max_history_size__label),
+                valueLabel = { pluralsRes(R.plurals.unit__items__written, it, "v" to it) },
+                min = 5,
+                max = 100,
+                stepIncrement = 5,
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historySizeLimitEnabled isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.clipboard.historyHideOnPaste,
+                title = stringRes(R.string.pref__clipboard__history_hide_on_paste__label),
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true }
+            )
+        }
 
         PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_suggestion__label)) {
             SwitchPreference(
@@ -72,16 +82,11 @@ fun ClipboardScreen() = FlorisScreen {
                 min = 30,
                 max = 300,
                 stepIncrement = 5,
-                enabledIf = { prefs.clipboard.suggestionEnabled isEqualTo true },
+                visibleIf = { prefs.clipboard.suggestionEnabled isEqualTo true },
             )
         }
 
-        PreferenceGroup(title = stringRes(R.string.pref__clipboard__group_clipboard_history__label)) {
-            SwitchPreference(
-                prefs.clipboard.historyEnabled,
-                title = stringRes(R.string.pref__clipboard__enable_clipboard_history__label),
-                summary = stringRes(R.string.pref__clipboard__enable_clipboard_history__summary),
-            )
+        MoreSettings {
             DialogSliderPreference(
                 primaryPref = prefs.clipboard.historyNumGridColumnsPortrait,
                 secondaryPref = prefs.clipboard.historyNumGridColumnsLandscape,
@@ -98,12 +103,12 @@ fun ClipboardScreen() = FlorisScreen {
                 min = 0,
                 max = 10,
                 stepIncrement = 1,
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true },
             )
             SwitchPreference(
                 prefs.clipboard.historyAutoCleanOldEnabled,
                 title = stringRes(R.string.pref__clipboard__clean_up_old__label),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true },
             )
             DialogSliderPreference(
                 prefs.clipboard.historyAutoCleanOldAfter,
@@ -112,13 +117,14 @@ fun ClipboardScreen() = FlorisScreen {
                 min = 0,
                 max = 120,
                 stepIncrement = 5,
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historyAutoCleanOldEnabled isEqualTo true },
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historyAutoCleanOldEnabled isEqualTo true },
             )
             SwitchPreference(
                 prefs.clipboard.historyAutoCleanSensitiveEnabled,
                 title = stringRes(R.string.pref__clipboard__auto_clean_sensitive__label),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
-                visibleIf = { AndroidVersion.ATLEAST_API33_T },
+                visibleIf = {
+                    AndroidVersion.ATLEAST_API33_T && prefs.clipboard.historyEnabled isEqualTo true
+                },
             )
             DialogSliderPreference(
                 prefs.clipboard.historyAutoCleanSensitiveAfter,
@@ -127,40 +133,37 @@ fun ClipboardScreen() = FlorisScreen {
                 min = 0,
                 max = 300,
                 stepIncrement = 10,
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historyAutoCleanSensitiveEnabled isEqualTo true },
-                visibleIf = { AndroidVersion.ATLEAST_API33_T },
-            )
-            SwitchPreference(
-                prefs.clipboard.historySizeLimitEnabled,
-                title = stringRes(R.string.pref__clipboard__limit_history_size__label),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
-            )
-            DialogSliderPreference(
-                prefs.clipboard.historySizeLimit,
-                title = stringRes(R.string.pref__clipboard__max_history_size__label),
-                valueLabel = { pluralsRes(R.plurals.unit__items__written, it, "v" to it) },
-                min = 5,
-                max = 100,
-                stepIncrement = 5,
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historySizeLimitEnabled isEqualTo true },
-            )
-
-            SwitchPreference(
-                prefs.clipboard.historyHideOnPaste,
-                title = stringRes(R.string.pref__clipboard__history_hide_on_paste__label),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true }
+                visibleIf = {
+                    AndroidVersion.ATLEAST_API33_T && prefs.clipboard.historyEnabled isEqualTo true && prefs.clipboard.historyAutoCleanSensitiveEnabled isEqualTo true
+                },
             )
             SwitchPreference(
                 prefs.clipboard.historyHideOnNextTextField,
                 title = stringRes(R.string.pref__clipboard__history_hide_on_next_text_field__label),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true }
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true }
             )
-
             SwitchPreference(
                 prefs.clipboard.clearPrimaryClipAffectsHistoryIfUnpinned,
                 title = stringRes(R.string.pref__clipboard__clear_primary_clip_affects_history_if_unpinned__label),
                 summary = stringRes(R.string.pref__clipboard__clear_primary_clip_affects_history_if_unpinned__summary),
-                enabledIf = { prefs.clipboard.historyEnabled isEqualTo true },
+                visibleIf = { prefs.clipboard.historyEnabled isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.clipboard.useInternalClipboard,
+                title = stringRes(R.string.pref__clipboard__use_internal_clipboard__label),
+                summary = stringRes(R.string.pref__clipboard__use_internal_clipboard__summary),
+            )
+            ListPreference(
+                prefs.clipboard.syncToFloris,
+                title = stringRes(R.string.pref__clipboard__sync_from_system_clipboard__label),
+                entries = enumDisplayEntriesOf(ClipboardSyncBehavior::class),
+                visibleIf = { prefs.clipboard.useInternalClipboard isEqualTo true },
+            )
+            ListPreference(
+                prefs.clipboard.syncToSystem,
+                title = stringRes(R.string.pref__clipboard__sync_to_system_clipboard__label),
+                entries = enumDisplayEntriesOf(ClipboardSyncBehavior::class),
+                visibleIf = { prefs.clipboard.useInternalClipboard isEqualTo true },
             )
         }
     }

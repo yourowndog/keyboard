@@ -107,17 +107,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Vyzkoušejte své nastavení</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Nápověda</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Výchozí</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Výchozí nastavení systému</string>
     <string name="settings__home__title" comment="Title of the Home screen">Vítejte ve {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard není povolena v systému a proto nemůže být použita jako metoda zadávání. Klikněte sem pro vyřešení tohoto problému.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard není vybrán jako výchozí vstupní metoda. Kliknutím sem tento problém vyřešíte.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Jazyky a rozložení</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Zobrazovat názvy jazyků v</string>
-    <string name="settings__localization__display_keyboard_labels_in_subtype_language" comment="Label of Display keyboard labels in subtype language preference">Zobrazit popisky kláves v jazyce podtypu</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Podtypy</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Přidat podtyp</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Spravovat nainstalované jazykové balíčky</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Experimentální: správa rozšíření, která přidávají podporu určitých jazyků (prozatím čínštinu založenou na tvarech)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Upravit podtyp</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Hlavní jazyk</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">Mapování vyskakovacích nabídek</string>
@@ -154,8 +149,6 @@
     <string name="pref__theme__sunset_time__label" comment="Label of the sunset time preference">Čas západu slunce</string>
     <string name="pref__theme__day" comment="Label of the day group (day means light theme)">Denní motiv</string>
     <string name="pref__theme__night" comment="Label of the night group (night means dark theme)">Noční motiv</string>
-    <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">        Dynamická barva (motivy Material You)
-    </string>
     <string name="settings__theme_manager__title_manage" comment="Title of the theme manager screen for managing installed and custom themes">Spravovat nainstalované motivy</string>
     <string name="pref__theme__source_assets" comment="Label for the theme source field">Podklady aplikace FlorisBoard</string>
     <string name="pref__theme__source_internal" comment="Label for the theme source field">Interní úložiště</string>
@@ -366,7 +359,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Zvuky stisku klávesy</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Zvuky dlouhého stisku klávesy</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Zvuky opakované akce klávesy</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Zvuky přejetí gestem</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Zvuky přejíždění gestem</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Hmatová odezva / vibrace</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Povolit hmatovou odezvu</string>
@@ -379,21 +371,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Vibrace při stisku klávesy</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Vibrace při dlouhém stisku klávesy</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Vibrace při opakované akci klávesy</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Vibrace při gestech</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Vibrace při posouvání prstem při gestech</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">např. klávesy, tlačítka, záložky emoji</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">např. vyskakovací nabídky</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">např. klávesa odstranění</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">není implementováno</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">např. posunutí při ovládání kurzoru</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Klávesnice</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Řádek čísel</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Zobrazit číselný řádek nad znakovým rozložením</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Řádek čísel s návrhy</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Navrhované symboly</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Zobrazit pomocné tlačítko</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Zobrazí nastavitelné pomocné tlačítko vedle mezerníku</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Funkce pomocného tlačítka</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Popisek mezerníku</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Chování při psaní velkých písmen</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Násobitel velikosti písma</string>
@@ -418,10 +405,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">Povolit chytrou lištu</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Zobrazí se v horní části klávesnice</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">Rozložení</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">Předvolby pro konkrétní rozložení</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">Přehodit přepínací tlačítka</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">Prohodí přepínače řádku akcí</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">Automatické rozšíření/sbalení</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">Automaticky rozšíří/sbalí řádek sdílených akcí v závislosti na současném stavu</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">Umístění akčního řádku</string>
     <!-- Typing strings -->
@@ -446,10 +431,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Systémově zakázáno. V textových polích se nebudou objevovat červené pruhy u nesprávných slov. Klepněte pro změnu.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Není nastavena žádná služba kontroly pravopisu v textu. Klepnutím na tlačítko to změníte.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Jazyky</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Používat jména z kontaktů</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Hledat jména z vašeho seznamu kontaktů</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Použít slova z vlastního slovníku</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">Hledat položky z uživatelských slovníků</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Uživatelské slovníky</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Použít vlastní systémový slovník</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Nabízet slova uložená ve vlastním systémovém slovníku</string>
@@ -493,7 +474,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Stisknutí klávesy pro odstranění ihned po přejetí smaže celé slovo</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Obecná gesta</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Gesta na mezerníku</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Další gesta / Trvání gest</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Přejetí nahoru</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Přejetí dolů</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Přejetí doleva</string>
@@ -501,38 +481,24 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Přejetí nahoru přes mezerník</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Přejetí vlevo přes mezerník</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Přejetí vpravo přes mezerník</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Dlouhý stisk mezerníku</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Přejetí doleva na klávese mazání</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Dlouhé stisknutí klávesy ke smazání</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Práh rychlosti přejetí</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Práh vzdálenosti přejetí</string>
     <string name="settings__other__title" comment="Title of Other settings">Ostatní</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">Motiv nastavení</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">Podle systému (AMOLED)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">Světlý</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">Tmavý</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">AMOLED tmavý</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">        Barva nastavení
     </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">Jazyk nastavení</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">Zobrazit ikonu aplikace na domovské obrazovce</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">Vždy povoleno v systému Android 10+ kvůli systémovým omezením</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">O aplikaci</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">Ikona aplikace FlorisBoard</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Open source licence</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Soukromí</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Zdrojový kód</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Open-source licence</string>
     <string name="about__version__title" comment="Preference title">Verze</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Verze zkopírována do schránky</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Něco se pokazilo: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Změny</string>
-    <string name="about__changelog__summary" comment="Preference summary">Co je nového</string>
     <string name="about__repository__title" comment="Preference title">Repozitář (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Zdrojový kód, diskuze, problémy a informace</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Soukromí</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Zásady ochrany soukromí tohoto projektu</string>
     <string name="about__project_license__title" comment="Preference title">Licence projektu</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoard je licencován pod {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Chyba: Nepodařilo se načíst text licence.\n-&gt; Důvod: {error_message}</string>
@@ -564,7 +530,6 @@
     <string name="physical_keyboard__title">Fyzická klávesnice</string>
     <string name="physical_keyboard__system_settings__title">Systémová nastavení fyzické klávesnice</string>
     <string name="physical_keyboard__system_settings__summary">Rozložení, klávesové zkratky a modifikátory</string>
-    <string name="physical_keyboard__system_settings__summary_not_attached">Dostupné pouze při připojené klávesnici</string>
     <string name="physical_keyboard__show_on_screen_keyboard__title">Zobrazit klávesnici na obrazovce</string>
     <string name="physical_keyboard__show_on_screen_keyboard__summary">Zobrazí klávesnici na obrazovce při používání fyzické klávesnice</string>
     <!-- Back up & Restore -->
@@ -687,25 +652,14 @@
     <string name="devtools__reset_quick_actions_to_default__label">Resetovat rychlé akce chytré lišty</string>
     <string name="devtools__reset_quick_actions_to_default__summary">Resetovat rychlé akce chytré lišty na výchozí uspořádání</string>
     <string name="devtools__reset_quick_actions_to_default__toast_success">Rychlé akce chytré lišty úspěšně resetovány na výchozí nastavení</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">Resetovat vlajku \"{flag_name}\"</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">Akce ladění pro opětovné ukázání obrazovky prvního nastavení</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">Testovací obrazovka hlášení pádu</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">Akce ladění pro záměrné vytvoření pádu</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Systémové nástroje Androidu</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Globální nastavení Androidu</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Bezpečná nastavení Androidu</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Systémová nastavení Androidu</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Systémové jazyky</string>
     <string name="devtools__debuglog__title">Protokol ladění</string>
     <string name="devtools__debuglog__copied_to_clipboard">Protokol ladění zkopírován do schránky</string>
     <string name="devtools__debuglog__copy_log">Kopírovat protokol</string>
     <string name="devtools__debuglog__copy_for_github">Kopírovat protokol (formátování GitHub)</string>
     <string name="devtools__debuglog__loading">Načítání…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">Doplňky a rozšíření</string>
     <string name="ext__list__ext_theme">Rozšíření témat</string>
-    <string name="ext__list__ext_keyboard">Rozšíření klávesnice</string>
-    <string name="ext__list__ext_languagepack">Rozšíření jazykových balíčků</string>
     <string name="ext__meta__authors">Autoři</string>
     <string name="ext__meta__components">Zabalené komponenty</string>
     <string name="ext__meta__components_theme">Zabalená témata</string>
@@ -783,16 +737,8 @@
     <string name="ext__validation__enter_percent_size">Zadejte prosím velikost v procentech</string>
     <string name="ext__validation__enter_number_between_0_100">Zadejte prosím kladné číslo mezi 0 a 100</string>
     <string name="ext__validation__hint_value_above_50_percent">Jakákoli hodnota nad 50 % se bude chovat, jako kdybyste nastavili 50 %, zvažte snížení velikosti v procentech</string>
-    <string name="ext__update_box__internet_permission_hint">Jelikož tato aplikace nemá přístup k internetu, musíte aktualizace nainstalovaných rozšíření kontrolovat ručně.</string>
-    <string name="ext__update_box__search_for_updates">Vyhledat aktualizace</string>
-    <string name="ext__addon_management_box__managing_placeholder">Správa {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">Všechny úlohy spojené s importováním, exportováním, vytvářením, přizpůsobováním a odstraňováním rozšíření mohou být prováděny skrze centralizovaného správce doplňků.</string>
-    <string name="ext__addon_management_box__go_to_page">Přejít na {ext_home_title}</string>
-    <string name="ext__home__info">Rozšíření můžete stahovat a instalovat z Obchodu s doplňky FlorisBoard nebo importovat jakýkoli soubor rozšíření, který jste si stáhli z internetu.</string>
-    <string name="ext__home__visit_store">Navštívit Obchod s doplňky</string>
     <string name="ext__home__manage_extensions">Správa nainstalovaných doplňků</string>
     <string name="ext__list__view_details">Zobrazit podrobnosti</string>
-    <string name="ext__check_updates__title">Zkontrolovat aktualizace</string>
     <!-- Action strings -->
     <string name="action__add">Přidat</string>
     <string name="action__apply">Použít</string>
@@ -830,7 +776,6 @@
     <string name="error__details">Podrobnosti</string>
     <string name="error__invalid">Neplatné</string>
     <string name="error__snackbar_message">Něco se pokazilo</string>
-    <string name="error__snackbar_message_template">Něco se pokazilo: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">např. {example}</string>
     <string name="general__no_browser_app_found_for_url">Nenalezen žádný prohlížeč pro zobrazení URL {url}</string>

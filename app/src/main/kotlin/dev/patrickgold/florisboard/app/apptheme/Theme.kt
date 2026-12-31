@@ -20,114 +20,19 @@ import dev.patrickgold.florisboard.app.console.lcarsColorScheme
 import dev.patrickgold.florisboard.app.console.lcarsTypography
 
 import android.app.Activity
-import android.content.Context
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import dev.patrickgold.florisboard.app.AppTheme
-import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.jetpref.datastore.model.observeAsState
-import org.florisboard.lib.color.ColorMappings
-
-/*private val AmoledDarkColorPalette = darkColorScheme(
-    primary = Green500,
-    secondary = Green700,
-    tertiary = Orange700,
-    // = Orange900,
-
-    background = Color(0xFF000000),
-    surface = Color(0xFF212121),
-)
-
-private val DarkColorPalette = darkColorScheme(
-    primary = Green500,
-    secondary = Green700,
-    tertiary = Orange700,
-    //secondaryVariant = Orange900,
-
-    background = Color(0xFF1F1F1F),
-    surface = Color(0xFF212121),
-)
-
-private val LightColorPalette = lightColorScheme(
-    primary = Green500,
-    secondary = Green700,
-    tertiary = Orange700,
-    //secondaryVariant = Orange900,
-
-    background = Color(0xFFFFFFFF),
-    surface = Color(0xFFE7E7E7),
-
-    /* Other default colors to override
-    background = Color.White,
-    surface = Color.White,
-    onPrimary = Color.White,
-    onSecondary = Color.Black,
-    onBackground = Color.Black,
-    onSurface = Color.Black,
-    */
-)*/
-
-
-@Composable
-fun getColorScheme(
-    context: Context,
-    theme: AppTheme,
-): ColorScheme {
-    val prefs by FlorisPreferenceStore
-    val accentColor by prefs.other.accentColor.observeAsState()
-    val isDark = isSystemInDarkTheme()
-
-    return when (theme) {
-        AppTheme.AUTO -> {
-            if (isDark) {
-                ColorMappings.dynamicDarkColorScheme(context, accentColor)
-            } else {
-                ColorMappings.dynamicLightColorScheme(context, accentColor)
-            }
-        }
-
-        AppTheme.DARK -> {
-            ColorMappings.dynamicDarkColorScheme(context, accentColor)
-        }
-
-        AppTheme.LIGHT -> {
-            ColorMappings.dynamicLightColorScheme(context, accentColor)
-        }
-
-        AppTheme.AMOLED_DARK -> {
-            ColorMappings.dynamicDarkColorScheme(context, accentColor).amoled()
-        }
-
-        AppTheme.AUTO_AMOLED -> {
-            if (isDark) {
-                ColorMappings.dynamicDarkColorScheme(context, accentColor).amoled()
-            } else {
-                ColorMappings.dynamicLightColorScheme(context, accentColor)
-            }
-        }
-    }
-}
-
-fun ColorScheme.amoled(): ColorScheme {
-    return this.copy(background = Color.Black, surface = Color.Black)
-}
 
 /**
  * The settings app always wears the LCARS console (see app/console/Lcars.kt) so it reads as the
- * keyboard's own device rather than a Material skin. [theme] is still accepted so callers and the
- * stored preference stay valid, but it no longer changes the palette.
+ * keyboard's own device rather than a Material skin.
  */
 @Composable
 fun FlorisAppTheme(
-    theme: AppTheme,
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current

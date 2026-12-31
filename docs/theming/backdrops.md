@@ -4,7 +4,7 @@
 > Last verified: 2026-11-14 against `ime/theme/backdrop/` and `TextInputLayout.kt`
 
 A backdrop is an image or drawing behind the key field, chosen in
-**Settings → Theme → Keyboard backdrop** independently of the theme. Keys stay
+**Settings → Look → Backdrop** independently of the theme. Keys stay
 opaque, so the backdrop shows only through the gutters between keys and plates.
 That keeps it decorative: it can never cost legibility. This is the pattern the
 Sci-Fi Keyboard app uses (its Background and Animation galleries put a
@@ -56,7 +56,7 @@ field's rough proportions, grouped as Built in, each private-asset collection
 | Row | Preference | Default |
 | --- | --- | --- |
 | Backdrop (opens a thumbnail gallery, one tap applies) | `theme__backdrop_id` | blank (none) |
-| Import image… | adds a `file:` backdrop and selects it | |
+| Import (in the gallery) | adds a `file:` backdrop and selects it | |
 | Backdrop strength | `theme__backdrop_opacity`, 0-100 | 60 |
 | Backdrop hue (inline slider, -180° to +180°, Reset) | `theme__backdrop_hue_shifts`, per backdrop | blank (original colours) |
 | Animate backdrop | `theme__backdrop_animate` | on |

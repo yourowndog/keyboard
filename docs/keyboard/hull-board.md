@@ -110,7 +110,7 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   because no frame goes on below it.
 - **Looks.** Open the panel (tap the app's name with the quick menu showing): the window at the top shows a swatch of each look. Tapping one paints the board
   and closes the panel, but the swatches stay so that looks can be tried; the right-hand end names the look
-  and steps to the next, and DONE brings the suggestions back. Also in settings, under Keyboard.
+  and steps to the next, and DONE brings the suggestions back. Also in settings: Look, "Code board look".
 - **App name.** Mid-sentence a tap brings the quick menu (typing puts it away). With the quick menu showing a tap opens the
   overflow panel over the letters, which repeats nothing from the bar. Hold to switch Text and Code. Says AGENT, in the live
   colour, while an agent waits for an answer; a tap then opens the question.

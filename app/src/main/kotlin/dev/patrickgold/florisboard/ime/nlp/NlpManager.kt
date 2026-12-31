@@ -362,7 +362,7 @@ class NlpManager(context: Context) {
                         val isRestored = editorInstance.restoredWord
                             ?.isAt(content.composingText, content.composing.start) == true
                         if (isRestored) withoutAutoCommit(list) else list
-                    }
+                    }.offerOnlyUnlessAutoCorrecting()
                 }
             }
             // Generate phrase predictions when user just hit space (blank composing text)
@@ -495,7 +495,19 @@ class NlpManager(context: Context) {
         scope.launch { assembleCandidates() }
     }
 
+    /**
+     * With autocorrect off the words are only offers, so none may be marked as the one space takes:
+     * the smart bar would highlight a correction that never happens. The correction moves up behind the
+     * first candidate instead, or completions would push it off the bar and nobody could tap it.
+     */
+    private fun List<SuggestionCandidate>.offerOnlyUnlessAutoCorrecting(): List<SuggestionCandidate> {
+        if (prefs.correction.autoCorrect.get()) return this
+        val (fixes, others) = partition { it.isEligibleForAutoCommit }
+        return withoutAutoCommit(others.take(1) + fixes + others.drop(1))
+    }
+
     fun getAutoCommitCandidate(): SuggestionCandidate? {
+        if (!prefs.correction.autoCorrect.get()) return null
         // Search the whole ranked list for the best eligible correction: the top slots are
         // often taken by the typed word and prefix completions, which are shown but never
         // eligible ("arr" -> [arr, Array, Arrest, Are...] must still auto-commit "Are").

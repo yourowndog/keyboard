@@ -4,12 +4,12 @@
 > Last verified: 2026-11-12 against `TextKeyboardLayout.kt`, `KeyRole.kt`, `ime/theme/keyskin/`
 
 There are two ways to skin keys. **Skin packs** (below, first) are picked from a
-gallery in Settings → Theme → Key skin and sit on top of whatever theme is
+gallery in Settings → Look → Key skin and sit on top of whatever theme is
 active; they are how the Sci-Fi Keyboard's textures reach OmniBoard. **Theme
 extensions** (the contract further down) are a full Snygg theme that assigns
 `background-image` per slot.
 
-## Skin packs (Settings → Theme → Key skin)
+## Skin packs (Settings → Look → Key skin)
 
 A pack is a folder of textures under `assets/keyskins/<pack>/`, one file per
 slot, named `<slot>@<dpi>[.9].png`:
@@ -69,7 +69,7 @@ rather than baked into the art.
 ## The contract
 
 A skin is a Snygg theme extension (a `.flex` archive imported through
-Settings → Theme). Its stylesheet assigns a `background-image` to each slot and
+Settings → Look). Its stylesheet assigns a `background-image` to each slot and
 ships the images inside the extension. Images resolve through `flex:/` paths
 relative to the extension, so nothing private ever enters the APK or this
 repository.
