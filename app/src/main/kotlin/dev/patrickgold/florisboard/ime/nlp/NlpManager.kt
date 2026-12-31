@@ -356,7 +356,13 @@ class NlpManager(context: Context) {
                         maxCandidateCount = 8,
                         allowPossiblyOffensive = !prefs.suggestion.blockPossiblyOffensive.get(),
                         isPrivateSession = keyboardManager.activeState.isIncognitoMode,
-                    )
+                    ).let { list ->
+                        // The user just took a correction of this very word back. Still offer the
+                        // alternatives, but do not apply one again.
+                        val isRestored = editorInstance.restoredWord
+                            ?.isAt(content.composingText, content.composing.start) == true
+                        if (isRestored) withoutAutoCommit(list) else list
+                    }
                 }
             }
             // Generate phrase predictions when user just hit space (blank composing text)
@@ -473,6 +479,10 @@ class NlpManager(context: Context) {
         return dev.patrickgold.florisboard.ime.nlp.shared.FieldRecall
             .lookup(info.packageName, info.base.hintText?.toString(), before, limit)
             .map { RecallCandidate(text = it.entry, replaceLength = it.replaceLength) }
+    }
+
+    private fun withoutAutoCommit(list: List<SuggestionCandidate>): List<SuggestionCandidate> = list.map {
+        if (it is WordSuggestionCandidate) it.copy(isEligibleForAutoCommit = false) else it
     }
 
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {

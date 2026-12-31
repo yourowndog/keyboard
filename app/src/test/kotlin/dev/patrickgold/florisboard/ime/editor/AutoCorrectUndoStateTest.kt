@@ -65,6 +65,22 @@ class AutoCorrectUndoStateTest {
     }
 
     @Test
+    fun `one backspace undoes a correction made by a dash, and the word stays as typed`() {
+        // "in the sams-" was corrected to "in the same-".
+        val state = undo("same", "sams", end = 11)
+        assertEquals(5, state.at("in the same-"))
+        // Backspacing over the dash makes "sams" the composing word again, starting at 7.
+        assertTrue(state.restoredWord().isAt("sams", composingStart = 7))
+    }
+
+    @Test
+    fun `only the restored word itself is left alone`() {
+        val restored = undo("same", "sams", end = 11).restoredWord()
+        assertFalse(restored.isAt("sams", composingStart = 20))
+        assertFalse(restored.isAt("samr", composingStart = 7))
+    }
+
+    @Test
     fun `a raw editor correction never matches the rich editor undo`() {
         assertNull(AbstractEditorInstance.AutoCorrectUndoState("the", "teh").at("the "))
     }
