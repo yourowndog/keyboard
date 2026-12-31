@@ -206,13 +206,14 @@ class Lexicon:
 class Engine:
     """One arm: the shipped tables plus one set of personal assets."""
 
-    def __init__(self, base: Base, bigrams=None, lexicon: Lexicon | None = None, bias=None, habits=None):
+    def __init__(self, base: Base, bigrams=None, lexicon: Lexicon | None = None, bias=None, habits=None, habitual=True):
         self.b = base
         self.bi = base.bigrams if bigrams is None else bigrams
         self.mx = {p: max(r.values()) for p, r in self.bi.items() if r}
         self.lex = lexicon or Lexicon()
         self.bias = bias or {}
         self.habits = habits or {}
+        self.habitual = habitual
 
     # -- scoring
     def bigram_bonus(self, prev, w) -> float | None:
@@ -291,7 +292,30 @@ class Engine:
             l, r = t[:i], t[i + 1:]
             if t[i] in SPACE_NEIGHBOURS and r in self.bi.get(l, ()) and self.knows(l) and self.knows(r):
                 found.add(f"{l} {r}")
-        return found.pop() if len(found) == 1 else None
+        if found:
+            return found.pop() if len(found) == 1 else None
+        return self.habitual_split(t) if self.habitual else None
+
+    def habitual_split(self, t: str) -> str | None:
+        """WordSegmentation.findFromHabit: both halves are words Sam uses all the time."""
+        use = self.lex.counts.get
+        if any(self.lex.counts.get(v, 0) >= 5 for v in one_edit(t)) and not (t[-1] == "i" and use(t[:-1], 0) >= 30):
+            return None
+        best, second = (0.0, None), 0.0
+        for i in range(2, len(t)):
+            l, r = t[:i], t[i:]
+            if len(r) == 1 and r != "i":
+                continue
+            a, b = use(l, 0), 10_000 if r == "i" else use(r, 0)
+            need = 100 if 2 in (len(l), len(r)) else 30
+            if min(a, b) < need or not self.knows(l) or not (r == "i" or self.knows(r)):
+                continue
+            s = math.log(a) + math.log(b)
+            if s > best[0]:
+                best, second = (s, f"{l} {r}"), best[0]
+            else:
+                second = max(second, s)
+        return best[1] if best[0] - second >= math.log(5) else None
 
     def ranked(self, t: str, prev=None, taps=None) -> list[tuple[str, bool]]:
         """The bar for `t`, best first: (word, is an edit-distance correction)."""

@@ -217,7 +217,9 @@ def fit(history, engine, fit_days, a):
     model = xgb.XGBClassifier(n_estimators=a.trees, max_depth=a.depth, learning_rate=a.eta, subsample=0.8,
                               colsample_bytree=0.8, min_child_weight=3, eval_metric='logloss',
                               random_state=0, n_jobs=a.jobs)
-    model.fit(X, y)
+    # Sam's own answers count double; a typed-through unknown word may just be a slip that got away.
+    weight = {'KEPT': 2.0, 'REWORK': 2.0, 'SELF_FIX': 2.0, 'KEEP_NOVEL': 0.3}
+    model.fit(X, y, sample_weight=np.array([weight.get(e['kind'], 1.0) for e, _r, cands, _k in data for _c in cands]))
     return T, model.get_booster(), many, X
 
 

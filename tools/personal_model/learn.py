@@ -59,7 +59,7 @@ class History:
         for r in rows(build / "words.jsonl.gz"):
             if r.get("input") != "PASTE":
                 self.words.append((r["day"], (r.get("sess"), r.get("app")), norm(r.get("word")), r.get("input")))
-        self.undos = self._undos(build)
+        self.undos, self.stuck = self._undos(build)
         self.examples = self._examples(build)
         self.days = sorted({w[0] for w in self.words})
 
@@ -73,7 +73,7 @@ class History:
         unclear   anything else
         """
         events = defaultdict(list)
-        applied, uid = {}, {}
+        applied, uid, fired, taken_back = {}, {}, [], set()
         with gzip.open(build / "events.jsonl.gz", "rt", encoding="utf-8") as fh:
             for line in fh:
                 if not any(f'"{t}"' in line for t in ("REVERTED", "WORD_SLOT", "AUTO_APPLIED", "WORD_COMMITTED")):
@@ -81,6 +81,7 @@ class History:
                 e = json.loads(line)
                 t = e.get("type")
                 if t == "AUTO_APPLIED":
+                    fired.append((e["_stream"], e.get("id"), e["_day"], norm(e.get("typed")), norm(e.get("applied"))))
                     applied[(e["_stream"], e.get("id"))] = e.get("slot")
                 if t in ("REVERTED", "WORD_COMMITTED"):
                     word = e.get("typed") if t == "REVERTED" else (e.get("word") or e.get("final") or e.get("text"))
@@ -99,6 +100,7 @@ class History:
             for i, (_ts, _id, t, word, rejected, day, undoes, _slot, stream) in enumerate(evs):
                 if t != "REVERTED":
                     continue
+                taken_back.add((stream, undoes))
                 typed, bad = norm(word), norm(rejected)
                 if not typed or typed == bad:
                     continue
@@ -110,13 +112,16 @@ class History:
                     new = norm(nxt[3])
                     if new == typed:
                         fate = "kept"
-                    elif new and osa(typed, new) <= 2:
+                    elif new and new.endswith(typed[1:]) and len(new) < len(typed):
+                        pass  # the log kept only the end of the rewrite
+                    elif new and osa(typed, new) <= 2 and len(new) >= len(typed):
                         fate, want = "reworked", new
                     elif new and not slots:
                         fate = "kept"  # before v4 every word logs only its commit: this is the next word
                 out.append(dict(day=day, typed=typed, bad=bad, fate=fate, want=want,
                                 uid=uid.get((stream, applied.get((stream, undoes))))))
-        return out
+        stuck = [(day, a) for stream, i, day, a, b in fired if a and a != b and (stream, i) not in taken_back]
+        return out, stuck
 
     def _examples(self, build: Path):
         undone = {u["uid"]: u for u in self.undos if u["uid"]}
@@ -190,8 +195,11 @@ def proven(h: History, days: set[str], min_kept: int = 2, min_days: int = 2) -> 
         elif u["fate"] == "reworked":
             slip[u["typed"]] += 1
     for e in h.examples:
-        if e["day"] in days and e["kind"] in ("STUCK", "SELF_FIX"):
+        if e["day"] in days and e["kind"] == "SELF_FIX":
             slip[e["typed"]] += 1
+    for day, typed in h.stuck:
+        if day in days:
+            slip[typed] += 1
     return {w: (n, slip[w]) for w, n in kept.items()
             if n >= min_kept and len(kept_days[w]) >= min_days and n > slip[w]}
 
@@ -250,17 +258,26 @@ def habits(h: History, days: set[str], weight: float = 1.0, min_count: int = 2, 
             for (t, w), n in seen.items() if n >= min_count and n / total[t] >= 0.5}
 
 
-def phrases(h: History, days: set[str], min_count: int = 3) -> dict:
-    """{(w1, w2): {w3: count}}: what Sam says after a pair of words."""
-    out: dict = defaultdict(Counter)
+def next_words(h: History, days: set[str], is_word, top: int = 5) -> dict[str, list[str]]:
+    """{"w1 w2" or "w2": what Sam says next, commonest first}. Two-word contexts need three uses,
+    one-word contexts two."""
+    pair, single = defaultdict(Counter), defaultdict(Counter)
     last = {}
     for d, sess, w, _src in h.words:
         if d not in days or not w:
             last.pop(sess, None)
             continue
         a, b = last.get(sess, (None, None))
-        if a and b:
-            out[(a, b)][w] += 1
+        if b:
+            single[b][w] += 1
+        if a:
+            pair[f"{a} {b}"][w] += 1
         last[sess] = (b, w)
-    return {k: {w: n for w, n in c.items() if n >= min_count} for k, c in out.items()
-            if any(n >= min_count for n in c.values())}
+    out = {}
+    for table, least in ((pair, 3), (single, 2)):
+        for ctx, c in table.items():
+            if all(is_word(x) for x in ctx.split()):
+                best = [w for w, n in sorted(c.items(), key=lambda kv: (-kv[1], kv[0])) if n >= least and is_word(w)][:top]
+                if best:
+                    out[ctx] = best
+    return out
