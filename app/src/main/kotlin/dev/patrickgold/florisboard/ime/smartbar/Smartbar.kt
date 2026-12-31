@@ -334,6 +334,7 @@ fun Smartbar() {
     val prefs by FlorisPreferenceStore
     val smartbarEnabled by prefs.smartbar.enabled.observeAsState()
     val extendedActionsPlacement by prefs.smartbar.extendedActionsPlacement.observeAsState()
+    val smartbarLayout by prefs.smartbar.layout.observeAsState()
     val phraseRowEnabled by prefs.smartbar.phraseRowEnabled.observeAsState()
     val emojiSearchQuery by dev.patrickgold.florisboard.ime.media.emoji.EmojiSearchState.query.collectAsState()
 
@@ -357,7 +358,11 @@ fun Smartbar() {
                     .fillMaxWidth()
                     .height(totalHeight),
             ) {
-                if (isHull) HullVoiceBar() else WhisperBar(modifier = Modifier.fillMaxSize())
+                if (isHull || smartbarLayout == SmartbarLayout.COMMAND_STRIP) {
+                    HullVoiceBar(isHull = isHull)
+                } else {
+                    WhisperBar(modifier = Modifier.fillMaxSize())
+                }
             }
         } else if (emojiSearchQuery != null) {
             SnyggBox(
