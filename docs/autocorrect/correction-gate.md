@@ -1,7 +1,7 @@
 # Correction gate
 
 > Status: Canonical
-> Last verified: 2026-12-12
+> Last verified: 2026-12-31
 > Verified against: `ime/nlp/gate/CorrectionGate.kt`, `LatinLanguageProvider.logGateShadow`,
 > `HarvestV4.gate`, `training/correction_gate/`, `CorrectionGateTest`
 
@@ -67,40 +67,43 @@ About 1 MB in all. A build without the directory has no gate and logs
 
 ## Training
 
-On Titan, from the keylog dataset (`~/datasets/sam-keylog/derived/current`):
+The [nightly run](nightly-learning.md) retrains it from the keylog dataset
+(`~/datasets/sam-keylog/derived/current`) and keeps the new version if it scores
+well enough. To train one by hand on Titan:
 
 ```
-cd ~/omniboard-gate
-~/omniboard-training/.venv/bin/python src/build_gate.py \
-  --dataset ~/datasets/sam-keylog/derived/current \
-  --dict unified_dictionary.tsv --bigrams final_mobile_bigrams.tsv --out runs/<name>
+~/omniboard-training/.venv/bin/python training/correction_gate/build_gate.py \
+  --dataset ~/datasets/sam-keylog/derived/current --out ~/omniboard-gate/runs/<name>
 ```
 
-It fits on the dataset's `train` days, picks the literal bias on `val` (the
-smallest that changes no more known words than the engine), and reports on
-`test`. Personal counts for an example exclude that example's own day, so a
-word does not vouch for itself. The shipped tables are rebuilt from every day.
+It trains twice. The first pass learns only from days before the last 21 typing
+days and is scored on those; the second refits on every day and is what ships.
+Personal counts for an example exclude that example's own day, so a word does
+not vouch for itself.
 
-Undone corrections are read from the `REVERTED` events in `events.jsonl.gz`,
-not from the slot's `reverted` flag. Before 2026-12-30 the keyboard set that
-flag on fewer than a third of them, and the script lost most of those it did
-flag, because replaying the undo's backspace drops the word's last letter. The
-2026-12-12 model was trained that way: some undone corrections counted as good
-ones and it saw almost no examples of a refused correction. The results below
-predate the fix.
+"The engine's pick" comes from `tools/personal_model/engine.py`, which matches
+the picks the phone logged on 99.3% of words. The 2026-12-12 model was trained
+on a looser port and lost several real fixes because of it.
 
-Known weakness: offline, "the engine's pick" comes from a Python port of the
-engine, not the engine itself. On the phone it is the real pick. That gap is
-the main reason the gate runs watch-only first.
+Examples are words typed through (`KEEP`), corrections left alone (`STUCK`),
+and Sam's own answers, which count double: undone and kept (`KEPT`), undone and
+rewritten (`REWORK`), and typos he fixed by hand (`SELF_FIX`). Undone
+corrections are read from the `REVERTED` events, not from the slot's `reverted`
+flag, which keyboards before 2026-12-30 set on fewer than a third of them.
 
-## Result, 2026-12-12 (dataset 20261212T020219Z, test = 13 held-out days)
+## Result, 2026-12-31 (test = December 10 to 31)
 
-| case | engine port | gate |
+| case | engine | gate |
 |---|---|---|
-| known words wrongly changed (2,494) | 0.5% | 0.0% |
-| unknown words left alone (57) | 31.6% | 75.4% |
-| auto-corrections that stuck (239) | 79.1% | 84.5% |
-| words Sam fixed by hand, fixed (58) | 46.5% | 46.5% |
+| known words wrongly changed (12,300) | 0 | 2 |
+| unknown words left alone (147) | 96 | 95 |
+| corrections he let stand, repeated (1,291) | 1,239 | 1,226 |
+| undone and kept: word left alone (105) | 48 | 44 |
+| undone and rewritten: right answer (44) | 4 | 11 |
+| fixed by hand: right answer (220) | 40 | 47 |
+
+Better at finding the word Sam meant, slightly behind at leaving things alone. It
+stays watch-only until the log of this version on the phone says the same.
 
 ## Reading the shadow log
 

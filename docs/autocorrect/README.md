@@ -27,6 +27,8 @@ Read:
   authority.
 - [Correction gate](correction-gate.md) for the boosted-tree keep-or-replace
   model trained on Titan, currently watch-only.
+- [Nightly learning](nightly-learning.md) for what is relearned from Sam's typing
+  every night, how it is scored, and how it reaches a build.
 - [Phrase prediction](phrase-prediction.md) for the second smartbar row.
 - [Harvesting](harvesting.md) for feedback data and review boundaries.
 - [Keylog pipeline](keylog-pipeline.md) for the phone-to-Titan relay and the

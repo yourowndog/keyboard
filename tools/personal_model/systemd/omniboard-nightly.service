@@ -1,0 +1,10 @@
+[Unit]
+Description=Relearn OmniBoard's personal assets from the latest typing
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStartPre=-/usr/bin/git -C %h/keylog-pipeline/repo pull -q --ff-only
+ExecStart=%h/omniboard-training/.venv/bin/python %h/keylog-pipeline/repo/tools/personal_model/nightly.py
+TimeoutStartSec=2h

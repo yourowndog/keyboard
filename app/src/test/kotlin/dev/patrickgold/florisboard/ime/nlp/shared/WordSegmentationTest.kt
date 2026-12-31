@@ -46,6 +46,33 @@ class WordSegmentationTest {
         )
     }
 
+    private fun habit(input: String, vararg uses: Pair<String, Int>): String? {
+        val counts = uses.toMap()
+        return WordSegmentation.findFromHabit(input, isWord = { it in counts }, useCount = { counts[it] ?: 0 })
+    }
+
+    @Test
+    fun splitsTwoHabitualWordsWithoutAPackagedPair() {
+        assertEquals("lunch or", habit("lunchor", "lunch" to 120, "or" to 1400))
+        assertEquals("like i", habit("likei", "like" to 3000))
+    }
+
+    @Test
+    fun habitNeedsRegularUseOfBothHalves() {
+        assertNull(habit("lunchor", "lunch" to 12, "or" to 1400))
+        assertNull(habit("lunchor", "lunch" to 60, "or" to 1400), "short halves need more evidence")
+    }
+
+    @Test
+    fun habitYieldsToAWordOneEditAway() {
+        assertNull(habit("nother", "not" to 1600, "her" to 130, "mother" to 40))
+    }
+
+    @Test
+    fun habitIgnoresTwoLikelySplits() {
+        assertNull(habit("outone", "out" to 300, "one" to 300, "outo" to 300, "ne" to 300))
+    }
+
     @Test
     fun ignoresNumbersAndPunctuation() {
         assertNull(find("in2the"))
