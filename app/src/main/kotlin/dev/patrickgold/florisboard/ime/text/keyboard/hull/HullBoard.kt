@@ -44,6 +44,7 @@ import dev.patrickgold.florisboard.ime.theme.lcars.BoardMotion
 import dev.patrickgold.florisboard.ime.theme.lcars.boardLight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.sqrt
 
 /** Everything the drawing needs to know about the moment, besides each key's own pressed state. */
 internal data class HullMoment(
@@ -273,7 +274,7 @@ internal object HullFrame {
     fun frame(s: HullSheet): String = with(s) {
         "M0 0H400V7H91A17.5 17.5 0 0 0 91 42H112V48H22A14 14 0 0 0 8 62V${row2 - 20}A17 17 0 0 0 13 ${row2 - 8}" +
             "A17 17 0 0 1 18 ${row2 + 4}V${row3 - 14}A17 17 0 0 0 35 ${row3 + 3}H45A21 21 0 0 1 66 ${row3 + 24}" +
-            "V${dockEdge - 32}A32 32 0 0 0 98 ${dockEdge}H475V${bottom}H0Z"
+            "V${dockEdge - turn}A$turn $turn 0 0 0 ${66 + turn} ${dockEdge}H475V${bottom}H0Z"
     }
 
     /** [VOICE], down to where Delete begins. */
@@ -281,10 +282,14 @@ internal object HullFrame {
 
     /** Tab nests inside the dock's corner: bands turning the same corner. It ends in a cut, where the band goes on. */
     fun tab(s: HullSheet) = with(s) {
-        val foot = dockEdge - 7
-        "M18.5 ${lettersEnd + 1.5f}H66V${dockEdge - 32}A32 32 0 0 0 72 ${dockEdge - 13.35f}V${foot}H48.5" +
+        val foot = dockEdge - if (isDouble) 3 else 7
+        val right = if (isDouble) "${66 + turn - sqrt(turn * turn - (turn - 3) * (turn - 3))} $foot" else "72 ${dockEdge - 13.35f}V$foot"
+        "M18.5 ${lettersEnd + 1.5f}H66V${dockEdge - turn}A$turn $turn 0 0 0 ${right}H48.5" +
             "A${TAB_TURN} ${TAB_TURN} 0 0 1 18.5 ${foot - TAB_TURN}Z"
     }
+
+    /** The field's corner beside Tab. Over two rows it is small, so that the upper one is level from its second key on. */
+    private val HullSheet.turn get() = if (isDouble) 14f else 32f
     private const val TAB_TURN = 30f
 
     /** A line scored into Shift, along its contour. */
@@ -352,7 +357,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
     /** A line scored into the lower band along its edge. It leaves the corner in the band's own turn and stops at the arrows. */
     private val bandScore = if (!sheet.isDouble) null else {
-        val y = sheet.bottom - 4
+        val y = sheet.bottom - 5.5f
         val ends = listOf(KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT).map { id ->
             rows.withIndex().firstOrNull { id in it.value }?.let { plan.spots[it.index][it.value.indexOf(id)].touch }
         }
@@ -366,6 +371,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
     /** Paste and CTRL stand higher than a single row. Over two rows that would be the cells above them. */
     private val hasShoulders = !sheet.isDouble && !isCluster
+
+    /** How round those are. Between two rows the arrows are a step in the bands, not buttons on them. */
+    private val shoulder = if (sheet.isDouble) 4f else 10f
 
     /** Top of the cells that stand higher than the rest of the dock. */
     private val raisedTop = sheet.dockEdge - 6
@@ -440,31 +448,41 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
          * boxes side by side, the lower one in the corner's paint: the dock at the foot of Sam's launcher.
          */
         fun cell(kind: HullCap.Kind, color: Color): HullCap {
-            val hair = if (sheet.isDouble) sheet.sizes.seamAcross * 0.28f else 0f
-            val c = b.copy(left = b.left - hair, right = if (b.right > WIDTH - 5) WIDTH else b.right + hair)
-            return (if (isTurning) paths.cut(frame, c.left, sheet.dockEdge - if (b.left < 73f) 4 else 15, c.right, c.bottom) else paths.svg(box(c)))
+            val hair = if (sheet.isDouble) sheet.sizes.seamAcross * 0.36f else 0f
+            val isEnd = b.right > WIDTH - 5
+            val c = b.copy(
+                left = b.left - hair, right = if (isEnd) WIDTH else b.right + hair,
+                top = b.top + if (isLow(row)) BAND_GAP else 0f, bottom = b.bottom - if (sheet.isDouble && !isLow(row)) BAND_GAP else 0f,
+            )
+            val shape = when {
+                sheet.isDouble && isEnd && !isLow(row) ->
+                    paths.svg("M${c.left} ${c.top}H${WIDTH - 5}A5 5 0 0 1 $WIDTH ${c.top + 5}V${c.bottom - 5}A5 5 0 0 1 ${WIDTH - 5} ${c.bottom}H${c.left}Z")
+                isTurning && !sheet.isDouble -> paths.cut(frame, c.left, sheet.dockEdge - if (b.left < 73f) 4 else 15, c.right, c.bottom)
+                else -> paths.svg(box(c))
+            }
+            return shape
                 .let { make(kind, it, it, if (isLow(row)) look.corner else color) }
         }
 
         /** The arrows' cell, and the one of Paste and CTRL, stand higher than the rest of the dock, with round shoulders. */
         fun raised(outer: Float, inner: Float, color: Color, top: Float = raisedTop): HullCap {
-            val turn = if (outer < inner) 10f else -10f
+            val r = shoulder
             val sweep = if (outer < inner) 1 else 0
-            return paths.svg("M$outer ${b.bottom}V${top + 10}A10 10 0 0 $sweep ${outer + turn} ${top}H${inner}V${b.bottom}Z")
+            return paths.svg("M$outer ${b.bottom}V${top + r}A$r $r 0 0 $sweep ${if (outer < inner) outer + r else outer - r} ${top}H${inner}V${b.bottom}Z")
                 .let { make(HullCap.Kind.SPECIAL, it, it, color) }
         }
         if (isDock && id == outer) {
             // With a second band nested in it, this one is thin beside Tab, and turns under that band.
             val shape = if (inner == 0) paths.cut(frame, 0f, sheet.lettersEnd + 1.5f, b.right, sheet.bottom) else {
-                val turn = b.top - NEST
-                paths.svg("M0 ${sheet.lettersEnd + 1.5f}H8V${turn}A$NEST $NEST 0 0 0 ${8 + NEST} ${b.top}H${b.right}V${sheet.bottom}H0Z")
+                val t = b.top + BAND_GAP
+                paths.svg("M0 ${sheet.lettersEnd + 1.5f}H8V${t - NEST}A$NEST $NEST 0 0 0 ${8 + NEST} ${t}H${b.right + sheet.sizes.seamAcross * 0.36f}V${sheet.bottom}H0Z")
             }
             return make(HullCap.Kind.SPECIAL, shape, shape, look.corner)
         }
         if (isDock && id == inner) {
-            val end = b.bottom
+            val end = b.bottom - BAND_GAP
             val r = NEST - 1.5f
-            val band = paths.svg("M9.5 ${sheet.lettersEnd + 1.5f}H${b.right}V${end}H${9.5f + r}A$r $r 0 0 1 9.5 ${end - r}Z")
+            val band = paths.svg("M9.5 ${sheet.lettersEnd + 1.5f}H${b.right + sheet.sizes.seamAcross * 0.36f}V${end}H${9.5f + r}A$r $r 0 0 1 9.5 ${end - r}Z")
             val shape = Path().apply { op(frame, band, PathOperation.Intersect) }
             return make(HullCap.Kind.SPECIAL, shape, shape, look.cell)
         }
@@ -534,7 +552,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val arrowsMiddle = (raisedTop + (sheet.docks.lastOrNull()?.endInclusive ?: sheet.bottom)) / 2
     private val cursorBar = if (!hasArrows) null else
         paths.svg("M${CURSOR - 1.5f} ${raisedTop + 5}H${CURSOR + 1.5f}V${sheet.bottom}H${CURSOR - 1.5f}Z")
-    private val arrowSize = if (sheet.isDouble) 1.12f else minOf(1f, sheet.sizes.dock / 44f)
+    private val arrowSize = if (sheet.isDouble) 1f else minOf(1f, sheet.sizes.dock / 44f)
     private val arrowLeft = paths.pinned("M197.5 365L214.5 351H220.5V379H214.5ZM224 351H228V379H224Z", 212.75f, 365f, arrowX(KeyCode.ARROW_LEFT), arrowsMiddle, arrowSize)
     private val arrowRight = paths.pinned("M277.5 365L260.5 351H254.5V379H260.5ZM247 351H251V379H247Z", 262.25f, 365f, arrowX(KeyCode.ARROW_RIGHT), arrowsMiddle, arrowSize)
 
@@ -549,7 +567,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val shoulders = buildString {
         if (hasArrows) {
             val left = plan.spots.flatten()[rows.flatten().indexOf(KeyCode.ARROW_LEFT)].visible.left - 0.25f
-            append("M$left ${sheet.bottom}V${raisedTop + 10}A10 10 0 0 1 ${left + 10} ${raisedTop}H${WIDTH - left - 10}A10 10 0 0 1 ${WIDTH - left} ${raisedTop + 10}V${sheet.bottom}")
+            val r = shoulder
+            append("M$left ${sheet.bottom}V${raisedTop + r}A$r $r 0 0 1 ${left + r} ${raisedTop}H${WIDTH - left - r}A$r $r 0 0 1 ${WIDTH - left} ${raisedTop + r}V${sheet.bottom}")
         }
         if (hasShoulders && KeyCode.CLIPBOARD_PASTE in rows.flatten()) {
             val left = plan.spots.flatten()[rows.flatten().indexOf(KeyCode.CLIPBOARD_PASTE)].visible.left - 0.25f
@@ -626,7 +645,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         fun ink(rest: Color) = if (isPressed) paint.onInk else rest
         val code = cap.id
         when {
-            cap.row >= dockRow -> sign(label, signX(cap), dockMiddle(cap), DOCK_SIGN * fit(cap), ink(if (isLow(cap.row)) paint.cornerInk else paint.cellInk))
+            cap.row >= dockRow -> sign(label, signX(cap), dockMiddle(cap), DOCK_SIGN * fit(cap), ink(if (isLow(cap.row)) paint.cornerInk else if (code == '|'.code) paint.word else paint.cellInk))
             cap.row < firstRow -> if (held == null || !HullTab.over(held).covers(cap)) {
                 sign(label, x, numbersMiddle, 27f, if (held == null) ink(paint.num) else paint.dimHint)
             }
@@ -699,7 +718,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
     /** A dock sign makes room for the hints beside it: on one side, or on both. */
     private fun signX(cap: HullCap) =
-        cap.spot.visible.centerX - if (sheet.isDouble && isLetters && cap.key.hintedLabel != null) 4f else 0f
+        cap.spot.visible.centerX - if (sheet.isDouble && isLetters && cap.key.hintedLabel != null) 2f else 0f
 
     /** The comma or the full stop beside the space bar. */
     private fun HullPen.mark(cap: HullCap, color: Color) {
@@ -842,9 +861,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
             KeyCode.CTRL -> squeezed(
                 cap.spot.visible.centerX.also {
                     val b = cap.spot.visible
-                    if (isLow(cap.row) && !isPressed && !isOn) box(b.left + 6, b.top + 5, b.right - 6, sheet.bottom - 7.5f, paint.field)
+                    if (isLow(cap.row) && !isPressed && !isOn) box(b.left + 6, b.top + 5.5f, b.right - 6, sheet.bottom - 9, paint.field)
                 },
-                cellMiddle(cap) + if (isLow(cap.row)) 4.5f else 5.5f, if (cap.spot.visible.width > 40) 18f * fit(cap) else 16f,
+                cellMiddle(cap) + if (isLow(cap.row)) 3.7f else 5.5f, if (cap.spot.visible.width > 40) 18f * fit(cap) else 16f,
                 "CTRL", ink(paint.word), maxWidth = minOf(38f, cap.spot.touch.width - 5), Anchor.MIDDLE,
             )
             KeyCode.IME_UI_MODE_MEDIA -> sign(HullSigns.EMOJI, cap.spot.visible.centerX, cellMiddle(cap), DOCK_SIGN * fit(cap), ink(paint.word))
@@ -852,7 +871,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 HullSigns.PASTE, cap.spot.visible.centerX, cellMiddle(cap) - if (hasShoulders) 2 else 0, DOCK_SIGN * fit(cap),
                 ink(
                     when {
-                        isLow(cap.row) -> if (isEmptyPaste) lerp(paint.corner, paint.cornerInk, 0.45f) else paint.cornerInk
+                        isLow(cap.row) -> if (isEmptyPaste) lerp(paint.corner, paint.cornerInk, 0.65f) else paint.cornerInk
                         isEmptyPaste -> paint.pasteOff
                         else -> paint.pasteInk
                     },
@@ -956,6 +975,9 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
 
         /** How the band around the nested one turns. */
         private const val NEST = 18f
+
+        /** What each of two bands gives to the gap between them, so that it is far wider than the hairlines in them. */
+        private const val BAND_GAP = 1.2f
 
         /** From the top row to the space row on the scenes' sheet. */
         private const val SCENE_LETTERS = 229f
