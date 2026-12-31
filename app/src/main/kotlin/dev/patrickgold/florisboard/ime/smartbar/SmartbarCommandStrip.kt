@@ -104,6 +104,9 @@ private val CLIPBOARD_ACTION = QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLI
 /** Opens or closes the question of the agent that is waiting. */
 private val AGENT_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_AGENT_PANEL)
 
+/** All quick keys take the theme's look for CLIP: light words on black, outlined. */
+private val QUICK_KEY_CODE = TextKeyData.IME_UI_MODE_CLIPBOARD.code
+
 private const val RULE_WEIGHT = 0.028f
 /**
  * Weights are shares of the whole bar, so the middle takes exactly what the commands leave. Giving it
@@ -302,7 +305,7 @@ internal fun RowScope.SmartbarCommandStrip(
         val cells = if (page == QuickMenu.Page.KEYS) rememberQuickCells(hasMore = false) else rememberLayoutCells()
         Row(modifier = Modifier.weight(MIDDLE_WEIGHT).fillMaxHeight()) {
             for (cell in cells) {
-                StripKey(cell.word, cell.isOn, Modifier.weight(cell.weight), cell.spoken, onTap = cell.onTap)
+                StripKey(cell.word, cell.isOn, Modifier.weight(cell.weight), cell.spoken, QUICK_KEY_CODE, cell.onTap)
             }
         }
         Rule(beside = SmartbarCommand.VOICE)

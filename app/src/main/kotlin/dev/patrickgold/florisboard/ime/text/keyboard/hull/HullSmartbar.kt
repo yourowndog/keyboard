@@ -550,6 +550,7 @@ private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexe
 /** The keys of the quick menu. One that is on is a block of its own, like a latched key. */
 private fun HullPen.quickCells(cells: List<BarCell>, pressed: String?, isFree: (Float, Float) -> Boolean) {
     val unit = (WINDOW_RIGHT - WINDOW_LEFT) / cells.fold(0f) { sum, cell -> sum + cell.weight }
+    val (size, squeeze) = fitRow(cells.map { it.word to it.weight * unit - 7f }, 21f)
     var right = WINDOW_LEFT
     cells.forEachIndexed { i, cell ->
         val left = right
@@ -563,7 +564,7 @@ private fun HullPen.quickCells(cells: List<BarCell>, pressed: String?, isFree: (
             cell.isState -> paint.side
             else -> paint.text
         }
-        squeezed((left + right) / 2, 32.5f, 21f, cell.word, color, maxWidth = right - left - 8f, Anchor.MIDDLE)
+        rowWord((left + right) / 2, 25f + size * 0.36f, size, squeeze, cell.word, color)
     }
 }
 
