@@ -206,10 +206,10 @@ internal class DeckArt(
     }
 
     /** Top and bottom of a row of the arrows' cells, with the panel around them. */
-    private val panelTop = sheet.docks[0].start
-    private val panelBottom = sheet.docks[1].endInclusive
-    private val pitsTop = panelTop + 7.7f * panelFit
-    private val pitsBottom = panelBottom - 8f * panelFit
+    private val panelTop get() = sheet.docks[0].start
+    private val panelBottom get() = sheet.docks[1].endInclusive
+    private val pitsTop get() = panelTop + 7.7f * panelFit
+    private val pitsBottom get() = panelBottom - 8f * panelFit
     private val panelFit get() = ((panelBottom - panelTop) / 90f).coerceIn(0.5f, 1f)
     private fun pit(isLower: Boolean): Pair<Float, Float> {
         val height = (pitsBottom - pitsTop - 1.9f) / 2
@@ -295,9 +295,8 @@ internal class DeckArt(
                 topLight(b)
             }
             KeyCode.CLIPBOARD_PASTE -> {
-                val color = if (now.canPaste || isPressed) DeckPaint.SIGN else lerp(cap.color, DeckPaint.SIGN, 0.6f)
-                stroke(around("M-3.25 -5.1H-6.85A.7 .7 0 0 0 -7.55 -4.4V8A.7 .7 0 0 0 -6.85 8.7H6.65A.7 .7 0 0 0 7.35 8V-4.4A.7 .7 0 0 0 6.65 -5.1H2.95"), color, 1.6f)
-                fill(around("M-4.55 -6.6H-2.25A2.3 2.3 0 0 1 2.05 -6.6H4.35V-3H-4.55Z"), color)
+                stroke(around("M-3.25 -5.1H-6.85A.7 .7 0 0 0 -7.55 -4.4V8A.7 .7 0 0 0 -6.85 8.7H6.65A.7 .7 0 0 0 7.35 8V-4.4A.7 .7 0 0 0 6.65 -5.1H2.95"), DeckPaint.SIGN, 1.6f)
+                fill(around("M-4.55 -6.6H-2.25A2.3 2.3 0 0 1 2.05 -6.6H4.35V-3H-4.55Z"), DeckPaint.SIGN)
                 fill(around("M-.9 -7.4A.8 .8 0 1 0 .7 -7.4A.8 .8 0 1 0 -.9 -7.4Z"), if (isPressed) DeckPaint.pressed(cap.color) else cap.color)
             }
             else -> arrow(cap, isPressed)

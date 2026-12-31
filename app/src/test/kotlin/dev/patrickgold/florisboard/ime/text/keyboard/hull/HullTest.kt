@@ -200,10 +200,10 @@ class HullTest {
         fun drawn(id: Int) = spots[page.flatten().indexOf(id)].visible
         // Left, top, right and bottom, in units of the picture's width / 475; the picture ends at 440.
         val picture = mapOf(
-            KeyCode.SHIFT to listOf(3f, 205f, 69.8f, 279.8f), KeyCode.DELETE to listOf(405.2f, 205f, 472f, 279.8f),
-            KeyCode.TAB to listOf(3f, 286.8f, 76.9f, 339f), KeyCode.ENTER to listOf(398.1f, 286.8f, 472f, 339f),
-            KeyCode.VIEW_SYMBOLS to listOf(3f, 345f, 103.8f, 389f), KeyCode.CTRL to listOf(417.4f, 345f, 472f, 434f),
-            KeyCode.ARROW_DOWN to listOf(214.5f, 390f, 260.5f, 434f), KeyCode.CLIPBOARD_PASTE to listOf(368.3f, 390f, 412.6f, 434f),
+            KeyCode.SHIFT to listOf(3f, 204.6f, 69.8f, 278.7f), KeyCode.DELETE to listOf(405.2f, 204.6f, 472f, 278.7f),
+            KeyCode.TAB to listOf(3f, 287f, 76.9f, 339.6f), KeyCode.ENTER to listOf(398.1f, 287f, 472f, 339.6f),
+            KeyCode.VIEW_SYMBOLS to listOf(3f, 347.9f, 103.8f, 392.3f), KeyCode.CTRL to listOf(417.4f, 347.9f, 472f, 438.4f),
+            KeyCode.ARROW_DOWN to listOf(214.5f, 393.1f, 260.5f, 438.4f), KeyCode.CLIPBOARD_PASTE to listOf(368.3f, 393.1f, 412.6f, 438.4f),
         )
         for ((id, edges) in picture) {
             val box = drawn(id)
