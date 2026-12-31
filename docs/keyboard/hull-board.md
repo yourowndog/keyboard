@@ -1,9 +1,9 @@
 # The Hull Board
 
 > Status: Canonical
-> Last verified: 2026-12-29
+> Last verified: 2026-12-31
 
-`BoardShape.HULL` is the default Coding board. Letters are type on a plain field, with no key caps; each one
+The hull draws the Coding board in every `BoardShape`; the default, `CLASSIC`, has two rows under the space bar. Letters are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
 name down the left side, round the corner under Tab, and along the bottom. The first mockup is
 <https://claude.ai/artifact/LoP22AUPQko8UNCDgvHEXD>; the second pass (colour code, tabs, dock signs,
@@ -13,13 +13,28 @@ The Text profile and other alphabets keep the ordinary boards. So does a Coding 
 do not match the hull (terminal rows hidden, developer row shown, a layout pack): `HullGeometry.place`
 returns null and the theme draws the keys as usual.
 
+## Shapes
+
+| Shape | Rows | Under the space bar |
+| --- | --- | --- |
+| Two rows (`CLASSIC`, default) | 3 + space + 2 | `ESC emoji : ◀ ▶ - ' ?` over `123 @ / paste CTRL`; the arrows are as tall as both rows |
+| One row (`HULL`) | 3 + space + 1 | both rows' signs in one: `123 emoji @ : ◀ ▶ - / ' paste CTRL` |
+| Number row + joystick (`FIVE_ROW_JOYSTICK`) | numbers + 3 + space | nothing; the frame closes with a narrow foot, MOD and 123 stand beside space |
+| Centered band (`CENTER_BAND`) | 3 + space + 1 | `ESC MOD 123 « ◀ ▲ ▼ ▶ » paste ' CTRL` |
+
+The two rows are the ones Sam typed on from March to December 2026: nine columns, every sign in its old one. In a terminal MOD joins
+123, and the pipe takes the place of `?`. Of Sam's taps on that board (December 18 to 22), moved onto the two rows by
+their distance from the bottom of the screen, all marks and signs land on the same key. For letters the height
+decides: 87% at a height of 100, 98% at 120; the one row at 100 has 70%. All shapes and all their pages go through
+`HullTest`.
+
 ## Where things are
 
 Everything is in `ime/text/keyboard/hull/`.
 
 | File | Holds |
 | --- | --- |
-| `HullGeometry.kt` | The table of visible and touch boxes, on a 475 by 390 sheet (about 1 unit = 1 dp on Sam's phone) |
+| `HullGeometry.kt` | The table of visible and touch boxes, on a sheet 475 units wide (about 1 unit = 1 dp on Sam's phone), and the size settings as sizes on it (`HullSizes`) |
 | `HullBoard.kt` | The frame's outline (`HullFrame`) and the drawing of every key |
 | `HullLook.kt` | The looks: paint and typefaces of each, and which one is on |
 | `HullArt.kt` | Paths, text, and the signs drawn by hand (`HullSigns`) |
@@ -29,8 +44,8 @@ Everything is in `ime/text/keyboard/hull/`.
 | `HullSuggestions.kt` | Which suggestion goes where |
 | `AppKeys.kt` | `TerminalSelector` for the dock, the last plate, and commands per app (not placed on this board yet) |
 
-Layout files: `qwerty_wide_mod_hull` for the letters, and for the two symbol pages `western_wide_hull`
-with `western_wide_mod_hull`. `BoardShapeLayouts` swaps them in.
+Layout files: `qwerty_wide_mod_{two,hull,joystick,band}` for the letters, and for the two symbol pages `western_wide_hull`
+with `western_wide_mod_{two,hull,joystick,band}`. `BoardShapeLayouts` swaps them in.
 
 ## Drawing rules
 
@@ -51,9 +66,26 @@ with `western_wide_mod_hull`. `BoardShapeLayouts` swaps them in.
 
 ## Geometry
 
-The row solver cannot express this board, so `HullGeometry.applyTo` replaces the bounds it wrote. The
-window is as tall as the sheet's proportions say (`KEYS_PER_BAR`, `BAR_PER_ROW`), scaled by the height
-preference. Row, width, spacing and per-key size customizations have no effect here.
+The row solver cannot express this board, so `HullGeometry.applyTo` replaces the bounds it wrote. `place` finds
+the rows by their keys and makes a `HullPlan`: a sheet (`HullSheet`) with the tops and bottoms of all rows, and a
+visible and a touch box per key. The frame, the scenes' safe zones and the labels all take their places from it.
+
+The size settings are sizes on that sheet (`HullSizes.of`):
+
+| Setting | On this board |
+| --- | --- |
+| Height | the size of a unit downwards, smart bar included (`BAR_PER_ROW`) |
+| Letter row, space row, bottom rows | heights; 100% is 75 units. The space row follows the letters at 58 to 75 unless it is independent |
+| Gaps above, within and below | room between the rows; it belongs to the touch boxes of the space row and the dock |
+| Space row inset | Tab and Enter stand in; the touch boxes still reach the edges |
+| Key spacing | the seams between caps. Letters have no caps: there it narrows what lights up |
+| Key widths | letters or dock drawn together towards the middle; the outer keys keep the rest as touch area |
+| A key's own size | its width in its row, the neighbours make room; and its height and offset (`applyCustomizations`) |
+
+Every size has a limit below which a sign would not fit, so no setting can break the board (`HullTest` runs all shapes at the
+smallest and the largest).
+
+The scenes are drawn on the first design's 390 units and stretched to the board's height (`HullBoardArt.sceneScale`).
 
 Letters sit on a 47.5 pitch. Touch boxes meet without gaps and run to the edges. `HullTest` checks
 that every point lands on a key for all three pages.
@@ -90,7 +122,7 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   `!`, which is where Sam's thumb went for both on the classic board. The dash gives `~`, slid left `_`. The hints
   on the key stand in the order of the slide.
 - **Marks.** Left of the space bar the comma (hold for `;`), right of it the full stop.
-- **Dock:** 123, Emoji, `@`, `:`, left, right, `-`, `/`, `'` (hold for `"`), Paste, CTRL. Holding Emoji or Paste opens the
+- **Dock of one row:** 123, Emoji, `@`, `:`, left, right, `-`, `/`, `'` (hold for `"`), Paste, CTRL. Holding Emoji or Paste opens the
   clipboard. Paste is dark when the clipboard is empty. In a terminal (raw input, or Termux) MOD joins 123 and ESC takes
   Emoji's place. Elsewhere hold Shift and slide it left for Escape.
 - **Why the marks are where they are.** The classic board (`qwerty_wide_mod`) had two rows under the space bar, and Sam's
