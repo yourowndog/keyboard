@@ -60,7 +60,8 @@ internal fun HullPen.deckBar(left: String, right: String, pressed: String?, live
     cap(roundBox(VOICE.start, TOP, VOICE.endInclusive, BOTTOM, tr = round, br = round), pressed == "voice")
     box(68.2f, TOP, 78f, BOTTOM, DeckPaint.TICK)
     box(396.9f, TOP, 406.8f, BOTTOM, DeckPaint.CYAN)
-    text(35.2f, BASELINE, 15f, left, DeckPaint.INK, Anchor.MIDDLE, maxWidth = 52f)
+    val size = 15f * min(1f, 52f / widthOf(left, 15f))
+    text(35.2f, BASELINE - (15f - size) * 0.35f, size, left, DeckPaint.INK, Anchor.MIDDLE)
     text(439.9f, BASELINE, 15f, right, DeckPaint.INK, Anchor.MIDDLE, maxWidth = 54f)
     val frame = if (hasButtons) FRAME.start else MENU.start
     box(frame, TOP, FRAME.endInclusive, BOTTOM, DeckPaint.FRAME)

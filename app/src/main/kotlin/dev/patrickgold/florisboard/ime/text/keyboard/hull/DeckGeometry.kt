@@ -61,7 +61,7 @@ internal object DeckGeometry {
         if (rows.subList(0, 3).map { it.size } != if (isPad) listOf(8, 8, 7) else listOf(10, 9, 9)) return null
         if (rows[2].last() != KeyCode.DELETE || HullGeometry.spaceRowOf(rows) != 3) return null
         val sheet = HullSheet(sizes, docks = 2, hasNumbers = false, isDeck = true)
-        val spots = List(3) { r -> letterRow(sheet, r, isPad) { widthOf(r, it) } } +
+        val spots = List(3) { r -> letterRow(sheet, r, isPad, hasPlates = rows[2].first() == KeyCode.SHIFT) { widthOf(r, it) } } +
             listOf(spaceRow(sheet, rows[3], isPad) { widthOf(3, it) }) +
             listOf(UPPER, LOWER).mapIndexed { d, edges -> dockRow(sheet, d, rows[4 + d], edges) }
         return HullPlan(rows, sheet, spots, isDeck = true)
@@ -74,7 +74,7 @@ internal object DeckGeometry {
     fun faceTop(sheet: HullSheet, r: Int) = plateBottom(sheet, r) + seam(sheet)
     private fun seam(sheet: HullSheet) = sheet.sizes.seamDown + 0.3f
 
-    private fun letterRow(sheet: HullSheet, r: Int, isPad: Boolean, widthOf: (Int) -> Float): List<HullSpot> {
+    private fun letterRow(sheet: HullSheet, r: Int, isPad: Boolean, hasPlates: Boolean, widthOf: (Int) -> Float): List<HullSpot> {
         val ends = r == 2
         val pitch = HullGeometry.PITCH
         val base = when {
@@ -88,14 +88,14 @@ internal object DeckGeometry {
         val half = (sheet.sizes.seamAcross + LETTER_SEAM) / 2
         val (top, bottom) = tileTop(sheet, r) to tileBottom(sheet, r)
         // A thumb that comes down low lands on the plate under the letter it meant.
-        val reach = if (isPad) 0f else (plateBottom(sheet, r) - top) * REACH
+        val reach = if (!hasPlates) 0f else (plateBottom(sheet, r) - top) * REACH
         val touchTop = if (r == 0) HullGeometry.KEYS_TOP else sheet.letterRow(r) + reach
         val touchBottom = if (r == 2) sheet.lettersEnd else sheet.letterRow(r + 1) + reach
         fun key(l: Float, right: Float, visibleTop: Float) = HullSpot(
             HullBox(maxOf(l + half, MARGIN), visibleTop, minOf(right - half, WIDTH - MARGIN), bottom), HullBox(l, touchTop, right, touchBottom),
         )
-        // The number pad's keys have no plates.
-        val faceTop = if (isPad) top else faceTop(sheet, r)
+        // Only the letters have plates.
+        val faceTop = if (hasPlates) faceTop(sheet, r) else top
         val keys = HullGeometry.run((WIDTH - total) / 2, (WIDTH + total) / 2, widths).map { (l, right) -> key(l, right, faceTop) }
         if (isPad) return if (ends) listOf(side(keys.first())) + keys.subList(1, 6) + side(keys.last()) else keys
         // What is left beside the ends of a row belongs to them, or to Shift and Delete.
