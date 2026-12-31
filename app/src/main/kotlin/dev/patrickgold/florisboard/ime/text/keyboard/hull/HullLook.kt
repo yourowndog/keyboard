@@ -34,7 +34,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFE4E7F0), side = Color(0xFFA0A5BA),
                 num = Color(0xFF38A9D6), sign = Color(0xFFA0A5BA), live = Color(0xFFF04A2C),
-                app = Color(0xFF535A6E), appInk = Color(0xFFE4E7F0), edge = Color(0xFFA0A5BA),
+                app = Color(0xFF535A6E), appInk = Color(0xFFE4E7F0),
                 line = Color(0xFF31384A), spine = Color(0xFF535A6E), voice = Color(0xFF535A6E),
                 voiceInk = Color(0xFFE4E7F0), shift = Color(0xFFA0A5BA), corner = Color(0xFFA0A5BA),
                 tab = Color(0xFF535A6E), tabInk = Color(0xFFE4E7F0), space = Color(0xFFA0A5BA),
@@ -43,6 +43,7 @@ enum class HullLook {
                 navInk = Color(0xFFE4E7F0), paste = Color(0xFFA0A5BA), held = Color(0xFF535A6E),
                 dim = Color(0xFF535A6E), dimHint = Color(0xFF31384A), on = Color(0xFFFFFFFF),
                 latch = Color(0xFF38A9D6), listen = Color(0xFF38A9D6), work = Color(0xFFFF9A7E),
+                current = Color(0xFF2B7090), currentInk = Color(0xFF7FD3F2),
             )
         }
         override fun scene(scale: HullScale, pictures: List<ImageBitmap>) = OpsScene(scale)
@@ -58,7 +59,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFFFFFFF), side = Color(0xFFA6A6A6),
                 num = Color(0xFFBDBDBD), pad = Color(0xFFFFFFFF), sign = Color(0xFFC8C8CA), live = Color(0xFFFF2A1F),
-                app = Color(0xFF333333), appInk = Color(0xFFFFFFFF), edge = Color(0xFF8C8C8C),
+                app = Color(0xFF333333), appInk = Color(0xFFFFFFFF),
                 line = Color(0xFF333333), spine = Color(0xFF4A4A4C), voice = Color(0xFF4A4A4C),
                 voiceInk = Color(0xFFFFFFFF), shift = Color(0xFF4A4A4C), shiftInk = Color(0xFFFFFFFF),
                 corner = Color(0xFFBDBDBD), tab = Color(0xFF3E3E40), tabInk = Color(0xFFFFFFFF),
@@ -84,7 +85,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF000000), text = Color(0xFFD8FFE0), side = Color(0xFF4FE07A),
                 num = Color(0xFFD8FFE0), sign = Color(0xFF7DFF9B), live = Color(0xFF39FF6A),
-                app = Color(0xFF052B11), appInk = Color(0xFF7DFF9B), edge = Color(0xFF128034),
+                app = Color(0xFF052B11), appInk = Color(0xFF7DFF9B),
                 line = Color(0xFF0A4A1B), spine = Color(0xFF052B11), voice = Color(0xFF052B11),
                 voiceInk = Color(0xFF7DFF9B), shift = Color(0xFF0A4A1B), corner = Color(0xFF0A4A1B),
                 tab = Color(0xFF052B11), tabInk = Color(0xFF7DFF9B), space = Color(0xFF0A4A1B),
@@ -112,7 +113,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF030101), text = Color(0xFFFFFFFF), side = Color(0xFFD9A9A2),
                 num = Color(0xFFFFC9BE), sign = Color(0xFFFFD3C6), live = Color(0xFFFF2413),
-                app = Color(0xFF100809), appInk = Color(0xFFFFE4DF), edge = Color(0xFFB80F0A),
+                app = Color(0xFF100809), appInk = Color(0xFFFFE4DF),
                 line = Color(0xFF5A0A0A), spine = Color(0xFF100809), voice = Color(0xFF100809),
                 voiceInk = Color(0xFFFFE4DF), shift = Color(0xFF160A0B), corner = Color(0xFF160A0B),
                 tab = Color(0xFF0A0506), tabInk = Color(0xFFF0A79C), space = Color(0xFF7A0F10),
@@ -143,7 +144,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF050506), text = Color(0xFFF3F0EA), side = Color(0xFFA6A39E),
                 num = Color(0xFFB9B6B0), sign = Color(0xFFA6A39E), live = Color(0xFFE8D2A6),
-                app = Color(0xFF121214), appInk = Color(0xFFD9D6D0), edge = Color(0xFF3A3A3D),
+                app = Color(0xFF121214), appInk = Color(0xFFD9D6D0),
                 line = Color(0xFF1E1E21), spine = Color(0xFF121214), voice = Color(0xFF121214),
                 voiceInk = Color(0xFFD9D6D0), shift = Color(0xFF17171A), corner = Color(0xFF17171A),
                 tab = Color(0xFF0C0C0E), tabInk = Color(0xFFB9B6B0), space = Color(0xFF26262A),
@@ -171,7 +172,7 @@ enum class HullLook {
             HullPaint(
                 field = Color(0xFF1E1746), text = Color(0xFFFFFFFF), side = Color(0xFFD9C8F2),
                 num = Color(0xFFD6F6FF), sign = Color(0xFFFFD9C2), live = Color(0xFFF08DB4),
-                app = Color(0xFF8F78B8), appInk = Color(0xFF140A30), edge = Color(0xFFFFD0B0),
+                app = Color(0xFF8F78B8), appInk = Color(0xFF140A30),
                 line = Color(0xFF6E57A6), spine = Color(0xFF8F78B8), voice = Color(0xFF8F78B8),
                 voiceInk = Color(0xFF140A30), shift = Color(0xFF8F78B8), corner = Color(0xFF8F78B8),
                 tab = Color(0xFF6E58A0), tabInk = Color(0xFFFFF3EA), space = Color(0xFFC9B2E4),
@@ -226,6 +227,12 @@ enum class HullLook {
     }
 }
 
+/** How far two colours stand apart, 1 to 21. */
+internal fun contrast(a: Color, b: Color): Float {
+    val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
+    return (light + 0.05f) / (dark + 0.05f)
+}
+
 /**
  * What a look is painted in, by what a colour is for. Opaque only: nothing shines through.
  * An `Ink` is what stands on the paint of the same name.
@@ -243,7 +250,6 @@ internal class HullPaint(
     // The frame, from the app's name round to the corner, and the voice cap.
     val app: Color,
     val appInk: Color,
-    val edge: Color,
     val line: Color,
     val spine: Color,
     val voice: Color,
@@ -281,6 +287,9 @@ internal class HullPaint(
     val heldInk: Color = text,
     val onInk: Color = field,
     val latchInk: Color = field,
+    /** The choice in use in the shut smart bar ([HullDock]): the voice provider, the board. */
+    val current: Color = latch,
+    val currentInk: Color = latchInk,
     /** The large digits of the pad. */
     val pad: Color = num,
     /** PASTE with nothing to paste. */
@@ -289,6 +298,9 @@ internal class HullPaint(
     val wave: Color = listen,
 ) {
     val isLight = field.luminance() > 0.5f
+
+    /** What to write in on [ground], for the parts of the frame that carry words only while the bar is shut. */
+    fun inkOn(ground: Color): Color = listOf(field, text).maxBy { contrast(it, ground) }
 }
 
 /**
@@ -346,10 +358,12 @@ internal class HullStyle(val look: HullLook, assets: AssetManager) {
 
 /** The chosen look. */
 @Composable
-internal fun rememberHullStyle(): HullStyle {
+internal fun rememberHullStyle(isHull: Boolean = true): HullStyle {
     val prefs by FlorisPreferenceStore
     val context = LocalContext.current
-    val look by prefs.keyboard.hullLook.observeAsState()
+    val chosen by prefs.keyboard.hullLook.observeAsState()
+    // The boards with key caps have no looks. Their bar is always in the launcher's own colours.
+    val look = if (isHull) chosen else HullLook.OPS
     return remember(look) { HullStyle(look, context.assets) }
 }
 

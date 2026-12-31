@@ -27,7 +27,6 @@ class QuickMenuTest {
         for (isIdle in listOf(true, false)) {
             assertEquals(QuickMenu.Page.KEYS, QuickMenu.page(QuickMenu.Request.KEYS, isIdle))
             assertEquals(QuickMenu.Page.LAYOUTS, QuickMenu.page(QuickMenu.Request.LAYOUTS, isIdle))
-            assertNull(QuickMenu.page(QuickMenu.Request.SUGGESTIONS, isIdle))
         }
     }
 

@@ -41,7 +41,8 @@ Everything is in `ime/text/keyboard/hull/`.
 | `HullSkin.kt` | Which keys wear a key skin, and how it is drawn |
 | `HullHints.kt` | What holding each letter types |
 | `HullHold.kt` | The tab of a held letter, and what the smart bar and the board tell each other |
-| `HullSmartbar.kt` | App name, three suggestions or the quick menu, VOICE; the same bar while voice runs (`HullVoiceBar`) |
+| `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
+| `HullDock.kt` | The bar with its window shut: one arm cut into the quick menu's keys |
 | `HullSuggestions.kt` | Which suggestion goes where |
 | `AppKeys.kt` | `TerminalSelector` for the dock, the last plate, and commands per app (not placed on this board yet) |
 
@@ -97,20 +98,26 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
 
 ## What the parts do
 
-- **Quick menu** (`ime/smartbar/QuickMenu.kt`). While the bar has nothing to say, its window holds MORE, CLIP, LAYOUT,
-  HOTSPOT, DEV and the voice provider, so they are one tap away and the letters stay in view. That is the case in an
+- **Quick menu** (`ime/smartbar/QuickMenu.kt`, drawn by `HullDock`). While the bar has nothing to say its window is shut:
+  the frame's top is one solid arm cut into cells, like the ALL APPS / UTILITIES / REC dock of Sam's launcher. Sam rejected
+  words set in the window (2026-12-31): the bar must be part of the frame, not hold a list. Cells are CLIP, LAYOUT, HOTSPOT,
+  DEV and the voice provider, each at least 51 units (44 dp) wide. HOTSPOT has a lamp and a black opening that says ON or
+  OFF; the provider lies against VOICE in the colour for "in use" (`HullPaint.current`), and a tap goes to the next one. The thin line cut through the arm is where
+  the window opens; it goes on down the spine (`HullLink.isDocked`). The bar is shut in an
   empty field, in a terminal, and after 0.7 seconds without a suggestion between words. A plate, an autofill chip, a copied
-  text or an agent's question goes first. LAYOUT turns the window into a picker of every `BoardShape` and the Text board; it
-  stays open until DONE or the next key. HOTSPOT and the layout in use are solid blocks while on. The provider's name
-  moves on to the next provider. MORE opens the panel over the letters (MENU), which repeats nothing from the bar.
-- **Looks.** Open MORE: the window at the top shows a swatch of each look. Tapping one paints the board
+  text or an agent's question goes first. LAYOUT cuts the arm into every `BoardShape` and the Text board, the one in use lit;
+  it stays until CLOSE or the next key.
+- **Every other board** (Text, and pages without a hull) has the same bar, always in the Ops colours and with round ends,
+  because no frame goes on below it.
+- **Looks.** Open the panel (tap the app's name with the quick menu showing): the window at the top shows a swatch of each look. Tapping one paints the board
   and closes the panel, but the swatches stay so that looks can be tried; the right-hand end names the look
   and steps to the next, and DONE brings the suggestions back. Also in settings: Look, "Code board look".
-- **App name.** Tap to bring the quick menu into the window mid-sentence, or to put it away (typing does too); hold to switch Text and Code. Says AGENT, in the live colour, while an agent
-  waits for an answer; a tap then opens the question.
+- **App name.** Mid-sentence a tap brings the quick menu (typing puts it away). With the quick menu showing a tap opens the
+  overflow panel over the letters, which repeats nothing from the bar. Hold to switch Text and Code. Says AGENT, in the live
+  colour, while an agent waits for an answer; a tap then opens the question.
 - **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). The live
   colour means space will change what was typed; a quieter one means a prediction for the next word.
-- **Selected text** puts COPY, CUT, PASTE and ALL in the window.
+- **Selected text** cuts the arm into COPY, CUT, PASTE and ALL.
 - **VOICE.** Tap to talk, hold for voice history. While voice runs the frame's two round ends stay and
   light up, in one colour while listening and another while transcribing, with the wave between them. Left
   cancels, right sends, the wave pauses, and the provider's name switches provider.

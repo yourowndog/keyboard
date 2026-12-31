@@ -1,10 +1,13 @@
 package dev.patrickgold.florisboard.ime.text.keyboard.hull
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import dev.patrickgold.florisboard.ime.keyboard.geometry.GeometryPreferences
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
+import dev.patrickgold.florisboard.ime.smartbar.BarCell
+import dev.patrickgold.florisboard.ime.smartbar.LayoutChoice
+import dev.patrickgold.florisboard.ime.smartbar.QuickKey
+import dev.patrickgold.florisboard.ime.smartbar.SelectionCommand
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import kotlinx.serialization.json.Json
@@ -407,11 +410,21 @@ class HullTest {
     }
 
     @Test
-    fun `every look can be read`() {
-        fun contrast(a: Color, b: Color): Float {
-            val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
-            return (light + 0.05f) / (dark + 0.05f)
+    fun `the shut bar is one arm of cells a thumb wide`() {
+        val keys = QuickKey.entries.map { BarCell(it.name, it.name, key = it) {} }
+        val boards = LayoutChoice.All.map { BarCell("", "") {} }
+        val commands = SelectionCommand.entries.map { BarCell(it.name, it.name) {} }
+        for (row in listOf(keys, boards, commands)) {
+            val cells = HullDock.place(row)
+            assertEquals(HullDock.APP_RIGHT + HullDock.SEAM, cells.first().left, 0.01f)
+            assertEquals(HullDock.VOICE_LEFT - HullDock.SEAM, cells.last().right, 0.01f)
+            for ((a, b) in cells.zipWithNext()) assertEquals(HullDock.SEAM, b.left - a.right, 0.01f)
+            for (cell in cells) assertTrue(cell.right - cell.left >= 51f, "${cell.cell.word}")
         }
+    }
+
+    @Test
+    fun `every look can be read`() {
         for (look in HullLook.entries) {
             val p = look.paint
             fun check(what: String, atLeast: Float, ink: Color, ground: Color) =
@@ -424,6 +437,9 @@ class HullTest {
             check("held letter", 4f, p.heldInk, p.held)
             check("app name", 4f, p.appInk, p.app)
             check("VOICE", 4f, p.voiceInk, p.voice)
+            check("the hotspot being on", 4f, p.num, p.field)
+            check("a cell of the shut bar", 4f, p.inkOn(p.stop), p.stop)
+            check("the choice in use", 3f, p.currentInk, p.current)
             check("SHIFT", 4f, p.shiftInk, p.shift)
             check("latched SHIFT", 4f, p.latchInk, p.latch)
             check("TAB", 4f, p.tabInk, p.tab)
@@ -444,7 +460,7 @@ class HullTest {
     fun `nothing at rest has the colour that says space will change the word`() {
         for (look in HullLook.entries) with(look.paint) {
             val rest = listOf(
-                text, side, num, sign, app, edge, line, spine, voice, shift, corner, tab, space, stop, delete, cell, nav, paste, latch,
+                text, side, num, sign, app, current, line, spine, voice, shift, corner, tab, space, stop, delete, cell, nav, paste, latch,
             )
             assertFalse(live in rest, "$look")
         }

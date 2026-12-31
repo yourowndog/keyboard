@@ -70,7 +70,7 @@ internal enum class HullBarContent {
     /** The three suggestion slots, empty ones included. */
     SUGGESTIONS,
 
-    /** What can be done with the selected text ([SelectionCommand]). */
+    /** What can be done with the selected text ([SelectionCommand]), in the shut bar. */
     SELECTION,
 
     /** Something else brings its own content: autofill, a copied item, an agent. */
@@ -79,10 +79,10 @@ internal enum class HullBarContent {
     /** A swatch of each look, to pick one. */
     LOOKS,
 
-    /** The quick menu's keys and MORE ([rememberQuickCells]). */
+    /** The quick menu's keys ([rememberQuickCells]), in the shut bar. */
     KEYS,
 
-    /** The boards to switch to ([rememberLayoutCells]). */
+    /** The boards to switch to ([rememberLayoutCells]), in the shut bar. */
     LAYOUTS,
 }
 
@@ -101,15 +101,15 @@ private const val MIDDLE_START = 182f
 private const val MIDDLE_END = 293f
 private const val VOICE_START = HullGeometry.WIDTH - CAP
 
-/** Where the app's name starts, clear of the strip at the screen's edge. */
-private const val NAME_LEFT = 23f
+/** The app's name keeps its place and size when the bar opens or shuts. */
+private const val NAME_LEFT = 14f
+private const val NAME_WIDTH = 54f
 
 /** The window between the frame's two rounded ends. */
 private const val WINDOW_LEFT = 95.7f
 private const val WINDOW_RIGHT = 379f
 private const val WINDOW = "M91 7H384A17.5 17.5 0 0 1 384 42H91A17.5 17.5 0 0 1 91 7Z"
 
-private val COMMAND_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / SelectionCommand.entries.size
 private val SWATCH_PITCH = (WINDOW_RIGHT - WINDOW_LEFT) / HullLook.entries.size
 
 private val PROFILE_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_KEYBOARD_PROFILE)
@@ -118,14 +118,18 @@ private val AGENT_ACTION = QuickAction.InsertKey(TextKeyData.TOGGLE_AGENT_PANEL)
 private val VOICE_ACTION = QuickAction.InsertKey(TextKeyData.VOICE_INPUT)
 
 /**
- * The top of the hull: the app's name, three suggestions in a window, and VOICE.
+ * The top of the hull: the app's name, three suggestions in a window, and VOICE. With nothing to
+ * suggest the window is shut and the bar is cut into the quick menu's keys ([HullDock]).
  *
- * Tapping the app's name puts the quick menu ([QuickMenu]) in the window or takes it out again, or
- * opens the question of an agent that waits for an answer; holding it switches between Text and Code.
- * MORE in the quick menu opens MENU. Holding VOICE opens voice history. [other] fills the window when
+ * Every other board has the same bar in the launcher's colours, with round ends because no frame
+ * goes on below it.
+ *
+ * Tapping the app's name mid-sentence shows the quick menu ([QuickMenu]); where that shows already it
+ * opens MENU, the overflow panel. It opens the question of an agent that waits for an answer; holding
+ * it switches between Text and Code. Holding VOICE opens voice history. [other] fills the window when
  * [content] is [HullBarContent.OTHER].
  *
- * While MENU is open the window shows a swatch of each [HullLook]. Tapping one paints the board in it
+ * While MENU is open over the hull the window shows a swatch of each [HullLook]. Tapping one paints the board in it
  * and closes MENU, but leaves the swatches up, so that looks can be tried on the board itself. DONE
  * brings the suggestions back; typing works meanwhile.
  */
@@ -149,7 +153,8 @@ internal fun RowScope.HullSmartbar(
     val typed = editorContent.currentWordText
     val suggestions = remember(candidates, typed) { HullSuggestions.of(candidates, typed) }
     val slots = listOf(suggestions.left, suggestions.middle, suggestions.right)
-    val style = rememberHullStyle()
+    val isHull = rememberIsHull()
+    val style = rememberHullStyle(isHull)
     val paint = style.paint
     val scope = rememberCoroutineScope()
 
@@ -158,17 +163,22 @@ internal fun RowScope.HullSmartbar(
         action.onPointerUp(context)
     }
 
-    val commands = SelectionCommand.entries.map { it to stringRes(it.labelRes).uppercase() }
-    val quickCells = rememberQuickCells(hasMore = true)
+    val commandCells = SelectionCommand.entries.map { command ->
+        val word = stringRes(command.labelRes).uppercase()
+        BarCell(word, word, isEnabled = evaluator.evaluateEnabled(command.data)) { run(command.action) }
+    }
+    val quickCells = rememberQuickCells()
     val layoutCells = rememberLayoutCells()
     var isPicking by remember { mutableStateOf(false) }
-    val shown = if (isPicking || isMenuOpen && !isAgentWaiting) HullBarContent.LOOKS else content
+    val shown = if (isHull && (isPicking || isMenuOpen && !isAgentWaiting)) HullBarContent.LOOKS else content
     val showsSlots = shown == HullBarContent.SUGGESTIONS
     val cells = when (shown) {
         HullBarContent.KEYS -> quickCells
         HullBarContent.LAYOUTS -> layoutCells
+        HullBarContent.SELECTION -> commandCells
         else -> null
     }
+    val dock = cells?.let(HullDock::place)
     var pressed by remember { mutableStateOf<String?>(null) }
 
     val name = if (isAgentWaiting) "AGENT" else appShortName(evaluator.editorInfo.packageName) ?: "OMNI"
@@ -179,8 +189,8 @@ internal fun RowScope.HullSmartbar(
         isAgentWaiting -> run(AGENT_ACTION)
         isMenuOpen -> run(MENU_ACTION)
         QuickMenu.request == QuickMenu.Request.LAYOUTS -> QuickMenu.request = null
-        else -> QuickMenu.request =
-            if (shown == HullBarContent.KEYS) QuickMenu.Request.SUGGESTIONS else QuickMenu.Request.KEYS
+        shown == HullBarContent.KEYS -> run(MENU_ACTION)
+        else -> QuickMenu.request = QuickMenu.Request.KEYS
     }
 
     fun pick(look: HullLook) {
@@ -204,7 +214,7 @@ internal fun RowScope.HullSmartbar(
     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
         val appColor = when {
             pressed == "app" || isMenuOpen -> paint.on
-            isAgentWaiting || isPicking || shown == HullBarContent.LAYOUTS -> paint.live
+            isAgentWaiting || isPicking -> paint.live
             else -> paint.app
         }
         val appInk = when (appColor) {
@@ -217,31 +227,21 @@ internal fun RowScope.HullSmartbar(
         fun isFree(left: Float, right: Float) = tab?.isOver(left, right) != true
         val showsMiddle = isFree(MIDDLE_START, MIDDLE_END)
         val willFix = showsSlots && suggestions.willFix && showsMiddle
-        SideEffect { HullLink.set(owner, willFix, appColor) }
+        SideEffect { HullLink.set(owner, willFix, appColor, isDocked = dock != null) }
         BarCanvas(
             style, appColor, if (willFix) paint.live else paint.line, if (pressed == "voice") paint.on else paint.voice,
-            willFix = willFix, isForeign = shown == HullBarContent.OTHER,
+            isHull = isHull, isDocked = dock != null, isForeign = shown == HullBarContent.OTHER,
         ) {
-            val word = if (isPicking || shown == HullBarContent.LAYOUTS) "DONE" else name
-            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40f, HullBoardArt.LABEL, word, appInk, maxWidth = 43f)
+            val isClosing = shown == HullBarContent.LAYOUTS
+            val word = if (isPicking) "DONE" else if (isClosing) "CLOSE" else name
+            val wordInk = if (isClosing && appColor == paint.app) paint.cellInk else appInk
+            if (isFree(NAME_LEFT, CAP)) squeezed(NAME_LEFT, 40.5f, HullBoardArt.LABEL, word, wordInk, maxWidth = NAME_WIDTH)
             squeezed(
-                465f, 40f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
+                if (isHull) 465f else 462f, 40.5f, HullBoardArt.LABEL, if (isPicking) style.look.name else "VOICE",
                 if (pressed == "voice") paint.onInk else paint.voiceInk, maxWidth = 56f, Anchor.END,
             )
             if (shown == HullBarContent.LOOKS) swatches(style.look)
-            cells?.let { quickCells(it, pressed, ::isFree) }
-            if (shown == HullBarContent.SELECTION) {
-                commands.forEachIndexed { i, (command, word) ->
-                    val color = when {
-                        !evaluator.evaluateEnabled(command.data) -> paint.dim
-                        pressed == command.name -> paint.num
-                        else -> paint.text
-                    }
-                    squeezed(
-                        WINDOW_LEFT + (i + 0.5f) * COMMAND_PITCH, 33f, 24f, word, color, maxWidth = 60f, Anchor.MIDDLE,
-                    )
-                }
-            }
+            dock?.let { with(HullDock) { cells(it, pressed, ::isFree) } }
             if (showsSlots) {
                 if (isFree(102f, 174f)) side(suggestions.left, 138f, pressed == "0")
                 if (showsMiddle) middle(suggestions, pressed == "1")
@@ -279,6 +279,32 @@ internal fun RowScope.HullSmartbar(
                         onTap = { run(VOICE_ACTION) },
                     ),
                 )
+            } else if (dock != null) {
+                Box(
+                    Modifier.weight(HullDock.APP_RIGHT + HullDock.SEAM / 2).fillMaxHeight().hullButton(
+                        if (shown == HullBarContent.LAYOUTS) "Close" else "$name, menu", onDown = press("app"),
+                        onHold = { run(PROFILE_ACTION); true },
+                        onTap = { tapApp() },
+                    ),
+                )
+                for (place in dock) {
+                    val cell = place.cell
+                    Box(
+                        Modifier.weight(place.touchWidth).fillMaxHeight()
+                            .semantics { selected = cell.isOn }
+                            .hullButton(
+                                cell.spoken, onDown = press(cell.word), onHold = { false },
+                                onTap = { if (cell.isEnabled) cell.onTap() },
+                            ),
+                    )
+                }
+                Box(
+                    Modifier.weight(HullGeometry.WIDTH - HullDock.VOICE_LEFT + HullDock.SEAM / 2).fillMaxHeight().hullButton(
+                        "Voice", onDown = press("voice"),
+                        onHold = { keyboardManager.activeState.imeUiMode = ImeUiMode.VOICE_HISTORY; true },
+                        onTap = { run(VOICE_ACTION) },
+                    ),
+                )
             } else if (shown == HullBarContent.LOOKS) {
                 Box(
                     Modifier.weight(WINDOW_LEFT).fillMaxHeight().hullButton(
@@ -310,20 +336,7 @@ internal fun RowScope.HullSmartbar(
                     ),
                 )
                 Row(Modifier.weight(WINDOW_RIGHT - WINDOW_LEFT).fillMaxHeight()) {
-                    if (cells != null) for (cell in cells) {
-                        Box(
-                            Modifier.weight(cell.weight).fillMaxHeight()
-                                .semantics { selected = cell.isOn }
-                                .hullButton(cell.spoken, onDown = press(cell.word), onHold = { false }, onTap = cell.onTap),
-                        )
-                    } else if (shown != HullBarContent.SELECTION) other() else for ((command, word) in commands) {
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().hullButton(
-                                word, onDown = press(command.name), onHold = { false },
-                                onTap = { if (evaluator.evaluateEnabled(command.data)) run(command.action) },
-                            ),
-                        )
-                    }
+                    other()
                 }
                 Box(
                     Modifier.weight(HullGeometry.WIDTH - WINDOW_RIGHT).fillMaxHeight().hullButton(
@@ -345,13 +358,13 @@ internal fun RowScope.HullSmartbar(
  * the name at its end is the transcription provider, which a tap changes.
  */
 @Composable
-internal fun HullVoiceBar(modifier: Modifier = Modifier) {
+internal fun HullVoiceBar(modifier: Modifier = Modifier, isHull: Boolean = true) {
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
     val voiceManager by context.voiceManager()
     val state by keyboardManager.activeState.collectAsState()
     val provider by voiceManager.transcriptionProvider.collectAsState()
-    val style = rememberHullStyle()
+    val style = rememberHullStyle(isHull)
     val paint = style.paint
     val isListening = state.isRecording
     val isWorking = state.isTranscribing && !isListening
@@ -381,13 +394,13 @@ internal fun HullVoiceBar(modifier: Modifier = Modifier) {
         val color = live ?: paint.app
         val ink = if (live == null) paint.appInk else paint.liveInk
         BarCanvas(
-            style, if (pressed == "left") paint.on else color, color, if (pressed == "right") paint.on else color, isLive = true,
+            style, if (pressed == "left") paint.on else color, color, if (pressed == "right") paint.on else color, isHull = isHull,
         ) {
             val right = if (isWorking) "WAIT" else if (isListening) "SEND" else "RETRY"
             val left = if (isListening || isWorking) "CANCEL" else "CLOSE"
-            squeezed(10f, 40f, HullBoardArt.LABEL, left, if (pressed == "left") paint.onInk else ink, maxWidth = 60f)
+            squeezed(if (isHull) 10f else 14f, 40f, HullBoardArt.LABEL, left, if (pressed == "left") paint.onInk else ink, maxWidth = 60f)
             squeezed(
-                465f, 40f, HullBoardArt.LABEL, right, if (pressed == "right") paint.onInk else ink, maxWidth = 60f, Anchor.END,
+                if (isHull) 465f else 462f, 40f, HullBoardArt.LABEL, right, if (pressed == "right") paint.onInk else ink, maxWidth = 60f, Anchor.END,
             )
             when {
                 isWorking -> workingWave(clock)
@@ -480,8 +493,10 @@ private fun BarCanvas(
     app: Color,
     bar: Color,
     voice: Color,
-    willFix: Boolean = false,
-    isLive: Boolean = false,
+    /** Whether the frame goes on in the board below. */
+    isHull: Boolean = true,
+    /** Without a window: [HullDock]. */
+    isDocked: Boolean = false,
     /** The window holds what others draw, in colours that count on a dark ground. */
     isForeign: Boolean = false,
     content: HullPen.() -> Unit,
@@ -494,37 +509,50 @@ private fun BarCanvas(
     ) {
         val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
         val paths = HullPaths(scale)
-        val frame = paths.svg(HullFrame.FRAME)
+        val shape = BarShape(paths, isHull, isDocked)
         HullPen(this, scale, measurer, style).run {
             box(0f, 0f, HullGeometry.WIDTH, HullGeometry.KEYS_TOP, paint.field)
-            edgeLight(frame, paths.svg(HullFrame.VOICE))
+            edgeLight(shape.app, shape.voice)
             if (isForeign && paint.isLight) fill(paths.svg(WINDOW), paint.corner)
-            with(HullBoardArt) {
-                appCorner(
-                    paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP),
-                    paths.cut(frame, 0f, 0f, HullFrame.EDGE, HullGeometry.KEYS_TOP),
-                    app.takeIf { isLive }, app, willFix,
-                )
-            }
-            strip(paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), bar)
-            solid(paths.svg(HullFrame.VOICE), voice, HullPart.FRAME)
+            solid(shape.app, app, HullPart.FRAME)
+            shape.bar?.let { strip(it, bar) }
+            solid(shape.voice, voice, HullPart.FRAME)
             content()
+            if (isDocked) stroke(paths.svg(HullDock.cutLine(isClosed = !isHull)), paint.field, HullDock.CUT)
         }
     }
     // On its own, so that the light can move without setting any type again.
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val scale = HullScale(size.width, size.height, top = 0f, bottom = HullGeometry.KEYS_TOP)
         HullPen(this, scale, measurer, style).run {
-            val frame = paths.svg(HullFrame.FRAME)
+            val shape = BarShape(paths, isHull, isDocked)
             sheen(
-                listOf(
-                    SheenPiece(SheenPiece.APP, paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP), isTiled = true),
-                    SheenPiece(SheenPiece.BAR, paths.cut(frame, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP), takesLine = true),
-                    SheenPiece(SheenPiece.VOICE, paths.svg(HullFrame.VOICE), isTiled = true),
+                listOfNotNull(
+                    SheenPiece(SheenPiece.APP, shape.app, isTiled = true),
+                    shape.bar?.let { SheenPiece(SheenPiece.BAR, it, takesLine = true) },
+                    SheenPiece(SheenPiece.VOICE, shape.voice, isTiled = true),
                 ),
             )
         }
     }
+}
+
+/** The bar's own part of the frame: its two ends, and the rail over the window while that is open. */
+private class BarShape(paths: HullPaths, isHull: Boolean, isDocked: Boolean) {
+    private val frame = if (isDocked) null else paths.svg(HullFrame.FRAME)
+    val app = when {
+        frame == null -> paths.svg(HullDock.app(isClosed = !isHull))
+        isHull -> paths.cut(frame, 0f, 0f, HullFrame.APP_RIGHT, HullGeometry.KEYS_TOP)
+        else -> paths.svg(HullDock.CLOSED_APP)
+    }
+    val bar = frame?.let { paths.cut(it, HullFrame.BAR_LEFT, 0f, HullFrame.BAR_RIGHT, HullGeometry.KEYS_TOP) }
+    val voice = paths.svg(
+        when {
+            isDocked -> HullDock.voice(isClosed = !isHull)
+            isHull -> HullFrame.VOICE
+            else -> HullDock.CLOSED_VOICE
+        },
+    )
 }
 
 private fun pressFeedback(onDown: (Boolean) -> Unit) = { isDown: Boolean ->
@@ -545,27 +573,6 @@ private fun HullPen.swatches(current: HullLook) = HullLook.entries.forEachIndexe
     box(x + 12f, top, x + 20f, bottom, p.space)
     box(x + 22f, top, x + 26f, bottom, p.num)
     box(x + 28f, top, x + 34f, bottom, p.live)
-}
-
-/** The keys of the quick menu. One that is on is a block of its own, like a latched key. */
-private fun HullPen.quickCells(cells: List<BarCell>, pressed: String?, isFree: (Float, Float) -> Boolean) {
-    val unit = (WINDOW_RIGHT - WINDOW_LEFT) / cells.fold(0f) { sum, cell -> sum + cell.weight }
-    val (size, squeeze) = fitRow(cells.map { it.word to it.weight * unit - 7f }, 21f)
-    var right = WINDOW_LEFT
-    cells.forEachIndexed { i, cell ->
-        val left = right
-        right += cell.weight * unit
-        if (!isFree(left, right)) return@forEachIndexed
-        if (i > 0) box(left - 0.75f, 17f, left + 0.75f, 33f, paint.line)
-        if (cell.isOn) box(left + 3f, 11f, right - 3f, 38f, paint.latch)
-        val color = when {
-            cell.isOn -> paint.latchInk
-            pressed == cell.word -> paint.num
-            cell.isState -> paint.side
-            else -> paint.text
-        }
-        rowWord((left + right) / 2, 25f + size * 0.36f, size, squeeze, cell.word, color)
-    }
 }
 
 private fun HullPen.side(candidate: SuggestionCandidate?, x: Float, isPressed: Boolean) {
