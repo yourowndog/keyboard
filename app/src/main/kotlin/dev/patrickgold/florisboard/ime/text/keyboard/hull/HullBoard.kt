@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import dev.patrickgold.florisboard.ime.input.InputShiftState
@@ -163,6 +164,7 @@ internal fun BoxWithConstraintsScope.HullBoard(
                     if (phase == BoardMotion.Phase.DARK) continue
                     with(art) { pen.key(cap, moment, isPressed = phase == BoardMotion.Phase.LIT && style.dress != HullDress.PHOSPHOR, held) }
                 }
+                with(art) { pen.bandScore() }
             }
             if (style.dress == HullDress.PHOSPHOR && !isPreview && !moment.isCtrl) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -348,6 +350,18 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val outer = rows.drop(dockRow).lastOrNull()?.firstOrNull { it != 0 } ?: 0
     private val inner = if (sheet.isDouble) rows[dockRow].firstOrNull { it != 0 } ?: 0 else 0
 
+    /** The lower of two rows, a band in the paint of the corner. */
+    private fun isLow(row: Int) = sheet.isDouble && row == dockRow + 1
+
+    /** A line scored into the lower band along its edge. It leaves the corner in the band's own turn and stops at the arrows. */
+    private val bandScore = if (!sheet.isDouble) null else {
+        val y = sheet.bottom - 4
+        val ends = listOf(KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT).map { id ->
+            rows.withIndex().firstOrNull { id in it.value }?.let { plan.spots[it.index][it.value.indexOf(id)].touch }
+        }
+        paths.svg("M14 ${sheet.bottom}A4 4 0 0 1 18 ${y}H${ends[0]?.left ?: 0f}M${ends[1]?.right ?: WIDTH} ${y}H$WIDTH")
+    }
+
     private fun markX(mark: Char): Float = rows[shiftRow + 1].indexOf(mark.code).let { if (it < 0) 0f else plan.spots[shiftRow + 1][it].touch.centerX }
 
     private val isCluster = KeyCode.ARROW_UP in rows.lastOrNull().orEmpty()
@@ -424,10 +438,16 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         // Beside the corner the frame is still turning, so the top of these keys is the end of the curve, or Tab's foot.
         val isTurning = isDock && row == dockRow && b.left < 98f
 
-        /** A key of the dock: a box, or what the frame leaves of it. */
-        fun cell(kind: HullCap.Kind, color: Color): HullCap =
-            (if (isTurning) paths.cut(frame, b.left, sheet.dockEdge - if (b.left < 73f) 4 else 15, b.right, b.bottom) else paths.svg(box(b)))
-                .let { make(kind, it, it, color) }
+        /**
+         * A key of the dock: a box, or what the frame leaves of it. Two rows are two bands with hairlines in them instead of
+         * boxes side by side, the lower one in the corner's paint: the dock at the foot of Sam's launcher.
+         */
+        fun cell(kind: HullCap.Kind, color: Color): HullCap {
+            val hair = if (sheet.isDouble) sheet.sizes.seamAcross * 0.28f else 0f
+            val c = b.copy(left = b.left - hair, right = if (b.right > WIDTH - 5) WIDTH else b.right + hair)
+            return (if (isTurning) paths.cut(frame, c.left, sheet.dockEdge - if (b.left < 73f) 4 else 15, c.right, c.bottom) else paths.svg(box(c)))
+                .let { make(kind, it, it, if (isLow(row)) look.corner else color) }
+        }
 
         /** The arrows' cell, and the one of Paste and CTRL, stand higher than the rest of the dock, with round shoulders. */
         fun raised(outer: Float, inner: Float, color: Color, top: Float = raisedTop): HullCap {
@@ -517,7 +537,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
     private val arrowsMiddle = (raisedTop + (sheet.docks.lastOrNull()?.endInclusive ?: sheet.bottom)) / 2
     private val cursorBar = if (!hasArrows) null else
         paths.svg("M${CURSOR - 1.5f} ${raisedTop + 5}H${CURSOR + 1.5f}V${sheet.bottom}H${CURSOR - 1.5f}Z")
-    private val arrowSize = if (sheet.isDouble) 1.2f else minOf(1f, sheet.sizes.dock / 44f)
+    private val arrowSize = if (sheet.isDouble) 1.12f else minOf(1f, sheet.sizes.dock / 44f)
     private val arrowLeft = paths.pinned("M197.5 365L214.5 351H220.5V379H214.5ZM224 351H228V379H224Z", 212.75f, 365f, arrowX(KeyCode.ARROW_LEFT), arrowsMiddle, arrowSize)
     private val arrowRight = paths.pinned("M277.5 365L260.5 351H254.5V379H260.5ZM247 351H251V379H247Z", 262.25f, 365f, arrowX(KeyCode.ARROW_RIGHT), arrowsMiddle, arrowSize)
 
@@ -608,7 +628,7 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         fun ink(rest: Color) = if (isPressed) paint.onInk else rest
         val code = cap.id
         when {
-            cap.row >= dockRow -> sign(label, signX(cap), dockMiddle(cap), DOCK_SIGN * fit(cap), ink(paint.cellInk))
+            cap.row >= dockRow -> sign(label, signX(cap), dockMiddle(cap), DOCK_SIGN * fit(cap), ink(if (isLow(cap.row)) paint.cornerInk else paint.cellInk))
             cap.row < firstRow -> if (held == null || !HullTab.over(held).covers(cap)) {
                 sign(label, x, numbersMiddle, 27f, if (held == null) ink(paint.num) else paint.dimHint)
             }
@@ -769,13 +789,13 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
             cap.id == KeyCode.DELETE -> cap.color
             isPressed -> paint.on
             isOn -> paint.latch
-            isEmptyPaste -> paint.cell
+            isEmptyPaste && !isLow(cap.row) -> paint.cell
             else -> cap.color
         }
         val part = when (cap.id) {
             KeyCode.SPACE, KeyCode.DELETE -> HullPart.BAR
-            KeyCode.ESCAPE, KeyCode.CTRL, KeyCode.IME_UI_MODE_MEDIA -> HullPart.KEY
-            KeyCode.CLIPBOARD_PASTE -> if (isEmptyPaste) HullPart.KEY else HullPart.FRAME
+            KeyCode.ESCAPE, KeyCode.CTRL, KeyCode.IME_UI_MODE_MEDIA -> if (isLow(cap.row)) HullPart.FRAME else HullPart.KEY
+            KeyCode.CLIPBOARD_PASTE -> if (isEmptyPaste && !isLow(cap.row)) HullPart.KEY else HullPart.FRAME
             else -> HullPart.FRAME
         }
         if (cap.id == KeyCode.DELETE) bars.forEach { solid(it, color, part) } else if (shape != null) solid(shape, color, part)
@@ -820,14 +840,25 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
                 if (cap.id == inner || cap.id == outer) nestOnTop(now, from = cap.id)
                 word("ESC", labelX(cap), 30f, if (cap.id == outer) paint.cornerInk else paint.word)
             }
+            // On the light band the word stands in a window cut out of it, like REC in the launcher's dock.
             KeyCode.CTRL -> squeezed(
-                cap.spot.visible.centerX, cellMiddle(cap) + 5.5f, if (cap.spot.visible.width > 40) 18f * fit(cap) else 16f,
+                cap.spot.visible.centerX.also {
+                    val b = cap.spot.visible
+                    if (isLow(cap.row) && !isPressed && !isOn) box(b.left + 6, b.top + 5, b.right - 6, sheet.bottom - 7.5f, paint.field)
+                },
+                cellMiddle(cap) + if (isLow(cap.row)) 4.5f else 5.5f, if (cap.spot.visible.width > 40) 18f * fit(cap) else 16f,
                 "CTRL", ink(paint.word), maxWidth = minOf(38f, cap.spot.touch.width - 5), Anchor.MIDDLE,
             )
             KeyCode.IME_UI_MODE_MEDIA -> sign(HullSigns.EMOJI, cap.spot.visible.centerX, cellMiddle(cap), DOCK_SIGN * fit(cap), ink(paint.word))
             KeyCode.CLIPBOARD_PASTE -> sign(
                 HullSigns.PASTE, cap.spot.visible.centerX, cellMiddle(cap) - if (hasShoulders) 2 else 0, DOCK_SIGN * fit(cap),
-                ink(if (isEmptyPaste) paint.pasteOff else paint.pasteInk),
+                ink(
+                    when {
+                        isLow(cap.row) -> if (isEmptyPaste) lerp(paint.corner, paint.cornerInk, 0.45f) else paint.cornerInk
+                        isEmptyPaste -> paint.pasteOff
+                        else -> paint.pasteInk
+                    },
+                ),
             )
             KeyCode.ARROW_UP, KeyCode.ARROW_DOWN -> fill(
                 paths.around(if (cap.id == KeyCode.ARROW_UP) "M0 -9L10 3V8H-10V3Z" else "M0 9L10 -3V-8H-10V-3Z", cap.spot.visible.centerX, cellMiddle(cap), fit(cap)),
@@ -879,6 +910,8 @@ internal class HullBoardArt(keyboard: TextKeyboard, private val scale: HullScale
         clipped(frame) { stroke(tab, paint.field, 2 * SEAM) }
         caps.firstOrNull { it.id == KeyCode.TAB }?.let { special(it, now, isPressed = it.key.isPressed) }
     }
+
+    fun HullPen.bandScore() = bandScore?.let { stroke(it, paint.field, SCORE) }
 
     /** Delete's meter: head and bars light up while it repeats or a delete swipe grows. */
     fun HullPen.litBars() {
