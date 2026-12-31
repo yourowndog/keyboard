@@ -654,6 +654,7 @@ abstract class AbstractEditorInstance(context: Context) {
                             autoCorrectUndoState = AutoCorrectUndoState(
                                 correctedText = corrected,
                                 originalText = composingText,
+                                correctedEnd = composing.start + corrected.length,
                             )
                             ic.setComposingRegion(newContent.composing)
                         }
@@ -1081,5 +1082,24 @@ abstract class AbstractEditorInstance(context: Context) {
     data class AutoCorrectUndoState(
         val correctedText: String,
         val originalText: String,
-    )
+        /** Editor position right after the corrected word; -1 in raw editors, which use [rawRevert]. */
+        val correctedEnd: Int = -1,
+    ) {
+        /**
+         * How many characters before the cursor a backspace must replace to undo this correction, or
+         * null when the cursor is not at the corrected word. Matching the text alone is not enough:
+         * the same word typed again later, or a longer word ending in the same letters, also matches.
+         */
+        fun undoLength(textBeforeCursor: String, cursor: Int): Int? {
+            // One character may follow the word: "win " + backspace restores "wint " with its space.
+            val trailing = cursor - correctedEnd
+            if (correctedEnd < 0 || trailing !in 0..1) return null
+            if (textBeforeCursor.length < correctedText.length + trailing) return null
+            if (!textBeforeCursor.dropLast(trailing).endsWith(correctedText)) return null
+            return correctedText.length + trailing
+        }
+
+        /** Typing in front of the end of the corrected word replaces it, so there is nothing to undo. */
+        fun survivesTypingAt(cursor: Int): Boolean = correctedEnd < 0 || cursor >= correctedEnd
+    }
 }

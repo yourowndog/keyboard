@@ -42,7 +42,12 @@ Events are evidence, not labels that can always be trusted independently:
 
 - An applied correction followed by continued typing is useful positive
   evidence.
-- A revert is negative evidence about the applied correction.
+- A revert is negative evidence about the applied correction. The slot's
+  `outcome.reverted` stays set when the word is edited and committed again, and
+  a corrected slot is held back for up to four words so that backspacing to it
+  from the next word can still mark it (so slots can be written slightly out of
+  order; sort by `ts`). Slots from before 2026-12-30 miss most undos: join
+  `REVERTED.undoes` to `AUTO_APPLIED.id` and take its `slot` instead.
 - A manual edit may identify the actual intended target.
 - Insistence or a new word is useful leave-alone evidence.
 - Voice sessions are language/context evidence but not touch-typing error data.
