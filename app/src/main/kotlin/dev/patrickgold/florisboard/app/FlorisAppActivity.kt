@@ -16,7 +16,6 @@
 
 package dev.patrickgold.florisboard.app
 
-import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -49,7 +48,6 @@ import dev.patrickgold.florisboard.app.setup.MicPermissionState
 import dev.patrickgold.florisboard.app.setup.NotificationPermissionState
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.cacheManager
-import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.lib.compose.LocalPreviewFieldController
 import dev.patrickgold.florisboard.lib.compose.PreviewKeyboardField
 import dev.patrickgold.florisboard.lib.compose.rememberPreviewFieldController
@@ -57,21 +55,11 @@ import dev.patrickgold.florisboard.lib.util.AppVersionUtils
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ProvideDefaultDialogPrefStrings
 import org.florisboard.lib.android.AndroidVersion
-import org.florisboard.lib.android.hideAppIcon
-import org.florisboard.lib.android.showAppIcon
 import org.florisboard.lib.compose.ProvideLocalizedResources
 import org.florisboard.lib.compose.conditional
 import org.florisboard.lib.compose.stringRes
 import org.florisboard.lib.kotlin.collectIn
 import java.util.concurrent.atomic.AtomicBoolean
-
-enum class AppTheme(val id: String) {
-    AUTO("auto"),
-    AUTO_AMOLED("auto_amoled"),
-    LIGHT("light"),
-    DARK("dark"),
-    AMOLED_DARK("amoled_dark");
-}
 
 val LocalNavController = staticCompositionLocalOf<NavController> {
     error("LocalNavController not initialized")
@@ -81,9 +69,6 @@ class FlorisAppActivity : ComponentActivity() {
     private val prefs by FlorisPreferenceStore
     private val appContext by appContext()
     private val cacheManager by cacheManager()
-    private var appTheme by mutableStateOf(AppTheme.AUTO)
-    private var showAppIcon = true
-    private var resourcesContext by mutableStateOf(this as Context)
     private var intentToBeHandled by mutableStateOf<Intent?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,21 +78,6 @@ class FlorisAppActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        prefs.other.settingsTheme.asFlow().collectIn(lifecycleScope) {
-            appTheme = it
-        }
-        prefs.other.settingsLanguage.asFlow().collectIn(lifecycleScope) {
-            val config = Configuration(resources.configuration)
-            val locale = if (it == "auto") FlorisLocale.default() else FlorisLocale.fromTag(it)
-            config.setLocale(locale.base)
-            resourcesContext = createConfigurationContext(config)
-        }
-        if (AndroidVersion.ATMOST_API28_P) {
-            prefs.other.showAppIcon.asFlow().collectIn(lifecycleScope) {
-                showAppIcon = it
-            }
-        }
 
         // We defer the setContent call until the datastore model is loaded, until then the splash screen stays drawn
         val isModelLoaded = AtomicBoolean(false)
@@ -124,10 +94,10 @@ class FlorisAppActivity : ComponentActivity() {
             AppVersionUtils.updateVersionOnInstallAndLastUse(this, prefs)
             setContent {
                 ProvideLocalizedResources(
-                    resourcesContext,
+                    this@FlorisAppActivity,
                     appName = R.string.app_name,
                 ) {
-                    FlorisAppTheme(theme = appTheme) {
+                    FlorisAppTheme {
                         Surface(color = MaterialTheme.colorScheme.background) {
                             AppContent()
                         }
@@ -135,20 +105,6 @@ class FlorisAppActivity : ComponentActivity() {
                 }
             }
             onNewIntent(intent)
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-
-        // App icon visibility control was restricted in Android 10.
-        // See https://developer.android.com/reference/android/content/pm/LauncherApps#getActivityList(java.lang.String,%20android.os.UserHandle)
-        if (AndroidVersion.ATMOST_API28_P) {
-            if (showAppIcon) {
-                this.showAppIcon()
-            } else {
-                this.hideAppIcon()
-            }
         }
     }
 

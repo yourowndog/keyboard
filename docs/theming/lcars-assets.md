@@ -100,7 +100,7 @@ silence trimmed and loudness normalised first, as in the pack's `audition/`.
 
 ### 3. Key skins (working first pass)
 
-Now: Settings → Theme → Key skin, a one-tap gallery of skin packs and swatches
+Now: Settings → Look → Key skin, a one-tap gallery of skin packs and swatches
 (see [key skins](key-skins.md)). The Sci-Fi Keyboard's own textures are the
 first source: `tools/assets/prepare-scifi-keyskins.py` (run on sleeper) copies
 each theme's 12 slot textures out of the installed APK, using the theme tables

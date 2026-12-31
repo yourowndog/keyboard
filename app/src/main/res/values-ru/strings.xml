@@ -108,17 +108,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Протестируйте свои настройки</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Помощь</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">По умолчанию</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Как в системе</string>
     <string name="settings__home__title" comment="Title of the Home screen">Приветствуем в {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard не включена в системе и поэтому не будет доступна в качестве метода ввода. Нажмите здесь, чтобы исправить эту проблему.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard не выбрана в качестве метода ввода по умолчанию. Нажмите здесь, чтобы исправить эту проблему.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Языки и раскладки</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Подписи к языкам</string>
-    <string name="settings__localization__display_keyboard_labels_in_subtype_language" comment="Label of Display keyboard labels in subtype language preference">Отображать надписи на клавиатуре на языке подтипов</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Подвиды</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Добавить раскладку</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Установленные языковые пакеты</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Экспериментально: управление расширениями, которые добавляют поддержку определенных языков (на данный момент китайский ввод на основе формы)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Изменить раскладку</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Основной язык</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">Отображение всплывающих окон</string>
@@ -155,8 +150,6 @@
     <string name="pref__theme__sunset_time__label" comment="Label of the sunset time preference">Время заката</string>
     <string name="pref__theme__day" comment="Label of the day group (day means light theme)">Дневная тема</string>
     <string name="pref__theme__night" comment="Label of the night group (night means dark theme)">Ночная тема</string>
-    <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">        Цвет акцента (для тем Material you)
-    </string>
     <string name="settings__theme_manager__title_manage" comment="Title of the theme manager screen for managing installed and custom themes">Установленные темы</string>
     <string name="pref__theme__source_assets" comment="Label for the theme source field">Наборы приложений FlorisBoard</string>
     <string name="pref__theme__source_internal" comment="Label for the theme source field">Внутреннее хранилище</string>
@@ -286,7 +279,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">Звук нажатия кнопки</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">Звук долгого нажатия кнопки</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">Звук автоповтора ввода кнопки</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">Звук жестов смахиваний</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">Звук жестов перетаскивания</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">Виброотклик / вибрация</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">Использовать виброотклик</string>
@@ -299,21 +291,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">Вибрация нажатия кнопки</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">Вибрация долгого нажатия кнопки</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">Вибрация автоповтора ввода кнопки</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">Вибрация жестов смахивания</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">Вибрация жестов перетаскивания</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">например кнопки, служебные клавиши или вкладки с эмодзи</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">например, всплывающее меню</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">например, кнопка «удалить»</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">не реализовано</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">например, жест перемещения курсора</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Клавиатура</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Цифровой ряд</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Показывать цифровой над символьной раскладкой</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Подсказка в цифровом ряду</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Подсказки символов</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Показать служебную клавишу</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Показывает настраиваемую служебную клавишу рядом с пробелом</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Действие служебной клавиши</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Надпись на пробеле</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Поведение кнопки изменения регистра</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Множитель размера шрифта</string>
@@ -338,10 +325,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">Активировать умную панель</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Будет показано над клавиатурой</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">Раскладка</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">Параметры, специфичные для раскладки</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">Поменять местами кнопки переключения</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">Поменять местами переключатели строки действий</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">Автосворачивание/разворачивание</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">Автоматическое разворачивание/сворачивание основной строки действия в зависимости от текущего состояния</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">Размещение ряда действий</string>
     <!-- Typing strings -->
@@ -366,10 +351,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">Отключено для всей системы. В случае написания слов неправильно в текстовых полях не появятся красные подчёркивания. Нажмите, чтобы изменить.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">Не настроена служба проверки орфографии текстовых полей. Нажмите, чтобы изменить.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Язык</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Использовать имена из контактов</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">Поиск имен в списке контактов</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Использовать записи из словаря пользователя</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">Поиск записей в пользовательских словарях</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Пользовательские словари</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Использовать системный словарь пользователя</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Предлагать слова, находящиеся в системном словаре пользователя</string>
@@ -413,7 +394,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Нажатие кнопки \"Удалить\" после непрерывного ввода удаляет слово целиком</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Общие жесты</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Жесты пробела</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Другие жесты / Пороговые значения жестов</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Жест вверх</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Жест вниз</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Жест влево</string>
@@ -421,38 +401,24 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Жест вверх на пробеле</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Жест влево на пробеле</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Жест вправо на пробеле</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Долгое нажатие пробела</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Жест влево на кнопке удаления</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Долгое нажатие «Удалить»</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Порог скорости жеста</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Порог срабатывания жеста</string>
     <string name="settings__other__title" comment="Title of Other settings">Прочее</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">Настройки темы</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">Как в системе (AMOLED)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">Светлая</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">Темная</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">Темная AMOLED</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">        Настройки цвета акцента
     </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">Настройки языка</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">Показывать значок приложения в лаунчере</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">Всегда включено на Android 10+ из-за системных ограничений</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">О приложении</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">Значок приложения FlorisBoard</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Лицензии открытого ПО</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Конфиденциальность</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Исходный код</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Лицензии открытого ПО</string>
     <string name="about__version__title" comment="Preference title">Версия</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Номер версии скопирован в буфер обмена</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Произошла ошибка: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">История изменений</string>
-    <string name="about__changelog__summary" comment="Preference summary">Что нового</string>
     <string name="about__repository__title" comment="Preference title">Репозиторий (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Исходный код, обсуждения, проблемы и информация</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Конфиденциальность</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">Политика конфиденциальности этого проекта</string>
     <string name="about__project_license__title" comment="Preference title">Лицензия проекта</string>
     <string name="about__project_license__summary" comment="Preference summary">FlorisBoard выпускается под лицензией {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Ошибка: невозможно загрузить текст лицензии.\n-&gt; Причина: {error_message}</string>
@@ -595,25 +561,14 @@
     <string name="devtools__show_drag_and_drop_helpers__summary" comment="Summary of Show drag and drop helpers in Devtools">Показывать невидимые вспомогательные элементы на экранах перетаскивания для отладки</string>
     <string name="devtools__clear_udm_internal_database__label" comment="Label of Clear internal user dictionary database in Devtools">Очистить внутренний словарь пользователя</string>
     <string name="devtools__clear_udm_internal_database__summary" comment="Summary of Clear internal user dictionary database in Devtools">Удаление всех слов из базы внутреннего пользовательского словаря</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">Сбросить флаг \"{flag_name}\"</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">Действие отладки для повторного отображения экрана настройки</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">Тест отчёта об ошибке</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">Отладочное действие для преднамеренного создания сбоя</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Системные инструменты Android</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Глобальные настройки Android</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Настройки безопасности Android</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Системные настройки Android</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Языки системы</string>
     <string name="devtools__debuglog__title">Журнал отладки</string>
     <string name="devtools__debuglog__copied_to_clipboard">Журнал отладки скопирован в буфер обмена</string>
     <string name="devtools__debuglog__copy_log">Скопировать журнал</string>
     <string name="devtools__debuglog__copy_for_github">Скопировать журнал (формат GitHub)</string>
     <string name="devtools__debuglog__loading">Загрузка…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">Расширения и дополнения</string>
     <string name="ext__list__ext_theme">Расширения темы</string>
-    <string name="ext__list__ext_keyboard">Расширения клавиатуры</string>
-    <string name="ext__list__ext_languagepack">Языковые пакеты</string>
     <string name="ext__meta__authors">Авторы</string>
     <string name="ext__meta__components">Встроенные компоненты</string>
     <string name="ext__meta__components_theme">Встроенные темы</string>
@@ -691,16 +646,8 @@
     <string name="ext__validation__enter_percent_size">Укажите размер в процентах</string>
     <string name="ext__validation__enter_number_between_0_100">Укажите положительное число от 0 до 100</string>
     <string name="ext__validation__hint_value_above_50_percent">Любое значение выше 50% будет работать так же, как и 50%, попробуйте уменьшить размер в процентах</string>
-    <string name="ext__update_box__internet_permission_hint">Так как это приложение не имеет доступа к Интернету, обновления для установленных расширений придётся проверять вручную.</string>
-    <string name="ext__update_box__search_for_updates">Проверить обновления</string>
-    <string name="ext__addon_management_box__managing_placeholder">Управление {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">Все задачи, связанные с импортом, экспортом, созданием, персонализацией и удалением расширений могут быть выполнены через централизованный менеджер расширений.</string>
-    <string name="ext__addon_management_box__go_to_page">Перейти к {ext_home_title}</string>
-    <string name="ext__home__info">Вы можете скачать и установить расширения через магазин расширений FlorisBoard или импортировать любые файлы расширений, скачанные из интернета.</string>
-    <string name="ext__home__visit_store">Магазин расширений</string>
     <string name="ext__home__manage_extensions">Установленные расширения</string>
     <string name="ext__list__view_details">Подробности</string>
-    <string name="ext__check_updates__title">Проверить обновления</string>
     <!-- Action strings -->
     <string name="action__add">Добавить</string>
     <string name="action__apply">Применить</string>
@@ -734,7 +681,6 @@
     <string name="error__details">Сведения</string>
     <string name="error__invalid">Недействителен</string>
     <string name="error__snackbar_message">Что-то пошло не так</string>
-    <string name="error__snackbar_message_template">Что-то пошло не так: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">например, {example}</string>
     <string name="general__no_browser_app_found_for_url">Не найдено браузера для использования URL {url}</string>

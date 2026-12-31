@@ -108,16 +108,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">قم بتجربة أعداداتك</string>
     <string name="settings__help" comment="General label for help buttons in Settings">مساعدة</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">الإفتراضي</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">الإعداد الافتراضي</string>
     <string name="settings__home__title" comment="Title of the Home screen">مرحبا بكم في {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">لم يتم تمكين FlorisBoard في النظام وبالتالي لن يكون متاحًا كطريقة إدخال في منتقي الإدخال. انقر هنا لحل هذه المشكلة.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">لم يتم تعيين FlorisBoard كطريقة الإدخال الافتراضية. انقر هنا لحل هذه المشكلة.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">اللغات و التخطيطات</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">عرض أسم اللغة المفعلة</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">أنواع الإدخال الفرعية</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">إضافة نوع فرعي</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">أدارة حزم اللغات المثبتة</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">تجريبي: إدارة الإضافات التي تضيف دعمًا للغات معينة (الإدخال الصيني المستند إلى الشكل في الوقت الحالي)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">تعديل النوع الفرعي</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">اللغة الأساسية</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">تخصيص المنبثقة</string>
@@ -269,7 +265,6 @@
     <string name="pref__input_feedback__audio_feat_key_press__label" comment="Preference title">أصوات الضغط على المفاتيح</string>
     <string name="pref__input_feedback__audio_feat_key_long_press__label" comment="Preference title">أصوات الضغط المطول على المفاتيح</string>
     <string name="pref__input_feedback__audio_feat_key_repeated_action__label" comment="Preference title">أصوات الضغط المتكرر على المفاتيح</string>
-    <string name="pref__input_feedback__audio_feat_gesture_swipe__label" comment="Preference title">صوت ايماءة السحب</string>
     <string name="pref__input_feedback__audio_feat_gesture_moving_swipe__label" comment="Preference title">صوت تحريك ايماءة السحب</string>
     <string name="pref__input_feedback__group_haptic__label" comment="Preference group title">ردود الفعل اللمسية / الاهتزاز</string>
     <string name="pref__input_feedback__haptic_enabled__label" comment="Preference title">تشغيل الاهتزاز عند اللمس</string>
@@ -282,21 +277,16 @@
     <string name="pref__input_feedback__haptic_feat_key_press__label" comment="Preference title">اهتزاز الضغط على المفتاح</string>
     <string name="pref__input_feedback__haptic_feat_key_long_press__label" comment="Preference title">اهتزاز الضغط المطول على المفاتيح</string>
     <string name="pref__input_feedback__haptic_feat_key_repeated_action__label" comment="Preference title">اهتزاز عند الضغط المتكرر</string>
-    <string name="pref__input_feedback__haptic_feat_gesture_swipe__label" comment="Preference title">اهتزاز ايماءة السحب</string>
     <string name="pref__input_feedback__haptic_feat_gesture_moving_swipe__label" comment="Preference title">اهتزاز التحريك لايماءة السحب</string>
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">على سبيل المثال المفاتيح والأزرار و تبويب الرموز التعبيرية</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">على سبيل المثال القائمة المنبثقة</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">على سبيل المثال مفتاح الحذف</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">لم تنفذ</string>
     <string name="pref__input_feedback__any_feat_gesture_moving_swipe__summary" comment="Preference summary">على سبيل المثال ايماءة السحب</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">لوحة المفاتيح</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">صف الأعداد</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">إظهار صف الأعداد فوق تخطيط الحروف</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">تلميحات صف الأعداد</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">تلميحات للرموز</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">عرض مفتاح الادوات</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">عرض مفتاح الأدوات القابل لتخصيص بجوار شريط المسافة</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">وظيفة مفتاح الادوات</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">تسمية شريط المسافة</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">سلوك الأحرف الكبيرة</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">مضاعف حجم الخط</string>
@@ -321,10 +311,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">تفعيل الشريط الذكي</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">سوف يظهر أعلى لوحة المفاتيح</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">التخطيط</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">خيارات التخطيط المخصص</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">تبديل ازرار التنقل</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">زر تبديل صف المهام</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">توسيع/طي تلقائي</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">توسيع/طي صف الإجراء المشترك تلقائيا استنادا إلى الحالة الحالية</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">مبدل إجراءات المهام</string>
     <!-- Typing strings -->
@@ -349,10 +337,6 @@
     <string name="pref__spelling__active_spellchecker__summary_disabled">معطل على مستوى النظام. لن تظهر أي خطوط حمراء في الحقول النصية للكلمات غير الصحيحة. انقر للتغيير.</string>
     <string name="pref__spelling__active_spellchecker__summary_none">لم يتم تعيين خدمة المدقق الإملائي للنص المضمّن. انقر للتغيير.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">اللغات</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">استخدم الأسماء من جهات الاتصال</string>
-    <string name="pref__spelling__use_contacts__summary" comment="Summary of Use contact list pref">استخدم الأسماء من جهات الاتصال</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">استخدم إدخالات قاموس المستخدم</string>
-    <string name="pref__spelling__use_udm_entries__summary" comment="Summary of Use user dictionary entries pref">النظر إلى المدخلات من قاموس المستخدم</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">قاموس المستخدم</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">تفعيل قاموس مستخدم النظام</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">اقترح كلمات مخزنة في قاموس مستخدم النظام</string>
@@ -396,7 +380,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">الضغط على حذف ثم يمينا بعد الانزلاق يحذف الكلمة بأكملها</string>
     <string name="pref__gestures__general_title" comment="Preference group title">الإيماءات العامة</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">إيماءات شريط المسافة</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">إيماءات أخرى / حدود الإيماءات</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">السحب للأعلى</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">السحب للأسفل</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">السحب لليسار</string>
@@ -404,37 +387,23 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">السحب للأعلى من خلال مفتاح المسافة</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">السحب لليسار من خلال مفتاح المسافة</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">السحب لليمين من خلال مفتاح المسافة</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">الضغط المطول على شريط المسافة</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">السحب لليسار من خلال مفتاح الحذف</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">الضغطة المطولة لمفتاح الحذف</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">عتبة سرعة السحب</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">عتبة مسافة السحب</string>
     <string name="settings__other__title" comment="Title of Other settings">أخرى</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">إعدادات المظهر</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">افتراضي النظام (أموليد)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">فاتح</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">داكن</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">أسود قاتم</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">اللون الثانوي للإعدادات    </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">إعدادات اللغة</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">إظهار أيقونة البرنامج في درج التطبيقات</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">ممكّن دائمًا على اندرويد 10+ فما فوق بسبب قيود النظام</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">حول التطبيق</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">أيقونة التطبيق FlorisBoard</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">تراخيص البرامج مفتوحة المصدر</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">سياسة الخصوصية</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">مصدر التعليمات البرمجية</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">تراخيص البرامج مفتوحة المصدر</string>
     <string name="about__version__title" comment="Preference title">الإصدار</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">تم نسخ الإصدار إلى الحافظة</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">لقد حدث خطأ ما: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">سِجل التغييرات</string>
-    <string name="about__changelog__summary" comment="Preference summary">مالجديد</string>
     <string name="about__repository__title" comment="Preference title">المستودع(چيتهب)</string>
     <string name="about__repository__summary" comment="Preference summary">الكود المصدري, المناقشات, الاخطاء والمعلومات</string>
-    <string name="about__privacy_policy__title" comment="Preference title">سياسة الخصوصية</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">سياسة الخصوصية لهذا المشروع</string>
     <string name="about__project_license__title" comment="Preference title">رخصة المشروع</string>
     <string name="about__project_license__summary" comment="Preference summary">هذا التطبيق هو مرخص تحت رخصة {license_name}</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">خطأ: فشل تحميل نص الترخيص. \n-&gt; السبب: {error_message}</string>
@@ -576,25 +545,14 @@
     <string name="devtools__show_drag_and_drop_helpers__summary" comment="Summary of Show drag and drop helpers in Devtools">تقديم مساعدين غير مرئيين بخلاف ذلك في شاشات السحب والإفلات لتصحيح الأخطاء</string>
     <string name="devtools__clear_udm_internal_database__label" comment="Label of Clear internal user dictionary database in Devtools">مسح قاعدة بيانات القاموس الداخلي للمستخدم</string>
     <string name="devtools__clear_udm_internal_database__summary" comment="Summary of Clear internal user dictionary database in Devtools">يمسح كل الكلمات من جدول قاعدة بيانات القاموس</string>
-    <string name="devtools__reset_flag__label" comment="Label of Reset flag preferences in Devtools">إعادة تعيين إشارة \"{flag_name}\"</string>
     <string name="devtools__reset_flag_is_ime_set_up__summary" comment="Summary of Reset is IME set up flag in Devtools">إجراء التصحيح الاختباري لإعادة إظهار شاشة الإعداد</string>
-    <string name="devtools__test_crash_report__label" comment="Label of Test Crash Report in Devtools">اختبار شاشة تقرير الأخطاء</string>
-    <string name="devtools__test_crash_report__summary" comment="Summary of Test Crash Report in Devtools">إجراء التصحيح لإحداث عطل عمدا</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">أدوات نظام أندرويد</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">إعدادات أندرويد العامة</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">إعدادات أندرويد الأمنة</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">إعدادات نظام أندرويد</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">لغات النظام</string>
     <string name="devtools__debuglog__title">سجل التصحيح</string>
     <string name="devtools__debuglog__copied_to_clipboard">تم نسخ سجل التصحيح إلى الحافظة</string>
     <string name="devtools__debuglog__copy_log">نسخ السجل</string>
     <string name="devtools__debuglog__copy_for_github">نسخ السجل (تنسيق GitHub)</string>
     <string name="devtools__debuglog__loading">تحميل…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">الإضافات والملحقات</string>
     <string name="ext__list__ext_theme">ملحقات السمات</string>
-    <string name="ext__list__ext_keyboard">ملحقات لوحة المفاتيح</string>
-    <string name="ext__list__ext_languagepack">ملحقات حزم اللغة</string>
     <string name="ext__meta__authors">المؤلفون</string>
     <string name="ext__meta__components">العناصر المجمعة</string>
     <string name="ext__meta__components_theme">الثيمات المجمعة</string>
@@ -670,16 +628,8 @@
     <string name="ext__validation__enter_percent_size">يرجى إدخال النسبة المئوية للحجم</string>
     <string name="ext__validation__enter_number_between_0_100">يرجى إدخال رَقْم موجب بين 0 و 100</string>
     <string name="ext__validation__hint_value_above_50_percent">أي قيمة أعلى من 50 ٪ ستتصرف كما لو أنك قمت بتعيين 50 ٪، فكر في خفض النسبة المئوية لحجمك</string>
-    <string name="ext__update_box__internet_permission_hint">نظرًا لأن هذا التطبيق ليس لديه إذن إنترنت، يجب التحقق من تحديثات الإضافات المثبتة يدويًا.</string>
-    <string name="ext__update_box__search_for_updates">البحث عن التحديثات</string>
-    <string name="ext__addon_management_box__managing_placeholder">إدارة {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">يمكن التعامل مع جميع المهام المتعلقة باستيراد الملحقات وتصديرها وإنشائها وتخصيصها وإزالتها بواسطة مدير الإضافات المركزي.</string>
-    <string name="ext__addon_management_box__go_to_page">انتقل إلى {ext_home_title}</string>
-    <string name="ext__home__info">يمكنك تنزيل الإضافات وتثبيتها من متجر إضافات FlorisBoard أو استيراد أي مِلَفّ ملحق قمت بتنزيله من الإنترنت.</string>
-    <string name="ext__home__visit_store">زيارة متجر الإضافات</string>
     <string name="ext__home__manage_extensions">إدارة الإضافات المثبتة</string>
     <string name="ext__list__view_details">عرض التفاصيل</string>
-    <string name="ext__check_updates__title">التحقق من وجود تحديثات</string>
     <!-- Action strings -->
     <string name="action__add">إضافة</string>
     <string name="action__apply">تطبيق</string>
@@ -713,7 +663,6 @@
     <string name="error__details">التفاصيل</string>
     <string name="error__invalid">غير صحيح</string>
     <string name="error__snackbar_message">لقد حدث خطأ ما</string>
-    <string name="error__snackbar_message_template">لقد حدث خطأ ما: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">مثلا. {example}</string>
     <string name="general__no_browser_app_found_for_url">لم يتم العثور على تطبيق متصفح للتعامل مع عنوان URL {url}</string>

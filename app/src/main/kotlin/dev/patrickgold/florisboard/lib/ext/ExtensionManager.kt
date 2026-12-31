@@ -19,7 +19,6 @@ package dev.patrickgold.florisboard.lib.ext
 import android.content.Context
 import android.net.Uri
 import android.os.FileObserver
-import androidx.compose.runtime.Composable
 import androidx.lifecycle.LiveData
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardExtension
@@ -39,7 +38,6 @@ import dev.patrickgold.florisboard.lib.io.delete
 import dev.patrickgold.florisboard.lib.io.listDirs
 import dev.patrickgold.florisboard.lib.io.listFiles
 import dev.patrickgold.florisboard.lib.io.loadJsonAsset
-import dev.patrickgold.florisboard.lib.observeAsNonNullState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,11 +94,6 @@ class ExtensionManager(context: Context) {
     val keyboardExtensions = ExtensionIndex(KeyboardExtension.serializer(), IME_KEYBOARD_PATH)
     val themes = ExtensionIndex(ThemeExtension.serializer(), IME_THEME_PATH)
     val languagePacks = ExtensionIndex(LanguagePackExtension.serializer(), IME_LANGUAGEPACK_PATH)
-
-    @Composable
-    fun combinedExtensionList() = listOf(keyboardExtensions.observeAsNonNullState(), themes.observeAsNonNullState(), languagePacks.observeAsNonNullState()).map {
-        it.value
-    }.flatten()
 
     fun init() {
         keyboardExtensions.init()

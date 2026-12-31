@@ -105,7 +105,7 @@ the pad do not have (`HullTest` checks that all of ASCII is reachable).
   moves on to the next provider. MORE opens the panel over the letters (MENU), which repeats nothing from the bar.
 - **Looks.** Open MORE: the window at the top shows a swatch of each look. Tapping one paints the board
   and closes the panel, but the swatches stay so that looks can be tried; the right-hand end names the look
-  and steps to the next, and DONE brings the suggestions back. Also in settings, under Keyboard.
+  and steps to the next, and DONE brings the suggestions back. Also in settings: Look, "Code board look".
 - **App name.** Tap to bring the quick menu into the window mid-sentence, or to put it away (typing does too); hold to switch Text and Code. Says AGENT, in the live colour, while an agent
   waits for an answer; a tap then opens the question.
 - **Suggestions.** The middle one is always the word space will commit (`HullSuggestions`). The live

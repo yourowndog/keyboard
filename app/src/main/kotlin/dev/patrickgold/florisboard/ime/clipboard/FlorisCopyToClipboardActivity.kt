@@ -47,9 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
-import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
-import dev.patrickgold.jetpref.datastore.model.observeAsState
 import org.florisboard.lib.android.AndroidClipboardManager
 import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.android.stringRes
@@ -135,14 +133,12 @@ class FlorisCopyToClipboardActivity : ComponentActivity() {
 
     @Composable
     private fun Content() {
-        val prefs by FlorisPreferenceStore
         ProvideLocalizedResources(
             resourcesContext = this,
             appName = R.string.app_name,
             forceLayoutDirection = LayoutDirection.Ltr,
         ) {
-            val theme by prefs.other.settingsTheme.observeAsState()
-            FlorisAppTheme(theme) {
+            FlorisAppTheme {
                 BottomSheet {
                     Row {
                         Text(
