@@ -126,7 +126,7 @@ class History:
             prev = norm((s.get("prev") or [None])[-1])
             buf, attempts = replay(s["keys"])
             typed, route = text(buf), s.get("route")
-            base = dict(day=s["day"], prev=prev, engine=(s.get("gate") or {}))
+            base = dict(day=s["day"], app=s.get("app"), prev=prev, engine=(s.get("gate") or {}))
             u = undone.get(s["uid"])
             if u or s.get("reverted"):
                 if not u or u["fate"] == "unclear":
