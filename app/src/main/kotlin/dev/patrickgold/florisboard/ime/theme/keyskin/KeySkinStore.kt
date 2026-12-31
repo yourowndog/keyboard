@@ -40,6 +40,8 @@ import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.roundToInt
 
 /**
@@ -69,16 +71,28 @@ class KeySkinTexture(private val bitmap: Bitmap, chunk: ByteArray?, private val 
      */
     private val border: Rect = KeySkinBorder.of(bitmap)
 
+    /** Whether the nine-patch can stretch inside its art, across and down. Many packs stretch only the empty strip below. */
+    private val stretches: Pair<Boolean, Boolean> = run {
+        val (across, down) = chunk?.takeIf { isNinePatch }?.let(KeySkinBorder::stretchZones) ?: return@run false to false
+        across.any { it.first < bitmap.width - border.right && it.last >= border.left } to
+            down.any { it.first < bitmap.height - border.bottom && it.last >= border.top }
+    }
+
     /** Draws the texture so that its art, without the empty border, fills `0,0 - width,height` of [canvas]. */
     fun drawArt(canvas: Canvas, width: Float, height: Float, targetDpi: Int, paint: Paint?) {
-        // A nine-patch keeps its border's physical size, a plain image stretches it along.
         val artWidth = (bitmap.width - border.left - border.right).coerceAtLeast(1)
         val artHeight = (bitmap.height - border.top - border.bottom).coerceAtLeast(1)
-        val kx = if (isNinePatch) targetDpi.toFloat() / densityDpi else width / artWidth
-        val ky = if (isNinePatch) kx else height / artHeight
+        val (across, down) = stretches
+        // Where the art can stretch, its fixed parts keep their physical size. Where it can't, all of it is scaled.
+        val kx = if (across) targetDpi.toFloat() / densityDpi else width / artWidth
+        val ky = if (down) targetDpi.toFloat() / densityDpi else height / artHeight
+        val right = (width / kx).roundToInt() + border.left + border.right
+        val bottom = (height / ky).roundToInt() + border.top + border.bottom
         canvas.save()
-        canvas.translate(-border.left * kx, -border.top * ky)
-        draw(canvas, width + (border.left + border.right) * kx, height + (border.top + border.bottom) * ky, targetDpi, paint)
+        canvas.scale(kx, ky)
+        canvas.translate(-border.left.toFloat(), -border.top.toFloat())
+        val whole = Rect(0, 0, right, bottom)
+        ninePatch?.draw(canvas, whole, paint) ?: canvas.drawBitmap(bitmap, null, whole, paint)
         canvas.restore()
     }
 
@@ -112,6 +126,20 @@ object KeySkinBorder {
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         val (l, t, r, b) = of(pixels, bitmap.width, bitmap.height)
         return Rect(l, t, r, b)
+    }
+
+    /**
+     * The parts of a compiled nine-patch that stretch, across and down, in px. [chunk] is what `Bitmap.getNinePatchChunk`
+     * gives: the two counts at 1 and 2, and from 32 on the start and end of every part.
+     */
+    fun stretchZones(chunk: ByteArray): Pair<List<IntRange>, List<IntRange>> {
+        val data = ByteBuffer.wrap(chunk).order(ByteOrder.nativeOrder())
+        val across = chunk[1].toInt()
+        val down = chunk[2].toInt()
+        fun zones(from: Int, count: Int) = List(count / 2) {
+            data.getInt(32 + 4 * (from + 2 * it)) until data.getInt(32 + 4 * (from + 2 * it + 1))
+        }
+        return zones(0, across) to zones(across, down)
     }
 
     /** Left, top, right and bottom border of ARGB [pixels]; none for a texture that is all empty. Pure, so it is unit tested. */

@@ -30,7 +30,7 @@ slot, named `<slot>@<dpi>[.9].png`:
   spacebar. Plain PNGs are stretched.
 - **Empty borders are trimmed on keys that get a label.** The Sci-Fi packs leave 7 px over
   a key and 27 under it, for their own row gap; without the trim letters hang off the edge
-  (`KeySkinBorder`).
+  (`KeySkinBorder`), and since their nine-patches stretch only that strip, the art is scaled in height.
 - **14 of the 20 Sci-Fi packs have an empty `key`**: their letters stand bare on the board, and only a
   pressed key and the special keys have art. 01, 02, 03, 07, 08 and 12 have caps, and so do all swatches.
 - A missing slot falls back to `key`. A missing `key_pressed` darkens `key`.

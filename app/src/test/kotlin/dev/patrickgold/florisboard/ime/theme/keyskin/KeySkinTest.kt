@@ -116,4 +116,13 @@ class KeySkinTest {
         // Art that sits in the lower half only stays there.
         assertEquals(listOf(0, 0, 0, 0), border(20, 30) { _, y -> y >= 15 })
     }
+
+    @Test
+    fun stretchZonesAreReadFromTheChunk() {
+        val divs = intArrayOf(16, 87, 1, 5, 216, 234)
+        val chunk = java.nio.ByteBuffer.allocate(32 + 4 * divs.size).order(java.nio.ByteOrder.nativeOrder())
+        chunk.put(1, 4).put(2, 2)
+        divs.forEachIndexed { i, at -> chunk.putInt(32 + 4 * i, at) }
+        assertEquals(listOf(16 until 87, 1 until 5) to listOf(216 until 234), KeySkinBorder.stretchZones(chunk.array()))
+    }
 }
