@@ -3,7 +3,8 @@
 > Status: Canonical
 > Last verified: 2026-12-31
 
-The hull draws the Coding board in every `BoardShape`; the default, `CLASSIC`, has two rows under the space bar. Letters are type on a plain field, with no key caps; each one
+The hull draws the Coding board in every `BoardShape`; the default, `DECK`, is drawn after a picture of Sam's
+and has rules of its own ([The command deck](#the-command-deck)); the rest of this page is about the others. Letters there are type on a plain field, with no key caps; each one
 still owns its whole tile. Everything else is one flat silhouette, the frame, that runs from the app's
 name down the left side, round the corner under Tab, and along the bottom. The first mockup is
 <https://claude.ai/artifact/LoP22AUPQko8UNCDgvHEXD>; the second pass (colour code, tabs, dock signs,
@@ -17,7 +18,8 @@ returns null and the theme draws the keys as usual.
 
 | Shape | Rows | Under the space bar |
 | --- | --- | --- |
-| Two rows (`CLASSIC`, default) | 3 + space + 2 | `ESC emoji : ◀ ▶ - ' ?` over `123 @ / paste CTRL`; the arrows are as tall as both rows |
+| Command deck (`DECK`, default) | 3 + space + 2 | `123 : « ▲ » - ' CTRL` over `MOD @ ◀ ▼ ▶ / paste`; CTRL is as tall as both rows |
+| Two rows (`CLASSIC`) | 3 + space + 2 | `ESC emoji : ◀ ▶ - ' ?` over `123 @ / paste CTRL`; the arrows are as tall as both rows |
 | One row (`HULL`) | 3 + space + 1 | both rows' signs in one: `123 emoji @ : ◀ ▶ - / ' paste CTRL` |
 | Number row + joystick (`FIVE_ROW_JOYSTICK`) | numbers + 3 + space | nothing; the frame closes with a narrow foot, MOD and 123 stand beside space |
 | Centered band (`CENTER_BAND`) | 3 + space + 1 | `ESC MOD 123 « ◀ ▲ ▼ ▶ » paste ' CTRL` |
@@ -27,6 +29,28 @@ The two rows are the ones Sam typed on from March to December 2026: nine columns
 their distance from the bottom of the screen, all marks and signs land on the same key. For letters the height
 decides: 87% at a height of 100, 98% at 120; the one row at 100 has 70%. All shapes and all their pages go through
 `HullTest`.
+
+## The command deck
+
+Sam sent a picture on 2026-12-31 with "recreate this exactly images and all for the buttons". That picture is the design:
+it decides places, sizes, colours, signs and drawings, and it wins over the drawing rules below. It has key caps and it has
+Up and Down. Don't tidy it up; compare a change with the picture.
+
+- **Places** (`DeckGeometry`) were measured in the picture, on the same sheet 475 units wide. The board equals the picture on
+  Sam's phone with: height 100, letter rows 100%, bottom rows 75%, space row not independent, inset and all gaps 0, key
+  spacing 2 dp. These are not migrated: other values change the rows as they do on every shape.
+- **A letter is a face with a plate over it**, one key together. The plate shows what a hold types (`HullHints.Deck`). Taps that come
+  down on the upper 30% of the next row's plate still count for the letter above it (`REACH`), because thumbs land low.
+- **Holds:** the plate's sign. On the top row, sliding inwards takes the digit, and with Shift the plates turn to digits. The full stop has `?` and `!`,
+  the dash `~` and `_`, the comma `;`. With Ctrl latched the plates name the chords.
+- **Colours** (`DeckPaint`) are the picture's, whatever look is chosen; looks have no swatches here. A key skin is worn over the caps.
+- **Drawings** (`DeckArt`): Shift's rings fill for one capital and for caps lock; Delete's lights count the repeat; the grille of the space
+  bar follows the typing rhythm, a delete swipe or a cursor slide; its two stops turn coral when space will change the word. The word on it is
+  `spaceStatus` (field, app or latched modifier), and SECURE when there is none.
+- **Smart bar** (`DeckBar`): ESC; MENU (tap: quick menu, again: overflow panel; hold: Text or Code); EMOJI (hold: clipboard); the window
+  with three suggestions, or the quick menu as signs while there are none; VOICE (hold: history). While voice runs, ESC and VOICE become CANCEL and SEND
+  and the wave has the whole window.
+- Terminals get the same board: MOD and ESC are always there.
 
 ## Where things are
 
@@ -43,11 +67,12 @@ Everything is in `ime/text/keyboard/hull/`.
 | `HullHold.kt` | The tab of a held letter, and what the smart bar and the board tell each other |
 | `HullSmartbar.kt` | App name, three suggestions, VOICE; the same bar while voice runs (`HullVoiceBar`) |
 | `HullDock.kt` | The bar with its window shut: one arm cut into the quick menu's keys |
+| `DeckGeometry.kt`, `DeckArt.kt`, `DeckBoard.kt`, `DeckBar.kt` | The command deck: places, drawings, board and smart bar |
 | `HullSuggestions.kt` | Which suggestion goes where |
 | `AppKeys.kt` | `TerminalSelector` for the dock, the last plate, and commands per app (not placed on this board yet) |
 
-Layout files: `qwerty_wide_mod_{two,hull,joystick,band}` for the letters, and for the two symbol pages `western_wide_hull`
-with `western_wide_mod_{two,hull,joystick,band}`. `BoardShapeLayouts` swaps them in.
+Layout files: `qwerty_wide_mod_{deck,two,hull,joystick,band}` for the letters, and for the two symbol pages `western_wide_hull`
+with `western_wide_mod_{deck,two,hull,joystick,band}`. `BoardShapeLayouts` swaps them in.
 
 ## Drawing rules
 
