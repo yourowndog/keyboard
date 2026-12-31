@@ -17,7 +17,7 @@
 package dev.patrickgold.florisboard.app.settings.keyboard
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
-
+import dev.patrickgold.florisboard.app.console.MoreSettings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
@@ -47,16 +47,6 @@ fun InputFeedbackScreen() = FlorisScreen {
     val vibrator = context.systemVibratorOrNull()
 
     content {
-        PreferenceGroup(title = stringRes(R.string.pref__sound_touch__group_keys)) {
-            DialogSliderPreference(
-                prefs.keyboard.longPressDelay,
-                title = stringRes(R.string.pref__keyboard__long_press_delay__label),
-                valueLabel = { stringRes(R.string.unit__milliseconds__symbol, "v" to it) },
-                min = 100,
-                max = 700,
-                stepIncrement = 10,
-            )
-        }
         PreferenceGroup(title = stringRes(R.string.pref__input_feedback__group_audio__label)) {
             ListPreference(
                 listPref = prefs.inputFeedback.audioActivationMode,
@@ -72,37 +62,7 @@ fun InputFeedbackScreen() = FlorisScreen {
                 min = 1,
                 max = 100,
                 stepIncrement = 1,
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.audioFeatKeyPress,
-                title = stringRes(R.string.pref__input_feedback__audio_feat_key_press__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_press__summary),
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.audioFeatKeyLongPress,
-                title = stringRes(R.string.pref__input_feedback__audio_feat_key_long_press__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_long_press__summary),
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.audioFeatKeyRepeatedAction,
-                title = stringRes(R.string.pref__input_feedback__audio_feat_key_repeated_action__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_repeated_action__summary),
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.audioFeatGestureSwipe,
-                title = stringRes(R.string.pref__input_feedback__audio_feat_gesture_swipe__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_gesture_swipe__summary),
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.audioFeatGestureMovingSwipe,
-                title = stringRes(R.string.pref__input_feedback__audio_feat_gesture_moving_swipe__label),
-                summary = stringRes(R.string.pref__input_feedback__audio_feat_gesture_moving_swipe__label),
-                enabledIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+                visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
             )
         }
 
@@ -117,7 +77,7 @@ fun InputFeedbackScreen() = FlorisScreen {
             ListPreference(
                 prefs.inputFeedback.hapticVibrationMode,
                 title = stringRes(R.string.pref__input_feedback__haptic_vibration_mode__label),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+                visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
                 entries = enumDisplayEntriesOf(HapticVibrationMode::class),
             )
             DialogSliderPreference(
@@ -138,7 +98,7 @@ fun InputFeedbackScreen() = FlorisScreen {
                     val strength = prefs.inputFeedback.hapticVibrationStrength.get()
                     vibrator?.vibrate(duration, strength)
                 },
-                enabledIf = {
+                visibleIf = {
                     prefs.inputFeedback.hapticEnabled isEqualTo true &&
                         prefs.inputFeedback.hapticVibrationMode isEqualTo HapticVibrationMode.USE_VIBRATOR_DIRECTLY &&
                         vibrator != null && vibrator.hasVibrator()
@@ -164,43 +124,75 @@ fun InputFeedbackScreen() = FlorisScreen {
                     val duration = prefs.inputFeedback.hapticVibrationDuration.get()
                     vibrator?.vibrate(duration, strength)
                 },
-                enabledIf = {
+                visibleIf = {
                     prefs.inputFeedback.hapticEnabled isEqualTo true &&
                         prefs.inputFeedback.hapticVibrationMode isEqualTo HapticVibrationMode.USE_VIBRATOR_DIRECTLY &&
                         vibrator != null && vibrator.hasVibrator() &&
                         vibrator.hasAmplitudeControl()
                 },
             )
-            SwitchPreference(
-                prefs.inputFeedback.hapticFeatKeyPress,
-                title = stringRes(R.string.pref__input_feedback__haptic_feat_key_press__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_press__summary),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.hapticFeatKeyLongPress,
-                title = stringRes(R.string.pref__input_feedback__haptic_feat_key_long_press__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_long_press__summary),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.hapticFeatKeyRepeatedAction,
-                title = stringRes(R.string.pref__input_feedback__haptic_feat_key_repeated_action__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_key_repeated_action__summary),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.hapticFeatGestureSwipe,
-                title = stringRes(R.string.pref__input_feedback__haptic_feat_gesture_swipe__label),
-                summary = stringRes(R.string.pref__input_feedback__any_feat_gesture_swipe__summary),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
-            )
-            SwitchPreference(
-                prefs.inputFeedback.hapticFeatGestureMovingSwipe,
-                title = stringRes(R.string.pref__input_feedback__haptic_feat_gesture_moving_swipe__label),
-                summary = stringRes(R.string.pref__input_feedback__audio_feat_gesture_moving_swipe__label),
-                enabledIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
-            )
+        }
+
+        MoreSettings {
+            PreferenceGroup(
+                title = stringRes(R.string.pref__input_feedback__group_audio_when__label),
+                visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+            ) {
+                SwitchPreference(
+                    prefs.inputFeedback.audioFeatKeyPress,
+                    title = stringRes(R.string.pref__input_feedback__audio_feat_key_press__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_press__summary),
+                    visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.audioFeatKeyLongPress,
+                    title = stringRes(R.string.pref__input_feedback__audio_feat_key_long_press__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_long_press__summary),
+                    visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.audioFeatKeyRepeatedAction,
+                    title = stringRes(R.string.pref__input_feedback__audio_feat_key_repeated_action__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_repeated_action__summary),
+                    visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.audioFeatGestureMovingSwipe,
+                    title = stringRes(R.string.pref__input_feedback__audio_feat_gesture_moving_swipe__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_gesture_moving_swipe__summary),
+                    visibleIf = { prefs.inputFeedback.audioEnabled isEqualTo true },
+                )
+            }
+
+            PreferenceGroup(
+                title = stringRes(R.string.pref__input_feedback__group_haptic_when__label),
+                visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+            ) {
+                SwitchPreference(
+                    prefs.inputFeedback.hapticFeatKeyPress,
+                    title = stringRes(R.string.pref__input_feedback__haptic_feat_key_press__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_press__summary),
+                    visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.hapticFeatKeyLongPress,
+                    title = stringRes(R.string.pref__input_feedback__haptic_feat_key_long_press__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_long_press__summary),
+                    visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.hapticFeatKeyRepeatedAction,
+                    title = stringRes(R.string.pref__input_feedback__haptic_feat_key_repeated_action__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_key_repeated_action__summary),
+                    visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+                )
+                SwitchPreference(
+                    prefs.inputFeedback.hapticFeatGestureMovingSwipe,
+                    title = stringRes(R.string.pref__input_feedback__haptic_feat_gesture_moving_swipe__label),
+                    summary = stringRes(R.string.pref__input_feedback__any_feat_gesture_moving_swipe__summary),
+                    visibleIf = { prefs.inputFeedback.hapticEnabled isEqualTo true },
+                )
+            }
         }
     }
 }

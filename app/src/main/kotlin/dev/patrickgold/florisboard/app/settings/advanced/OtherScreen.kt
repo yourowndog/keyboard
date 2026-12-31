@@ -18,45 +18,34 @@ package dev.patrickgold.florisboard.app.settings.advanced
 
 import dev.patrickgold.florisboard.app.console.ConsolePanel
 
+import android.content.Intent
+import android.content.res.Configuration
+import android.provider.Settings
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.ui.platform.LocalConfiguration
+import dev.patrickgold.florisboard.BuildConfig
+import dev.patrickgold.florisboard.clipboardManager
+import dev.patrickgold.florisboard.lib.util.launchUrl
+import org.florisboard.lib.android.showShortToastSync
 import androidx.compose.material.icons.filled.Adb
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Preview
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import dev.patrickgold.florisboard.R
-import dev.patrickgold.florisboard.app.AppTheme
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
-import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
-import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
-import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
-import dev.patrickgold.florisboard.lib.util.launchAppSelfUninstall
-import dev.patrickgold.jetpref.datastore.model.observeAsState
-import dev.patrickgold.jetpref.datastore.ui.ColorPickerPreference
-import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
-import dev.patrickgold.jetpref.datastore.ui.isMaterialYou
-import dev.patrickgold.jetpref.datastore.ui.listPrefEntries
-import org.florisboard.lib.android.AndroidVersion
-import org.florisboard.lib.color.ColorMappings
 import org.florisboard.lib.compose.stringRes
 
 
@@ -68,119 +57,40 @@ fun OtherScreen() = FlorisScreen {
 
     val navController = LocalNavController.current
     val context = LocalContext.current
+    val clipboardManager by context.clipboardManager()
+    val appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 
     content {
-        ListPreference(
-            prefs.other.settingsLanguage,
-            icon = Icons.Default.Language,
-            title = stringRes(R.string.pref__other__settings_language__label),
-            entries = listPrefEntries {
-                listOf(
-                    "auto",
-                    "ar",
-                    "bg",
-                    "bs",
-                    "ca",
-                    "ckb",
-                    "cs",
-                    "da",
-                    "de",
-                    "el",
-                    "en",
-                    "eo",
-                    "es",
-                    "fa",
-                    "fi",
-                    "fr",
-                    "hr",
-                    "hu",
-                    "in",
-                    "it",
-                    "iw",
-                    "ja",
-                    "ko-KR",
-                    "ku",
-                    "lv-LV",
-                    "mk",
-                    "nds-DE",
-                    "nl",
-                    "no",
-                    "pl",
-                    "pt",
-                    "pt-BR",
-                    "ru",
-                    "sk",
-                    "sl",
-                    "sr",
-                    "sv",
-                    "tr",
-                    "uk",
-                    "zgh",
-                    "zh-CN",
-                ).map { languageTag ->
-                    if (languageTag == "auto") {
-                        entry(
-                            key = "auto",
-                            label = stringRes(R.string.settings__system_default),
-                        )
-                    } else {
-                        val displayLanguageNamesIn by prefs.localization.displayLanguageNamesIn.observeAsState()
-                        val locale = FlorisLocale.fromTag(languageTag)
-                        entry(locale.languageTag(), when (displayLanguageNamesIn) {
-                            DisplayLanguageNamesIn.SYSTEM_LOCALE -> locale.displayName()
-                            DisplayLanguageNamesIn.NATIVE_LOCALE -> locale.displayName(locale)
-                        })
-                    }
-                }
-            }
-        )
-        SwitchPreference(
-            prefs.other.showAppIcon,
-            icon = Icons.Default.Preview,
-            title = stringRes(R.string.pref__other__show_app_icon__label),
-            summary = when {
-                AndroidVersion.ATLEAST_API29_Q -> stringRes(R.string.pref__other__show_app_icon__summary_atleast_q)
-                else -> null
-            },
-            enabledIf = { AndroidVersion.ATMOST_API28_P },
-        )
-        Preference(
-            icon = ImageVector.vectorResource(R.drawable.ic_keyboard_keys),
-            title = stringRes(R.string.physical_keyboard__title),
-            onClick = { navController.navigate(Routes.Settings.PhysicalKeyboard) },
-        )
-
-        PreferenceGroup(title = stringRes(R.string.settings__system__group_history)) {
-            Preference(
-                icon = Icons.AutoMirrored.Outlined.Assignment,
-                title = stringRes(R.string.settings__clipboard__title),
-                onClick = { navController.navigate(Routes.Settings.Clipboard) },
-            )
-            Preference(
-                icon = Icons.Default.SentimentSatisfiedAlt,
-                title = stringRes(R.string.settings__media__title),
-                onClick = { navController.navigate(Routes.Settings.Media) },
-            )
-            Preference(
-                icon = Icons.Default.Extension,
-                title = stringRes(R.string.ext__home__title),
-                onClick = { navController.navigate(Routes.Ext.Home) },
-            )
-        }
-
         PreferenceGroup(title = stringRes(R.string.backup_and_restore__title)) {
             Preference(
-                onClick = { navController.navigate(Routes.Settings.Backup) },
                 icon = Icons.Default.Archive,
                 title = stringRes(R.string.backup_and_restore__back_up__title),
                 summary = stringRes(R.string.backup_and_restore__back_up__summary),
+                onClick = { navController.navigate(Routes.Settings.Backup) },
             )
             Preference(
-                onClick = { navController.navigate(Routes.Settings.Restore) },
                 icon = Icons.Default.SettingsBackupRestore,
                 title = stringRes(R.string.backup_and_restore__restore__title),
                 summary = stringRes(R.string.backup_and_restore__restore__summary),
+                onClick = { navController.navigate(Routes.Settings.Restore) },
             )
+        }
+
+        PreferenceGroup(title = stringRes(R.string.physical_keyboard__title)) {
+            SwitchPreference(
+                prefs.physicalKeyboard.showOnScreenKeyboard,
+                icon = ImageVector.vectorResource(R.drawable.ic_keyboard_keys),
+                title = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__title),
+                summary = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__summary),
+            )
+            // Android's own page for an attached keyboard exists only while one is attached.
+            if (LocalConfiguration.current.keyboard != Configuration.KEYBOARD_NOKEYS) {
+                Preference(
+                    title = stringRes(R.string.physical_keyboard__system_settings__title),
+                    summary = stringRes(R.string.physical_keyboard__system_settings__summary),
+                    onClick = { context.startActivity(Intent(Settings.ACTION_HARD_KEYBOARD_SETTINGS)) },
+                )
+            }
         }
 
         PreferenceGroup(title = stringRes(R.string.settings__system__group_diagnostics)) {
@@ -191,8 +101,15 @@ fun OtherScreen() = FlorisScreen {
                 onClick = { navController.navigate(Routes.Settings.NlpDebug) },
             )
             Preference(
+                icon = Icons.Outlined.Description,
+                title = stringRes(R.string.settings__debug_log__title),
+                summary = stringRes(R.string.settings__debug_log__summary),
+                onClick = { navController.navigate(Routes.Devtools.ExportDebugLog) },
+            )
+            Preference(
                 icon = Icons.Default.Adb,
                 title = stringRes(R.string.devtools__title),
+                summary = stringRes(R.string.devtools__summary),
                 onClick = { navController.navigate(Routes.Devtools.Home) },
             )
         }
@@ -200,13 +117,30 @@ fun OtherScreen() = FlorisScreen {
         PreferenceGroup(title = stringRes(R.string.about__title)) {
             Preference(
                 icon = Icons.Outlined.Info,
-                title = stringRes(R.string.about__title),
-                onClick = { navController.navigate(Routes.Settings.About) },
+                title = stringRes(R.string.about__version__title),
+                summary = appVersion,
+                onClick = {
+                    clipboardManager.addNewPlaintext(appVersion)
+                    context.showShortToastSync(R.string.about__version_copied__title)
+                },
             )
             Preference(
-                icon = Icons.Default.Delete,
-                title = stringRes(R.string.settings__home__uninstall),
-                onClick = { context.launchAppSelfUninstall() },
+                icon = Icons.Default.Code,
+                title = stringRes(R.string.about__repository__title),
+                summary = stringRes(R.string.about__repository__summary),
+                onClick = { context.launchUrl(R.string.omniboard__repo_url) },
+            )
+            Preference(
+                icon = Icons.Outlined.Description,
+                title = stringRes(R.string.about__project_license__title),
+                summary = stringRes(R.string.about__project_license__summary, "license_name" to "Apache 2.0"),
+                onClick = { navController.navigate(Routes.Settings.ProjectLicense) },
+            )
+            Preference(
+                icon = Icons.Outlined.Description,
+                title = stringRes(R.string.about__third_party_licenses__title),
+                summary = stringRes(R.string.about__third_party_licenses__summary),
+                onClick = { navController.navigate(Routes.Settings.ThirdPartyLicenses) },
             )
         }
     }

@@ -16,6 +16,9 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import dev.patrickgold.florisboard.R
+import org.florisboard.lib.compose.stringRes
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +71,7 @@ fun BackdropGalleryDialog(
     options: List<BackdropOption>,
     selected: BackdropId,
     onSelect: (BackdropId) -> Unit,
+    onImport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val groups = options.groupBy { option ->
@@ -103,8 +107,16 @@ fun BackdropGalleryDialog(
                         }
                     }
                 }
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End).padding(8.dp)) {
-                    Text("Close")
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    TextButton(onClick = onImport) {
+                        Text(stringRes(R.string.pref__theme__backdrop__import))
+                    }
+                    TextButton(onClick = onDismiss) {
+                        Text("Close")
+                    }
                 }
             }
         }

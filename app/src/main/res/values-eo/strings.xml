@@ -108,17 +108,12 @@
     <string name="settings__preview_keyboard" comment="Hint for try your setup box">Provu vian agordaĵon</string>
     <string name="settings__help" comment="General label for help buttons in Settings">Helpo</string>
     <string name="settings__default" comment="General string which is used when a preference has the default value set">Defaŭlta</string>
-    <string name="settings__system_default" comment="General string which is used when a preference has the system default value set">Sistema defaŭlta</string>
     <string name="settings__home__title" comment="Title of the Home screen">Bonvenon al {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when FlorisBoard is not enabled in the system">FlorisBoard estas ne ebligita en la sistemo kaj sekve estos ne disponebla kiel enigmetodo en la elektilo. Klaku ĉi tie por solvi la problemon.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when FlorisBoard is not selected as the default keyboard">FlorisBoard ne estas elektita kiel la implicita enigmetodo. Klaku ĉi tie por solvi la problemon.</string>
     <string name="settings__localization__title" comment="Title of languages and Layout screen">Lingvoj &amp; Aranĝoj</string>
-    <string name="settings__localization__display_language_names_in__label" comment="Label of Display language names in preference">Montri lingvajn nomojn en</string>
-    <string name="settings__localization__display_keyboard_labels_in_subtype_language" comment="Label of Display keyboard labels in subtype language preference">Montri klavarajn etikedojn en la subspeca lingvo</string>
     <string name="settings__localization__group_subtypes__label" comment="Label of subtypes group">Subspecoj</string>
     <string name="settings__localization__subtype_add_title" comment="Title of subtype dialog when adding a new subtype">Aldoni subspecon</string>
-    <string name="settings__localization__language_pack_title" comment="Title of the language pack manager screen for managing installed and custom language packs">Mastrumi instalitajn lingvajn pakojn</string>
-    <string name="settings__localization__language_pack_summary" comment="Summary of preference item for adding a new language pack">Eksperimente: mastrumi etendaĵojn kio aldonas subtenon por specifaj lingvoj (ĉina formobazita enigo dume)</string>
     <string name="settings__localization__subtype_edit_title" comment="Title of subtype dialog when editing an existing subtype">Redakti subspecon</string>
     <string name="settings__localization__subtype_locale" comment="Label for locale dropdown in subtype dialog">Ĉefa lingvo</string>
     <string name="settings__localization__subtype_popup_mapping" comment="Label for popup mapping dropdown in subtype screen">Ŝprucsignojn aranĝo</string>
@@ -155,8 +150,6 @@
     <string name="pref__theme__sunset_time__label" comment="Label of the sunset time preference">Sunsubira horo</string>
     <string name="pref__theme__day" comment="Label of the day group (day means light theme)">Taga etoso</string>
     <string name="pref__theme__night" comment="Label of the night group (night means dark theme)">Nokta etoso</string>
-    <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">        Baza koloro (etosoj Material You)
-    </string>
     <string name="settings__theme_manager__title_manage" comment="Title of the theme manager screen for managing installed and custom themes">Administri instalitajn etosojn</string>
     <string name="pref__theme__source_assets" comment="Label for the theme source field">Rimedoj apon FlorisBoard</string>
     <string name="pref__theme__source_internal" comment="Label for the theme source field">Interna memoro</string>
@@ -238,15 +231,11 @@
     <string name="pref__input_feedback__any_feat_key_press__summary" comment="Preference summary">ekz. klavojn, butonojn, emoĝiajn langetojn</string>
     <string name="pref__input_feedback__any_feat_key_long_press__summary" comment="Preference summary">ekz. ŝprucmenuo</string>
     <string name="pref__input_feedback__any_feat_key_repeated_action__summary" comment="Preference summary">ekz. forigklavon</string>
-    <string name="pref__input_feedback__any_feat_gesture_swipe__summary" comment="Preference summary">ne efektivigita</string>
     <string name="settings__keyboard__title" comment="Title of Keyboard preferences screen">Klavaro</string>
     <string name="pref__keyboard__number_row__label" comment="Preference title">Nombra vico</string>
     <string name="pref__keyboard__number_row__summary" comment="Preference summary">Vidigi nombran vicon supre la signa aranĝo</string>
     <string name="pref__keyboard__hinted_number_row_mode__label" comment="Preference title">Indikata nombra vico</string>
     <string name="pref__keyboard__hinted_symbols_mode__label" comment="Preference title">Indikataj simboloj</string>
-    <string name="pref__keyboard__utility_key_enabled__label" comment="Preference title">Montri utilaĵan klavon</string>
-    <string name="pref__keyboard__utility_key_enabled__summary" comment="Preference summary">Montri agordeblan utilaĵan klavon apud la spacetklavo</string>
-    <string name="pref__keyboard__utility_key_action__label" comment="Preference title">Utilaĵan klavon ago</string>
     <string name="pref__keyboard__space_bar_mode__label" comment="Preference title">Spacetklavon etikedo</string>
     <string name="pref__keyboard__capitalization_behavior__label" comment="Preference title">Majuskliga kondukto</string>
     <string name="pref__keyboard__font_size_multiplier__label" comment="Preference title">Multobligo grandon de la tiparo</string>
@@ -266,10 +255,8 @@
     <string name="pref__smartbar__enabled__label" comment="Preference title">Ŝalti la LertaStrion</string>
     <string name="pref__smartbar__enabled__summary" comment="Preference summary">Vidota sur la klavaro</string>
     <string name="pref__smartbar__layout__label" comment="Preference title">Aranĝo</string>
-    <string name="pref__smartbar__group_layout_specific__label" comment="Preference group title">Aranĝo-specifaj opcioj</string>
     <string name="pref__smartbar__flip_toggles__label" comment="Preference title">Inversigi baskulajn butonojn</string>
     <string name="pref__smartbar__flip_toggles__summary" comment="Preference summary">Inversigi baskulojn de la aga vico</string>
-    <string name="pref__smartbar__shared_actions_auto_expand_collapse__label" comment="Preference title">Aŭtomate etendi/maletendi</string>
     <string name="pref__smartbar__shared_actions_auto_expand_collapse__summary" comment="Preference summary">Aŭtomate etendi/maletendi la kunan agan vicon laŭ nuna stato</string>
     <string name="pref__smartbar__extended_actions_placement__label" comment="Preference title">Pozicio de la aga vico</string>
     <!-- Typing strings -->
@@ -292,8 +279,6 @@
     <string name="pref__spelling__title" comment="Preference group title">Literumado</string>
     <string name="pref__spelling__active_spellchecker__summary_disabled">Malŝaltita en la tuta sistemo. Neniu ruĝa linio aperos sub malĝustaj vortoj en tekstaj kampoj. Tuŝu ĉi tie por ŝanĝi tion.</string>
     <string name="pref__spelling__language_mode__label" comment="Label of Language mode pref">Lingvoj</string>
-    <string name="pref__spelling__use_contacts__label" comment="Label of Use contact list pref">Uzi nomojn el kontaktoj</string>
-    <string name="pref__spelling__use_udm_entries__label" comment="Label of Use user dictionary entries pref">Uzi enigaĵojn de la uzula vortaro</string>
     <string name="settings__dictionary__title" comment="Title of the User dictionaries screen">Vortaroj uzanton</string>
     <string name="pref__dictionary__enable_system_user_dictionary__label" comment="Preference title">Ŝalti sisteman uzulan vortaron</string>
     <string name="pref__dictionary__enable_system_user_dictionary__summary" comment="Preference summary">Sugesti vortojn konservitajn en la sistema uzula vortaro</string>
@@ -334,7 +319,6 @@
     <string name="pref__glide__immediate_backspace_deletes_word__summary">Tuŝi la forigklavon tuj ŝovo forigas la tutan vorton</string>
     <string name="pref__gestures__general_title" comment="Preference group title">Ĝeneralaj gestoj</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Spacetklavaj gestoj</string>
-    <string name="pref__gestures__other_title" comment="Preference group title">Aliaj gestoj / Gestaj sojloj</string>
     <string name="pref__gestures__swipe_up__label" comment="Preference title">Ŝovumi supren</string>
     <string name="pref__gestures__swipe_down__label" comment="Preference title">Ŝovumi suben</string>
     <string name="pref__gestures__swipe_left__label" comment="Preference title">Ŝovumi maldekstren</string>
@@ -342,38 +326,24 @@
     <string name="pref__gestures__space_bar_swipe_up__label" comment="Preference title">Ŝovumado el spacetklavo supren</string>
     <string name="pref__gestures__space_bar_swipe_left__label" comment="Preference title">Ŝovumado el spacetklavo maldekstren</string>
     <string name="pref__gestures__space_bar_swipe_right__label" comment="Preference title">Ŝovumado el spacetklavo dekstren</string>
-    <string name="pref__gestures__space_bar_long_press__label" comment="Preference title">Longa spacetklavon tuŝo</string>
     <string name="pref__gestures__delete_key_swipe_left__label" comment="Preference title">Ŝovumado el forigklavo maldekstren</string>
     <string name="pref__gestures__delete_key_long_press__label" comment="Preference title">Longa forigklavon tuŝo</string>
     <string name="pref__gestures__swipe_velocity_threshold__label" comment="Preference title">Ŝovumadon rapidosojlo</string>
     <string name="pref__gestures__swipe_distance_threshold__label" comment="Preference title">Ŝovumadon distancosojlo</string>
     <string name="settings__other__title" comment="Title of Other settings">Aliaj</string>
     <string name="pref__other__settings_theme__label" comment="Label of Settings theme preference in Other">Agordojn etoso</string>
-    <string name="pref__other__settings_theme__auto_amoled" comment="Possible value of Settings theme preference in Other">Sistema defaŭlta (AMOLED)</string>
-    <string name="pref__other__settings_theme__light" comment="Possible value of Settings theme preference in Other">Hela</string>
-    <string name="pref__other__settings_theme__dark" comment="Possible value of Settings theme preference in Other">Malhela</string>
-    <string name="pref__other__settings_theme__amoled_dark" comment="Possible value of Settings theme preference in Other">AMOLED malhela</string>
     <string name="pref__other__settings_accent_color__label" comment="Label of accent color preference in Other">        Agordojn baza koloro
     </string>
-    <string name="pref__other__settings_language__label" comment="Label of Settings language preference in Other">Agordojn lingvo</string>
-    <string name="pref__other__show_app_icon__label" comment="Label of Show app icon preference in Other">Montri aplikaĵon ikonon en aplikaĵolanĉilo</string>
-    <string name="pref__other__show_app_icon__summary_atleast_q" comment="Summary of Show app icon preference in Other for Android 10+">Ĉiam ŝaltata en Android 10+ pro sistemaj restriktoj</string>
     <!-- About UI strings -->
     <string name="about__title" comment="Title of About activity">Pri</string>
-    <string name="about__app_icon_content_description" comment="Content description of app icon in About">Aplikaĵo bildeto de FlorisBoard</string>
     <string name="about__view_licenses" comment="Label of View licenses button in About">Malfermitkodaj permesiloj</string>
     <string name="about__view_privacy_policy" comment="Label of View privacy policy button in About">Privateca politiko</string>
     <string name="about__view_source_code" comment="Label of View source code button in About">Fontkodo</string>
     <string name="about__license__title" comment="Title of Open-source licenses dialog">Malfermitkodaj permesiloj</string>
     <string name="about__version__title" comment="Preference title">Versio</string>
     <string name="about__version_copied__title" comment="Title of the toast for copying the version string">Versio kopiita al tondujo</string>
-    <string name="about__version_copied__error" comment="Title of the error toast for copying the version string">Io misis: {error_message}</string>
-    <string name="about__changelog__title" comment="Preference title">Ŝanĝojn registro</string>
-    <string name="about__changelog__summary" comment="Preference summary">Kio estas nova</string>
     <string name="about__repository__title" comment="Preference title">Deponejo (GitHub)</string>
     <string name="about__repository__summary" comment="Preference summary">Fontkodo, diskutoj, problemoj kaj informoj</string>
-    <string name="about__privacy_policy__title" comment="Preference title">Privateca politiko</string>
-    <string name="about__privacy_policy__summary" comment="Preference summary">La privateca politiko de tiu ĉi projekto</string>
     <string name="about__project_license__title" comment="Preference title">Projekton permesilo</string>
     <string name="about__project_license__error_license_text_failed" comment="Error text for license text loading failure">Eraro: Fiaskis elŝuti la permesilan tekston.\n-&gt; Kaŭzo: {error_message}</string>
     <string name="about__third_party_licenses__title" comment="Preference title">Tria-partaj permesiloj</string>
@@ -483,17 +453,9 @@
     <string name="devtools__title" comment="Title of Devtools screen. Translators: treat this string as 'Developer tools' for translation, except a similar short term is available for your language.">Programiloj</string>
     <string name="devtools__enabled__label" comment="Label of Enable developer tools in Devtools">Aktivigi programilojn</string>
     <string name="devtools__enabled__summary" comment="Summary of Enable developer tools in Devtools">Iloj specife fasonitaj por sencimigo kaj problemsolvo</string>
-    <string name="devtools__group_android__title" comment="Title of Android group in Devtools">Androidon sistemaj iloj</string>
-    <string name="devtools__android_settings_global__title" comment="Title of Android settings (global) screen">Ĝeneralaj agordoj Androidon</string>
-    <string name="devtools__android_settings_secure__title" comment="Title of Android settings (secure) screen">Sekurecaj agordoj Androidon</string>
-    <string name="devtools__android_settings_system__title" comment="Title of Android settings (system) screen">Sistemaj agordoj Androidon</string>
-    <string name="devtools__android_locales__title" comment="Title of Android locales screen">Sistemaj lokaĵoj</string>
     <string name="devtools__debuglog__loading">Ŝargiĝante…</string>
     <!-- Extension strings -->
-    <string name="ext__home__title">Aldonaĵoj &amp; Etendaĵoj</string>
     <string name="ext__list__ext_theme">Etosaj etendaĵoj</string>
-    <string name="ext__list__ext_keyboard">Klavaraj etendaĵoj</string>
-    <string name="ext__list__ext_languagepack">Lingvaj pakaj etendaĵoj</string>
     <string name="ext__meta__authors">Aŭtoroj</string>
     <string name="ext__meta__components">Kunligataj komponentoj</string>
     <string name="ext__meta__components_theme">Kunligataj etosoj</string>
@@ -562,16 +524,8 @@
     <string name="ext__validation__enter_positive_number">Bonvolu enigi pozitivan nombron (&gt;=0)</string>
     <string name="ext__validation__enter_percent_size">Bonvolu enigi grandon je %</string>
     <string name="ext__validation__enter_number_between_0_100">Bonvolu enigi pozitivan nombron inter 0 kaj 100</string>
-    <string name="ext__update_box__internet_permission_hint">Tiu apo ne havas retpermeson, do instalitajn etendaĵojn ĝisdatigoj endas esti serĉataj mane.</string>
-    <string name="ext__update_box__search_for_updates">Serĉi ĝisdatigojn</string>
-    <string name="ext__addon_management_box__managing_placeholder">Administri la {extensions}</string>
-    <string name="ext__addon_management_box__addon_manager_info">Ĉiuj taskoj rilataj al importado, eksportado, kreado, personecigo, kaj forigo etendaĵojn povas esti mastrumata per la centralizita etendaĵa mastrumilo.</string>
-    <string name="ext__addon_management_box__go_to_page">Iri al {ext_home_title}</string>
-    <string name="ext__home__info">Vi povas elŝuti kaj instali etendaĵojn el la FlorisBoard Aldonaĵejo aŭ enporti iun ajn etendaĵan dosieron ke vi elŝutis el la interreto.</string>
-    <string name="ext__home__visit_store">Viziti Aldonaĵejon</string>
     <string name="ext__home__manage_extensions">Administri instalitajn etendaĵojn</string>
     <string name="ext__list__view_details">Vidi detalojn</string>
-    <string name="ext__check_updates__title">Serĉi ĝisdatigojn</string>
     <!-- Action strings -->
     <string name="action__add">Aldoni</string>
     <string name="action__apply">Apliki</string>
@@ -605,7 +559,6 @@
     <string name="error__details">Detaloj</string>
     <string name="error__invalid">Nevalida</string>
     <string name="error__snackbar_message">Io misis</string>
-    <string name="error__snackbar_message_template">Io misis: {error_message}</string>
     <!-- General strings -->
     <string name="general__example_given" comment="This string is used where an example will be inserted in the {example} block. When translating, use the abbreviation used in your language for 'example given'.">ekz. {example}</string>
     <string name="general__no_browser_app_found_for_url">Neniu retumila apo trovita por trakti URL {url}</string>

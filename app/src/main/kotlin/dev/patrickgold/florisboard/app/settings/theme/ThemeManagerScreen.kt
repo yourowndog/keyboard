@@ -16,6 +16,9 @@
 
 package dev.patrickgold.florisboard.app.settings.theme
 
+import dev.patrickgold.jetpref.datastore.ui.Preference
+import dev.patrickgold.florisboard.app.Routes
+import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.console.ConsolePanel
 
 import androidx.compose.foundation.layout.size
@@ -70,6 +73,7 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
     val extensionManager by context.extensionManager()
     val themeManager by context.themeManager()
     val scope = rememberCoroutineScope()
+    val navController = LocalNavController.current
 
     val indexedThemeExtensions by extensionManager.themes.observeAsNonNullState()
     val extGroupedThemes = remember(indexedThemeExtensions) {
@@ -113,7 +117,6 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
             FlorisOutlinedBox(
                 modifier = Modifier.defaultFlorisOutlinedBox(),
                 title = ext.meta.title,
-                subtitle = extensionId,
             ) {
                 for (config in configs) key(extensionId, config.id) {
                     JetPrefListItem(
@@ -144,5 +147,10 @@ fun ThemeManagerScreen(action: ThemeManagerScreenAction?) = FlorisScreen {
                 }
             }
         }
+        Preference(
+            title = stringRes(R.string.settings__theme_manager__files__title),
+            summary = stringRes(R.string.settings__theme_manager__files__summary),
+            onClick = { navController.navigate(Routes.Ext.List) },
+        )
     }
 }

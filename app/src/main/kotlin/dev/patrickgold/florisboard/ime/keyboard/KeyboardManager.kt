@@ -128,7 +128,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.florisboard.lib.android.AndroidKeyguardManager
-import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.android.showLongToastSync
 import org.florisboard.lib.android.showShortToastSync
 import org.florisboard.lib.android.systemService
@@ -1269,9 +1268,13 @@ class KeyboardManager(
      * Handles a [KeyCode.TOGGLE_AUTOCORRECT] event.
      */
     private fun handleToggleAutocorrect() {
+        val enabled = !prefs.correction.autoCorrect.get()
+        scope.launch { prefs.correction.autoCorrect.set(enabled) }
         lastToastReference.get()?.cancel()
         lastToastReference = WeakReference(
-            appContext.showLongToastSync("Autocorrect toggle is a placeholder and not yet implemented")
+            appContext.showLongToastSync(
+                if (enabled) R.string.autocorrect__toast_on else R.string.autocorrect__toast_off,
+            )
         )
     }
 

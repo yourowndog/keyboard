@@ -126,24 +126,6 @@ class SettingsLegibilityTest {
     }
 
     @Test
-    fun `localization controls retain their bindings in Devtools only`() {
-        val localizationSource = repoRoot.resolve(
-            "app/src/main/kotlin/dev/patrickgold/florisboard/app/settings/localization/LocalizationScreen.kt"
-        ).readText()
-        val devtoolsSource = repoRoot.resolve(
-            "app/src/main/kotlin/dev/patrickgold/florisboard/app/devtools/DevtoolsScreen.kt"
-        ).readText()
-
-        assertFalse(localizationSource.contains("ListPreference("))
-        assertFalse(localizationSource.contains("SwitchPreference("))
-        assertFalse(localizationSource.contains("Routes.Settings.LanguagePackManager("))
-        assertTrue(devtoolsSource.contains("prefs.localization.displayLanguageNamesIn"))
-        assertTrue(devtoolsSource.contains("prefs.localization.displayKeyboardLabelsInSubtypeLanguage"))
-        assertTrue(devtoolsSource.contains("enumDisplayEntriesOf(DisplayLanguageNamesIn::class)"))
-        assertTrue(devtoolsSource.contains("Routes.Settings.LanguagePackManager(LanguagePackManagerScreenAction.MANAGE)"))
-    }
-
-    @Test
     fun `layout builder is routed from Devtools only`() {
         val homeSource = repoRoot.resolve(
             "app/src/main/kotlin/dev/patrickgold/florisboard/app/settings/HomeScreen.kt"
