@@ -5,14 +5,16 @@ import dev.patrickgold.florisboard.ime.text.keyboard.hull.HullGeometry.WIDTH
 
 /**
  * Where the keys of the command deck ([dev.patrickgold.florisboard.ime.keyboard.BoardShape.DECK]) sit. All numbers were
- * measured in the picture Sam sent on 2026-12-31, on the sheet of [HullGeometry]: with the size settings as they are
- * delivered the board is that picture.
+ * measured in the picture Sam sent on 2026-12-31, on the sheet of [HullGeometry]. Only the rows of letters are not as in
+ * the picture: since 2027-01-02 the plates are half as high, which made the letters larger and the board shorter.
  *
  * A letter is a face with a plate over it. The plate shows what holding the letter types; both together are one key.
  */
 internal object DeckGeometry {
+    /** A row of letters, 77.1 in the picture, for a row of [HullSizes] of 1. */
+    const val LETTER = 68f / HullSizes.LETTER
+
     /** A row of the picture, for a row of [HullSizes] of 1. */
-    const val LETTER = 77.1f / HullSizes.LETTER
     const val SPACE = 52.2f / HullSizes.SPACE
     const val DOCK = 44.1f / HullSizes.DOCK
 
@@ -26,11 +28,14 @@ internal object DeckGeometry {
     private const val LETTER_SEAM = 0.4f
     private const val SPACE_SEAM = 1.7f
 
-    /** Share of a letter's tile that its plate takes, without the seam between them. */
-    private const val PLATE = 0.382f
+    /** Share of a letter's tile that its plate takes, without the seam between them. In the picture it was 0.382. */
+    private const val PLATE = 0.228f
+
+    /** The seam between a plate and its letter, as a share of the one between two rows: the two are one key. */
+    private const val PLATE_SEAM = 0.6f
 
     /** How far, as a share of the plate, a tap may come down on the plate below a letter and still mean that letter. */
-    const val REACH = 0.3f
+    const val REACH = 0.5f
 
     private const val SIDE = 71.25f
 
@@ -72,7 +77,7 @@ internal object DeckGeometry {
     fun tileBottom(sheet: HullSheet, r: Int) = sheet.letterRow(r) + sheet.letter - (sheet.sizes.seamDown - 2.5f) / 2 - 2.5f
     fun plateBottom(sheet: HullSheet, r: Int) = tileTop(sheet, r).let { it + (tileBottom(sheet, r) - it - seam(sheet)) * PLATE }
     fun faceTop(sheet: HullSheet, r: Int) = plateBottom(sheet, r) + seam(sheet)
-    private fun seam(sheet: HullSheet) = sheet.sizes.seamDown + 0.3f
+    private fun seam(sheet: HullSheet) = sheet.sizes.seamDown * PLATE_SEAM + 0.3f
 
     private fun letterRow(sheet: HullSheet, r: Int, isPad: Boolean, hasPlates: Boolean, widthOf: (Int) -> Float): List<HullSpot> {
         val ends = r == 2

@@ -234,7 +234,8 @@ internal class DeckArt(
             if (!cap.key.isVisible) continue
             val isFirst = cap.row < 2 && cap.index == 0
             val isLast = cap.row < 2 && cap.index == rows[cap.row].lastIndex
-            val (l, r) = (if (isFirst) 5.5f else 0f) to (if (isLast) 5.5f else 0f)
+            val round = min(5.5f, b.height / 4)
+            val (l, r) = (if (isFirst) round else 0f) to (if (isLast) round else 0f)
             fill(paths.svg(roundBox(b.left, b.top, b.right, b.bottom, l, r, r, l)), DeckPaint.PLATE)
         }
         val cells = caps.filter { it.id in DeckGeometry.CLUSTER.flatten() }
@@ -506,13 +507,18 @@ internal class DeckArt(
         when {
             cap.row >= 4 -> dockSign(label, x, y, fit, ink)
             cap.row == 3 -> mark(label, x, y, fit, ink)
-            isLetters -> text(x, y + 7.2f * fit, 22.5f * fit, label, ink, Anchor.MIDDLE, maxWidth = b.width - 4)
+            isLetters -> {
+                // On a taller cap the letter grows along, as far as the width allows.
+                val k = if (fit < 1f) fit else (b.height / LETTER_FACE).coerceIn(1f, 1.3f)
+                text(x, y + 7.2f * k, 22.5f * k, label, ink, Anchor.MIDDLE, maxWidth = b.width - 4)
+            }
             else -> text(x, y + (if (isDark) 7.2f else 9f) * fit, (if (isDark) 22.5f else 28f) * fit, label, ink, Anchor.MIDDLE)
         }
         val plate = plateOf(cap) ?: return
         // Ctrl is latched: the plate says what the chord does, and the rest go blank.
         val hint = if (now.isCtrl) CtrlReveal.plateLabel(cap.key.computedData.code) ?: return else cap.key.hintedLabel ?: return
-        val k = min(1f, plate.height / 27.2f)
+        // The plate is as high as the sign needs, so the sign fills it.
+        val k = min(1f, plate.height / 17.4f)
         val base = (plate.top + plate.bottom) / 2 + 5.4f * k
         if (now.isCtrl) text(plate.centerX, base - 0.8f, 12f * k, hint, DeckPaint.CYAN, Anchor.MIDDLE, maxWidth = plate.width - 6)
         else text(plate.right - 4.6f, base, 14.6f * k, hint, DeckPaint.SIGN, Anchor.END)

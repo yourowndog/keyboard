@@ -34,14 +34,17 @@ decides: 87% at a height of 100, 98% at 120; the one row at 100 has 70%. All sha
 
 Sam sent a picture on 2026-12-31 with "recreate this exactly images and all for the buttons". That picture is the design:
 it decides places, sizes, colours, signs and drawings, and it wins over the drawing rules below. It has key caps and it has
-Up and Down. Don't tidy it up; compare a change with the picture.
+Up and Down. Don't tidy it up; compare a change with the picture. One thing differs on Sam's word: the letter rows (slim plates, below).
 
-- **Places** (`DeckGeometry`) were measured in the picture, on the same sheet 475 units wide. The board equals the picture on
-  Sam's phone with: height 100, letter rows 100%, bottom rows 75%, space row not independent, inset and all gaps 0, key
+- **Places** (`DeckGeometry`) were measured in the picture, on the same sheet 475 units wide. Apart from the letter rows, the board equals the picture on
+  Sam's phone with: height 69, letter rows 100%, bottom rows 75%, space row not independent, inset and all gaps 0, key
   spacing 2 dp. Those are not the defaults: after using it Sam asked for the sizes they had set by then (2027-01-02) as the new zero point:
   height 75, bottom rows 50%, space row 65% by itself, key spacing 3.5 dp.
+- **Slim plates** (2027-01-02): Sam found the board too tall and the letters too small. In the picture the plates took a third of every
+  letter row, and of 488 recorded taps on letters only 4% came down on one. Now a plate is 14 units high instead of 26 and a row 68
+  instead of 77, which at the delivered sizes makes the letters 11% taller and the board 7% shorter. Sam chose this over the signs in the corners of the keys.
 - **A letter is a face with a plate over it**, one key together. The plate shows what a hold types (`HullHints.Deck`). Taps that come
-  down on the upper 30% of the next row's plate still count for the letter above it (`REACH`), because thumbs land low.
+  down on the upper half of the next row's plate still count for the letter above it (`REACH`), because thumbs land low.
 - **Holds:** the plate's sign. On the top row, sliding inwards takes the digit, and with Shift the plates turn to digits. The full stop has `?` and `!`,
   the dash `~` and `_`, the comma `;`. With Ctrl latched the plates name the chords.
 - **Colours** (`DeckPaint`) are the picture's, whatever look is chosen; looks have no swatches here. A key skin is worn over the caps.
