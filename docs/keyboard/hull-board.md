@@ -75,6 +75,12 @@ Everything is in `ime/text/keyboard/hull/`.
 Layout files: `qwerty_wide_mod_{deck,two,hull,joystick,band}` for the letters, and for the two symbol pages `western_wide_hull`
 with `western_wide_mod_{deck,two,hull,joystick,band}`. `BoardShapeLayouts` swaps them in.
 
+## Writing the smart bar
+
+A `for` loop that is a branch of an `if` or `when` in a composable needs braces of its own. Two bare ones in one chain made the Compose
+compiler mix up what they remember, and the keyboard crashed whenever the bar went from selected text to the quick menu (2026-12-31).
+`ComposableLoopTest` fails on them.
+
 ## Drawing rules
 
 - **Curves only on the inside.** An IME window cannot be see-through in every app, so a rounded outer

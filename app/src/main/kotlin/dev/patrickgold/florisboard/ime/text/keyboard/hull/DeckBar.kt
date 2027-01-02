@@ -145,11 +145,14 @@ internal fun DeckBar(
             )
             Row(Modifier.weight(DeckBarSheet.VOICE_START - DeckBarSheet.EMOJI_END).fillMaxHeight()) {
                 when {
-                    cells != null -> for (cell in cells) {
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().semantics { selected = cell.isOn }
-                                .hullButton(cell.spoken, press(cell.spoken), onHold = { false }, onTap = { if (cell.isEnabled) cell.onTap() }),
-                        )
+                    // The braces around the loop matter: see ComposableLoopTest.
+                    cells != null -> {
+                        for (cell in cells) {
+                            Box(
+                                Modifier.weight(1f).fillMaxHeight().semantics { selected = cell.isOn }
+                                    .hullButton(cell.spoken, press(cell.spoken), onHold = { false }, onTap = { if (cell.isEnabled) cell.onTap() }),
+                            )
+                        }
                     }
                     suggestions != null -> slots.forEachIndexed { i, candidate ->
                         if (candidate == null) Spacer(Modifier.weight(1f)) else Box(
