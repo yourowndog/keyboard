@@ -38,7 +38,8 @@ Up and Down. Don't tidy it up; compare a change with the picture.
 
 - **Places** (`DeckGeometry`) were measured in the picture, on the same sheet 475 units wide. The board equals the picture on
   Sam's phone with: height 100, letter rows 100%, bottom rows 75%, space row not independent, inset and all gaps 0, key
-  spacing 2 dp. These are not migrated: other values change the rows as they do on every shape.
+  spacing 2 dp. Those are not the defaults: after using it Sam asked for the sizes they had set by then (2027-01-02) as the new zero point:
+  height 75, bottom rows 50%, space row 65% by itself, key spacing 3.5 dp.
 - **A letter is a face with a plate over it**, one key together. The plate shows what a hold types (`HullHints.Deck`). Taps that come
   down on the upper 30% of the next row's plate still count for the letter above it (`REACH`), because thumbs land low.
 - **Holds:** the plate's sign. On the top row, sliding inwards takes the digit, and with Shift the plates turn to digits. The full stop has `?` and `!`,
@@ -108,6 +109,10 @@ The size settings are sizes on that sheet (`HullSizes.of`):
 | Key spacing | the seams between caps. Letters have no caps: there it narrows what lights up |
 | Key widths | letters or dock drawn together towards the middle; the outer keys keep the rest as touch area |
 | A key's own size | its width in its row, the neighbours make room; and its height and offset (`applyCustomizations`) |
+
+The sliders show the distance from the default, which reads 0, and can go both ways from it: height 30 to 150 (default 75), letter
+rows 40 to 160 (100), bottom rows 20 to 120 (50), space row 20 to 150 (65). The other shapes stop at 60 for the letters and 40 for the rows below. The limits of `HullSizes` are where they end, so no step does
+nothing. Widths end at 100%, which is the whole board.
 
 Every size has a limit below which a sign would not fit, so no setting can break the board (`HullTest` runs all shapes at the
 smallest and the largest).

@@ -83,6 +83,9 @@ class HullTest {
                 SAMS.copy(alphaRowHeightPercent = 10, utilityRowHeightPercent = 10, primaryActionRowHeightPercent = 10, alphaKeyWidthPercent = 10, utilityKeyWidthPercent = 10),
                 1440.0,
             ),
+            "smallest deck" to HullSizes.of(
+                SAMS.copy(alphaRowHeightPercent = 10, utilityRowHeightPercent = 10, primaryActionRowHeightPercent = 10), 1440.0, isDeck = true,
+            ),
             "largest" to HullSizes.of(
                 SAMS.copy(
                     alphaRowHeightPercent = 300, utilityRowHeightPercent = 300, primaryActionRowHeightPercent = 300, alphaKeyWidthPercent = 300,
@@ -95,6 +98,7 @@ class HullTest {
 
         fun forEveryBoard(check: (name: String, page: List<List<Int>>, plan: HullPlan) -> Unit) {
             for ((shape, pages) in SHAPES) for ((name, page) in pages) for ((size, sizes) in SIZES) {
+                if (shape != "deck" && size == "smallest deck") continue
                 val what = "$shape, $name, $size"
                 check(what, page, assertNotNull(HullGeometry.place(page, sizes), what))
             }
@@ -168,6 +172,16 @@ class HullTest {
         val wide = HullGeometry.place(page, HullSizes.of(SAMS, 1440.0)) { row, index -> if (row == 5 && index == 1) 1.5f else 1f }!!.spots[5]
         assertTrue(wide[1].touch.width > spots { this }[5][1].touch.width + 10)
         assertEquals(HullGeometry.WIDTH, wide.last().touch.right, 0.01f)
+    }
+
+    @Test
+    fun `every step of the height sliders does something, down to the lowest`() {
+        val page = DECK.getValue("letters")
+        fun sheet(change: GeometryPreferences.() -> GeometryPreferences) = HullGeometry.place(page, HullSizes.of(SAMS.change(), 1440.0, isDeck = true))!!.sheet
+        fun rises(steps: IntProgression, size: (Int) -> Float) = steps.map(size).zipWithNext().forEach { (low, high) -> assertTrue(high > low) }
+        rises(40..160 step 5) { sheet { copy(alphaRowHeightPercent = it) }.letter }
+        rises(20..120 step 5) { sheet { copy(utilityRowHeightPercent = it) }.docks[0].run { endInclusive - start } }
+        rises(20..150 step 5) { sheet { copy(primaryActionRowHeightPercent = it) }.run { spaceBottom - spaceTop } }
     }
 
     @Test

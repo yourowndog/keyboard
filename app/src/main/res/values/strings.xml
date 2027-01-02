@@ -493,6 +493,7 @@
     <string name="pref__keyboard__one_handed_mode_scale_factor__label" comment="Preference title">One-handed width</string>
     <string name="pref__keyboard__landscape_input_ui_mode__label" comment="Preference value">Full-screen typing in landscape</string>
     <string name="pref__keyboard__height_factor__label" comment="Preference title">Keyboard height</string>
+    <string name="pref__keyboard__height_factor_landscape__label">Keyboard height, landscape</string>
     <string name="pref__keyboard__key_spacing__label" comment="Preference title">Key spacing</string>
     <string name="pref__keyboard__alpha_key_width__label" comment="Preference title">Letter key width</string>
     <string name="pref__keyboard__mod_key_width__label" comment="Preference title">Bottom row key width</string>
