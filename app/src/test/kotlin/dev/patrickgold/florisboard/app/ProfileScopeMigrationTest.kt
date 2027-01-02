@@ -275,6 +275,16 @@ class ProfileScopeMigrationTest {
     }
 
     @Test
+    fun `a coding key width above the full board goes back to 100`() {
+        for (key in listOf("alpha_key_width", "mod_key_width")) {
+            val coding = "keyboard__${KeyboardProfile.CODING.id}__$key"
+            assertEquals(PreferenceMigrationEntry.Action.RESET, migrate(coding, "140").action)
+            assertEquals("90", migrate(coding, "90").rawValue)
+            assertEquals("140", migrate("keyboard__${KeyboardProfile.TEXT.id}__$key", "140").rawValue)
+        }
+    }
+
+    @Test
     fun `already scoped text keys are never rewritten`() {
         for (suffix in STAGE_04_PROFILE_SCOPED_KEYS.keys.map { it.removePrefix("keyboard__") }) {
             val key = "keyboard__${KeyboardProfile.TEXT.id}__$suffix"

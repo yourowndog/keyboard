@@ -81,9 +81,9 @@ internal data class HullSizes(
             )
         }
 
-        /** Below these a key can't hold its sign, whatever the settings say. */
-        private const val LEAST_LETTER = 45f
-        private const val LEAST_ROW = 28f
+        /** The lowest rows the sliders reach (40% for the letters, 20% for the rest). Below these a key can't hold its sign. */
+        private const val LEAST_LETTER = 30f
+        private const val LEAST_ROW = 14f
         private const val MOST_ROW = 160f
         private const val MOST_GAP = 60f
         private const val MOST_SEAM = 12f

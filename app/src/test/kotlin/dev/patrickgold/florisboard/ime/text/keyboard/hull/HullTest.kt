@@ -171,6 +171,16 @@ class HullTest {
     }
 
     @Test
+    fun `every step of the height sliders does something, down to the lowest`() {
+        val page = DECK.getValue("letters")
+        fun sheet(change: GeometryPreferences.() -> GeometryPreferences) = HullGeometry.place(page, HullSizes.of(SAMS.change(), 1440.0))!!.sheet
+        fun rises(steps: IntProgression, size: (Int) -> Float) = steps.map(size).zipWithNext().forEach { (low, high) -> assertTrue(high > low) }
+        rises(40..160 step 5) { sheet { copy(alphaRowHeightPercent = it) }.letter }
+        rises(20..120 step 5) { sheet { copy(utilityRowHeightPercent = it) }.docks[0].run { endInclusive - start } }
+        rises(20..150 step 5) { sheet { copy(primaryActionRowHeightPercent = it) }.run { spaceBottom - spaceTop } }
+    }
+
+    @Test
     fun `two rows put every sign where Sam's thumbs knew it`() {
         for (isTerminal in listOf(false, true)) {
             val page = TWO_ROWS.getValue(if (isTerminal) "letters in a terminal" else "letters")

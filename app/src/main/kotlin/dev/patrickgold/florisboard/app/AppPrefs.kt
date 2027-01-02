@@ -586,7 +586,8 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
              * The Text profile is the LCARS Jefferies mockup's board, so its geometry defaults are the
              * reference's proportions measured with `tools/visual/measure.py`: keys about 1.74 times
              * as tall as they are wide and a black band between rows about 0.41 of the column pitch.
-             * Coding keeps the stock defaults. Only defaults differ; a value the user sets wins.
+             * Coding's are the sizes Sam had set on 2027-01-02 and asked to have as the new zero point; the
+             * sliders count from them. Only defaults differ; a value the user sets wins.
              */
             private val isText = profileId == KeyboardProfile.TEXT.id
             /**
@@ -610,7 +611,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             )
             val heightFactorPortrait = int(
                 key = "keyboard__${profileId}__height_factor_portrait",
-                default = if (isText) 100 else 80,
+                default = if (isText) 100 else 75,
             )
             val heightFactorLandscape = int(
                 key = "keyboard__${profileId}__height_factor_landscape",
@@ -626,15 +627,15 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             )
             val keySpacingVertical = float(
                 key = "keyboard__${profileId}__key_spacing_vertical",
-                default = if (isText) 16.5f else 2.0f,
+                default = if (isText) 16.5f else 3.5f,
             )
             val keySpacingHorizontal = float(
                 key = "keyboard__${profileId}__key_spacing_horizontal",
-                default = if (isText) 5.0f else 2.0f,
+                default = if (isText) 5.0f else 3.5f,
             )
             val bottomRowHeightFactor = int(
                 key = "keyboard__${profileId}__bottom_row_height_factor",
-                default = 75,
+                default = if (isText) 75 else 50,
             )
             val alphaRowHeightFactor = int(
                 key = "keyboard__${profileId}__alpha_row_height_factor",
@@ -650,11 +651,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             )
             val primaryActionRowHeightIndependent = boolean(
                 key = "keyboard__${profileId}__primary_action_row_height_independent",
-                default = false,
+                default = !isText,
             )
             val primaryActionRowHeightFactor = int(
                 key = "keyboard__${profileId}__primary_action_row_height_factor",
-                default = 100,
+                default = if (isText) 100 else 65,
             )
             val primaryActionRowInsetHorizontal = int(
                 key = "keyboard__${profileId}__primary_action_row_inset_horizontal",
@@ -1180,6 +1181,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             "keyboard__${KeyboardProfile.CODING.id}__number_row",
             "keyboard__${KeyboardProfile.TEXT.id}__number_row" -> {
                 entry.reset()
+            }
+
+            // The Coding board fills its width at 100%, and its sliders end there. What was set above that
+            // never showed, and would leave a slider that does nothing for its first steps down.
+            "keyboard__${KeyboardProfile.CODING.id}__alpha_key_width",
+            "keyboard__${KeyboardProfile.CODING.id}__mod_key_width" -> {
+                if ((entry.rawValue.toIntOrNull() ?: 0) > 100) entry.reset() else entry.keepAsIs()
             }
 
             // The hull became the default board on 2026-12-22. A shape chosen before that is dropped
