@@ -507,7 +507,11 @@ internal class DeckArt(
         when {
             cap.row >= 4 -> dockSign(label, x, y, fit, ink)
             cap.row == 3 -> mark(label, x, y, fit, ink)
-            isLetters -> text(x, y + 7.2f * fit, 22.5f * fit, label, ink, Anchor.MIDDLE, maxWidth = b.width - 4)
+            isLetters -> {
+                // On a taller cap the letter grows along, as far as the width allows.
+                val k = if (fit < 1f) fit else (b.height / LETTER_FACE).coerceIn(1f, 1.3f)
+                text(x, y + 7.2f * k, 22.5f * k, label, ink, Anchor.MIDDLE, maxWidth = b.width - 4)
+            }
             else -> text(x, y + (if (isDark) 7.2f else 9f) * fit, (if (isDark) 22.5f else 28f) * fit, label, ink, Anchor.MIDDLE)
         }
         val plate = plateOf(cap) ?: return
