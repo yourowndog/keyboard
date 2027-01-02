@@ -111,7 +111,7 @@ The size settings are sizes on that sheet (`HullSizes.of`):
 | A key's own size | its width in its row, the neighbours make room; and its height and offset (`applyCustomizations`) |
 
 The sliders show the distance from the default, which reads 0, and can go both ways from it: height 30 to 150 (default 75), letter
-rows 40 to 160 (100), bottom rows 20 to 120 (50), space row 20 to 150 (65). The limits of `HullSizes` are where they end, so no step does
+rows 40 to 160 (100), bottom rows 20 to 120 (50), space row 20 to 150 (65). The other shapes stop at 60 for the letters and 40 for the rows below. The limits of `HullSizes` are where they end, so no step does
 nothing. Widths end at 100%, which is the whole board.
 
 Every size has a limit below which a sign would not fit, so no setting can break the board (`HullTest` runs all shapes at the

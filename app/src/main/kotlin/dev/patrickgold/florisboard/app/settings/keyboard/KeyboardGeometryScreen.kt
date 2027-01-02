@@ -51,6 +51,9 @@ fun KeyboardGeometryScreen() = FlorisScreen {
         val profile = prefs.keyboard.profile(activeProfile)
         // The Coding board fills its width at 100%.
         val isCoding = activeProfile == KeyboardProfile.CODING
+        // The sliders end where the board does, so that no step does nothing (see HullSizes).
+        val boardShape by prefs.keyboard.boardShape.observeAsState()
+        val goesLow = !isCoding || boardShape == BoardShape.DECK
 
         ProfilePreference()
 
@@ -93,7 +96,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 pref = profile.alphaRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__alpha_row_height__label),
                 valueLabel = { percentFrom(profile.alphaRowHeightFactor, it) },
-                min = 40,
+                min = if (goesLow) 40 else 60,
                 max = 160,
                 stepIncrement = 5,
             )
@@ -124,7 +127,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 pref = profile.numberRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__number_row_height__label),
                 valueLabel = { percentFrom(profile.numberRowHeightFactor, it) },
-                min = 20,
+                min = if (goesLow) 20 else 40,
                 max = 150,
                 stepIncrement = 5,
                 visibleIf = { profile.numberRowHeightIndependent.isTrue() },
@@ -141,7 +144,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 pref = profile.primaryActionRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__primary_action_row_height__label),
                 valueLabel = { percentFrom(profile.primaryActionRowHeightFactor, it) },
-                min = 20,
+                min = if (goesLow) 20 else 40,
                 max = 150,
                 stepIncrement = 5,
                 visibleIf = { profile.primaryActionRowHeightIndependent.isTrue() },
@@ -194,7 +197,7 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 pref = profile.bottomRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__bottom_row_height__label),
                 valueLabel = { percentFrom(profile.bottomRowHeightFactor, it) },
-                min = 20,
+                min = if (goesLow) 20 else 40,
                 max = 120,
                 stepIncrement = 5,
             )

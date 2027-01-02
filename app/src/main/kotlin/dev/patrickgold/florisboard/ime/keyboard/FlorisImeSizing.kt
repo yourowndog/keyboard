@@ -106,7 +106,7 @@ object FlorisImeSizing {
         }
         // The hull places its own keys, by the same settings, on a sheet that is measured in smart bars.
         val hullHeight = remember(keyboard, geometryPrefs, configuration.screenWidthDp) {
-            keyboard?.let { HullGeometry.planOf(it, isTerminal = false, HullSizes.of(geometryPrefs, configuration.screenWidthDp.toDouble(), HullGeometry.barPerRow(it))) }
+            keyboard?.let { HullGeometry.planOf(it, isTerminal = false, HullSizes.of(geometryPrefs, configuration.screenWidthDp.toDouble(), HullGeometry.isDeck(it))) }
                 ?.sheet?.keysPerBar
         }
         if (hullHeight != null) return smartbarHeight * hullHeight
