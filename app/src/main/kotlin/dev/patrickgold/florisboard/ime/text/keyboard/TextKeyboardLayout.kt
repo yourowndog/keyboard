@@ -369,7 +369,7 @@ fun TextKeyboardLayout(
             }
             // The hull places its own keys inside the height the frame chose, by the same settings.
             val hull = HullGeometry.planOf(
-                keyboard, isTerminal, HullSizes.of(geometryPrefs, keyboardWidth.toDouble(), HullGeometry.barPerRow(keyboard)),
+                keyboard, isTerminal, HullSizes.of(geometryPrefs, keyboardWidth.toDouble(), HullGeometry.isDeck(keyboard)),
                 widthOf = { row, index -> TextKeyboardGeometryBridge.widthMultiplier(keyboard, geometryOverrides, row, index) },
             )
             if (geometry != null) {

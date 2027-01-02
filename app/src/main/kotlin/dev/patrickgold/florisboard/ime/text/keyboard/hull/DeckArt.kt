@@ -121,6 +121,11 @@ internal class DeckArt(
         const val LETTER_FACE = 44.1f
         const val STROKE = 1.8f
 
+        /** The size of a sign on a cap of [height]. It shrinks with the cap, but from two thirds on only once it would touch the edges. */
+        fun fitOf(height: Float, full: Float = LETTER_FACE, tight: Float = 22f) =
+            min(1f, maxOf(height / full, min(TWO_THIRDS, height / tight * TWO_THIRDS)))
+        const val TWO_THIRDS = 0.66f
+
         /** The space bar's grille: how many columns it has at full width, and how many are lit at rest. */
         const val COLUMNS = 29
         const val AT_REST = 18
@@ -270,7 +275,7 @@ internal class DeckArt(
         val b = cap.spot.visible
         val x = b.centerX
         val y = (b.top + b.bottom) / 2
-        val fit = min(1f, b.height / LETTER_FACE)
+        val fit = fitOf(b.height)
         fun word(word: String, at: Float = x, size: Float = 15.2f) = text(at, y + 5.2f * fit, size * fit, word, DeckPaint.INK, Anchor.MIDDLE)
         fun around(data: String) = paths.around(data, x, y, fit)
         when (cap.id) {
@@ -305,7 +310,7 @@ internal class DeckArt(
 
     private fun HullPen.arrow(cap: HullCap, isPressed: Boolean) {
         val (t, e) = pit(isLower = cap.row == 5)
-        val k = min(1f, (e - t) / 36.2f)
+        val k = fitOf(e - t, full = 36.2f, tight = 16f)
         fun at(data: String) = paths.around(data, cap.spot.visible.centerX, (t + e) / 2, k)
         val color = if (isPressed) Color.White else DeckPaint.SIGN
         when (cap.id) {
@@ -497,7 +502,7 @@ internal class DeckArt(
         val label = cap.key.label.orEmpty()
         val x = b.centerX
         val y = (b.top + b.bottom) / 2
-        val fit = min(1f, b.height / LETTER_FACE)
+        val fit = fitOf(b.height)
         when {
             cap.row >= 4 -> dockSign(label, x, y, fit, ink)
             cap.row == 3 -> mark(label, x, y, fit, ink)

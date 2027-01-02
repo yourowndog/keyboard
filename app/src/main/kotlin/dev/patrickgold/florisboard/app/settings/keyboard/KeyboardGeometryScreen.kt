@@ -26,6 +26,7 @@ import dev.patrickgold.florisboard.ime.keyboard.BoardShape
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardProfile
 import dev.patrickgold.florisboard.ime.onehanded.OneHandedMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.jetpref.datastore.model.PreferenceData
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
@@ -48,18 +49,28 @@ fun KeyboardGeometryScreen() = FlorisScreen {
         val activeProfileId by prefs.keyboard.activeProfileId.observeAsState()
         val activeProfile = KeyboardProfile.fromId(activeProfileId)
         val profile = prefs.keyboard.profile(activeProfile)
+        // The Coding board fills its width at 100%.
+        val isCoding = activeProfile == KeyboardProfile.CODING
+        // The sliders end where the board does, so that no step does nothing (see HullSizes).
+        val boardShape by prefs.keyboard.boardShape.observeAsState()
+        val goesLow = !isCoding || boardShape == BoardShape.DECK
 
         ProfilePreference()
 
         PreferenceGroup(title = stringRes(R.string.pref__keyboard__group_overall_size__label)) {
             DialogSliderPreference(
-                primaryPref = profile.heightFactorPortrait,
-                secondaryPref = profile.heightFactorLandscape,
+                pref = profile.heightFactorPortrait,
                 title = stringRes(R.string.pref__keyboard__height_factor__label),
-                primaryLabel = stringRes(R.string.screen_orientation__portrait),
-                secondaryLabel = stringRes(R.string.screen_orientation__landscape),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 50,
+                valueLabel = { percentFrom(profile.heightFactorPortrait, it) },
+                min = 30,
+                max = 150,
+                stepIncrement = 5,
+            )
+            DialogSliderPreference(
+                pref = profile.heightFactorLandscape,
+                title = stringRes(R.string.pref__keyboard__height_factor_landscape__label),
+                valueLabel = { percentFrom(profile.heightFactorLandscape, it) },
+                min = 30,
                 max = 150,
                 stepIncrement = 5,
             )
@@ -69,7 +80,11 @@ fun KeyboardGeometryScreen() = FlorisScreen {
                 title = stringRes(R.string.pref__keyboard__key_spacing__label),
                 primaryLabel = stringRes(R.string.screen_orientation__vertical),
                 secondaryLabel = stringRes(R.string.screen_orientation__horizontal),
-                valueLabel = { stringRes(R.string.unit__display_pixel__symbol, "v" to it) },
+                valueLabel = { value ->
+                    // Two sliders share this label, so it can only count from a default that both have.
+                    val zero = profile.keySpacingVertical.default.takeIf { it == profile.keySpacingHorizontal.default }
+                    stringRes(R.string.unit__display_pixel__symbol, "v" to if (zero == null) value else signed(value - zero))
+                },
                 min = 0.0f,
                 max = 10.0f,
                 stepIncrement = 0.5f,
@@ -80,17 +95,17 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             DialogSliderPreference(
                 pref = profile.alphaRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__alpha_row_height__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 50,
-                max = 150,
+                valueLabel = { percentFrom(profile.alphaRowHeightFactor, it) },
+                min = if (goesLow) 40 else 60,
+                max = 160,
                 stepIncrement = 5,
             )
             DialogSliderPreference(
                 pref = profile.alphaKeyWidth,
                 title = stringRes(R.string.pref__keyboard__alpha_key_width__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 80,
-                max = 140,
+                valueLabel = { percentFrom(profile.alphaKeyWidth, it) },
+                min = if (isCoding) 60 else 80,
+                max = if (isCoding) 100 else 140,
                 stepIncrement = 5,
             )
         }
@@ -111,8 +126,8 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             DialogSliderPreference(
                 pref = profile.numberRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__number_row_height__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 50,
+                valueLabel = { percentFrom(profile.numberRowHeightFactor, it) },
+                min = if (goesLow) 20 else 40,
                 max = 150,
                 stepIncrement = 5,
                 visibleIf = { profile.numberRowHeightIndependent.isTrue() },
@@ -128,8 +143,8 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             DialogSliderPreference(
                 pref = profile.primaryActionRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__primary_action_row_height__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 50,
+                valueLabel = { percentFrom(profile.primaryActionRowHeightFactor, it) },
+                min = if (goesLow) 20 else 40,
                 max = 150,
                 stepIncrement = 5,
                 visibleIf = { profile.primaryActionRowHeightIndependent.isTrue() },
@@ -181,17 +196,17 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             DialogSliderPreference(
                 pref = profile.bottomRowHeightFactor,
                 title = stringRes(R.string.pref__keyboard__bottom_row_height__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 50,
-                max = 100,
+                valueLabel = { percentFrom(profile.bottomRowHeightFactor, it) },
+                min = if (goesLow) 20 else 40,
+                max = 120,
                 stepIncrement = 5,
             )
             DialogSliderPreference(
                 pref = profile.modKeyWidth,
                 title = stringRes(R.string.pref__keyboard__mod_key_width__label),
-                valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
-                min = 80,
-                max = 140,
+                valueLabel = { percentFrom(profile.modKeyWidth, it) },
+                min = if (isCoding) 85 else 80,
+                max = if (isCoding) 100 else 140,
                 stepIncrement = 5,
             )
             DialogSliderPreference(
@@ -250,4 +265,15 @@ fun KeyboardGeometryScreen() = FlorisScreen {
             )
         }
     }
+}
+
+/** A size as the distance from its default: the default reads 0%, and there is room on both sides of it. */
+@Composable
+private fun percentFrom(pref: PreferenceData<Int>, value: Int): String =
+    stringRes(R.string.unit__percent__symbol, "v" to signed(value - pref.default))
+
+private fun signed(distance: Number): String = when {
+    distance.toFloat() > 0f -> "+$distance"
+    distance.toFloat() < 0f -> "\u2212${distance.toString().removePrefix("-")}"
+    else -> "0"
 }

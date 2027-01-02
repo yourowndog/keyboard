@@ -55,17 +55,18 @@ internal data class HullSizes(
          * The size settings as sizes on the sheet, for a board [width] wide, in the unit of [prefs]. 100% of a row is
          * [LETTER]; the overall height is not in here, because it is the size of a unit ([HullGeometry.BAR_PER_ROW]).
          */
-        fun of(prefs: GeometryPreferences, width: Double, barPerRow: Float = HullGeometry.BAR_PER_ROW): HullSizes {
+        fun of(prefs: GeometryPreferences, width: Double, isDeck: Boolean = false): HullSizes {
             val p = prefs.sanitized()
-            val down = HullGeometry.KEYS_TOP / (p.rowBaseHeightPx * barPerRow)
+            val down = HullGeometry.KEYS_TOP / (p.rowBaseHeightPx * HullGeometry.barPerRow(isDeck))
+            val (leastLetter, leastRow) = if (isDeck) DECK_LEAST_LETTER to DECK_LEAST_ROW else LEAST_LETTER to LEAST_ROW
             val across = if (width > 0) HullGeometry.WIDTH / width else 0.0
-            fun row(percent: Int, full: Float = LETTER) = (percent / 100f * full).coerceIn(LEAST_ROW, MOST_ROW)
+            fun row(percent: Int, full: Float = LETTER) = (percent / 100f * full).coerceIn(leastRow, MOST_ROW)
             fun gap(length: Double) = (length * down).toFloat().coerceAtMost(MOST_GAP)
-            val letter = row(p.alphaRowHeightPercent).coerceAtLeast(LEAST_LETTER)
+            val letter = row(p.alphaRowHeightPercent).coerceAtLeast(leastLetter)
             val dock = row(p.utilityRowHeightPercent, DOCK / DOCK_PERCENT * 100)
             return HullSizes(
                 letter = letter,
-                space = p.primaryActionRowHeightPercent?.let { row(it) } ?: (SPACE * letter / LETTER).coerceAtLeast(LEAST_ROW),
+                space = p.primaryActionRowHeightPercent?.let { row(it) } ?: (SPACE * letter / LETTER).coerceAtLeast(leastRow),
                 dock = dock,
                 number = p.numberRowHeightPercent?.let { row(it, DOCK / DOCK_PERCENT * 100) } ?: dock,
                 gapOverSpace = gap(p.primaryActionGapAbovePx),
@@ -81,9 +82,13 @@ internal data class HullSizes(
             )
         }
 
-        /** Below these a key can't hold its sign, whatever the settings say. */
+        /** Below these a key can't hold its sign: 60% for the letters and 40% for the other rows. */
         private const val LEAST_LETTER = 45f
         private const val LEAST_ROW = 28f
+
+        /** The deck's signs shrink with their keys, so it goes down to 40% and 20%. */
+        private const val DECK_LEAST_LETTER = 30f
+        private const val DECK_LEAST_ROW = 14f
         private const val MOST_ROW = 160f
         private const val MOST_GAP = 60f
         private const val MOST_SEAM = 12f
@@ -445,7 +450,9 @@ internal object HullGeometry {
     fun isDeck(keyboard: TextKeyboard): Boolean = DeckGeometry.isDeck(idsOf(keyboard, isTerminal = false))
 
     /** The smart bar's height over [keyboard] for a base row of 1. */
-    fun barPerRow(keyboard: TextKeyboard): Float = if (isDeck(keyboard)) DeckGeometry.BAR_PER_ROW else BAR_PER_ROW
+    fun barPerRow(keyboard: TextKeyboard): Float = barPerRow(isDeck(keyboard))
+
+    fun barPerRow(isDeck: Boolean): Float = if (isDeck) DeckGeometry.BAR_PER_ROW else BAR_PER_ROW
 
     /** Writes the bounds of [plan] onto the keys of [keyboard], in px. */
     fun applyTo(keyboard: TextKeyboard, plan: HullPlan, width: Float, height: Float) {

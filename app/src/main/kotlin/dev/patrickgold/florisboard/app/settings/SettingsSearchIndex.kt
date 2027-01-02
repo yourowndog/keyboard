@@ -119,6 +119,7 @@ object SettingsSearchIndex {
         page(R.string.settings__layout__title, Routes.Settings.KeyboardGeometry) {
             on(R.string.settings__keyboard_geometry__title, "geometry, height, width, bigger, smaller, gap")
             on(R.string.pref__keyboard__height_factor__label, "size, taller, shorter, bigger")
+            on(R.string.pref__keyboard__height_factor_landscape__label, "size, taller, shorter, bigger")
             on(R.string.pref__keyboard__key_spacing__label, "gap, tighter, wider")
             on(R.string.pref__keyboard__alpha_row_height__label, "size, taller, alpha")
             on(R.string.pref__keyboard__alpha_key_width__label, "size, narrow, wide, alpha")
