@@ -67,6 +67,11 @@ class ProfileScopeMigrationTest {
      * Runs one persisted entry through the real migration, mirroring how `DataStore.loadAndUpdate`
      * calls it: one entry at a time, as read off disk.
      */
+    private fun actionOf(entry: PreferenceMigrationEntry): String = PreferenceMigrationEntry::class.java.declaredFields
+        .first { it.type == actionClass }
+        .apply { isAccessible = true }
+        .get(entry).let { (it as Enum<*>).name }
+
     private fun migrate(key: String, rawValue: String): PreferenceMigrationEntry {
         val type = typeOf(key) ?: PreferenceType.string()
         val entry = entryConstructor.newInstance(keepAsIs, type, key, rawValue)
@@ -266,11 +271,7 @@ class ProfileScopeMigrationTest {
         assertEquals("keyboard__${KeyboardProfile.CODING.id}__number_row", migrate("keyboard__number_row", "true").key)
         for (profile in KeyboardProfile.entries) {
             val entry = migrate("keyboard__${profile.id}__number_row", "true")
-            val action = PreferenceMigrationEntry::class.java.declaredFields
-                .first { it.type == actionClass }
-                .apply { isAccessible = true }
-                .get(entry) as Enum<*>
-            assertEquals("RESET", action.name, "'${profile.id}' number row must be reset")
+            assertEquals("RESET", actionOf(entry), "'${profile.id}' number row must be reset")
         }
     }
 
@@ -278,7 +279,7 @@ class ProfileScopeMigrationTest {
     fun `a coding key width above the full board goes back to 100`() {
         for (key in listOf("alpha_key_width", "mod_key_width")) {
             val coding = "keyboard__${KeyboardProfile.CODING.id}__$key"
-            assertEquals(PreferenceMigrationEntry.Action.RESET, migrate(coding, "140").action)
+            assertEquals("RESET", actionOf(migrate(coding, "140")))
             assertEquals("90", migrate(coding, "90").rawValue)
             assertEquals("140", migrate("keyboard__${KeyboardProfile.TEXT.id}__$key", "140").rawValue)
         }
